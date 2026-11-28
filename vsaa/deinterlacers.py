@@ -23,7 +23,16 @@ from vskernels import (
     Scaler,
     TopShift,
 )
-from vstools import ChromaLocation, FieldBased, FieldBasedLike, VSFunctionAllArgs, VSFunctionNoArgs, core, vs
+from vstools import (
+    ChromaLocation,
+    ChromaLocationLike,
+    FieldBased,
+    FieldBasedLike,
+    VSFunctionAllArgs,
+    VSFunctionNoArgs,
+    core,
+    vs,
+)
 
 __all__ = [
     "BWDIF",
@@ -270,6 +279,8 @@ class SuperSampler(Scaler, AntiAliaser, ABC):
         width: int | None = None,
         height: int | None = None,
         shift: tuple[TopShift, LeftShift] = (0, 0),
+        *,
+        chroma_location: ChromaLocationLike | None = None,
         **kwargs: Any,
     ) -> vs.VideoNode:
         """
@@ -282,6 +293,8 @@ class SuperSampler(Scaler, AntiAliaser, ABC):
             width: Target width (defaults to clip width if None).
             height: Target height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during scaling.
+            chroma_location: Chroma location of the source clip, used to correct the chroma shift.
+                If None, it is read from the first frame of the clip.
             **kwargs: Additional arguments forwarded to the deinterlacing function.
 
         Returns:
@@ -294,7 +307,7 @@ class SuperSampler(Scaler, AntiAliaser, ABC):
         sy, sx = shift
         in_width, in_height = clip.width, clip.height
 
-        cloc = list(ChromaLocation.from_video(clip).get_offsets(clip))
+        cloc = list(ChromaLocation.from_param_or_video(chroma_location, clip).get_offsets(clip))
         subsampling = [2**clip.format.subsampling_w, 2**clip.format.subsampling_h]
 
         nshift: list[list[float]] = [
@@ -818,6 +831,8 @@ class EEDI3(SuperSampler):
         width: int | None = None,
         height: int | None = None,
         shift: tuple[TopShift, LeftShift] = (0, 0),
+        *,
+        chroma_location: ChromaLocationLike | None = None,
         **kwargs: Any,
     ) -> vs.VideoNode:
         kwargs = self.get_deint_args(**kwargs)
@@ -825,7 +840,7 @@ class EEDI3(SuperSampler):
         if kwargs["sclip"] or kwargs["mclip"]:
             raise CustomNotImplementedError("sclip and mclip are currently not supported.", self.scale)
 
-        return super().scale(clip, width, height, shift, **kwargs)
+        return super().scale(clip, width, height, shift, chroma_location=chroma_location, **kwargs)
 
     @property
     def _deinterlacer_function(self) -> VSFunctionAllArgs:
@@ -977,9 +992,11 @@ class SuperSamplerProcess[DefaultScalerT: SuperSampler = NNEDI3](
         width: int | None = None,
         height: int | None = None,
         shift: tuple[TopShift, LeftShift] = (0, 0),
+        *,
+        chroma_location: ChromaLocationLike | None = None,
         **kwargs: Any,
     ) -> vs.VideoNode:
-        ss_clip = super().scale(clip, width, height, shift, **kwargs)
+        ss_clip = super().scale(clip, width, height, shift, chroma_location=chroma_location, **kwargs)
 
         processed = self.function(ss_clip)
 
