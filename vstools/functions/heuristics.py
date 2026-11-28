@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any, Literal, overload
+from warnings import deprecated
 
 from ..enums import ChromaLocation, Matrix, Primaries, PropEnum, Range, Transfer
 from ..vs_proxy import vs
@@ -28,6 +29,7 @@ def video_heuristics(
 ) -> tuple[dict[str, PropEnum], list[str]]: ...
 
 
+@deprecated("This function is deprecated and will be removed in a future version", category=DeprecationWarning)
 def video_heuristics(
     clip: vs.VideoNode,
     props: Mapping[str, Any] | bool | None = None,
