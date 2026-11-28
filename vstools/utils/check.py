@@ -68,7 +68,7 @@ def check_variable_format(clip: vs.VideoNode | Sequence[vs.VideoNode], func: Fun
     clip = [clip] if isinstance(clip, vs.VideoNode) else clip
 
     for c in clip:
-        if not c.format:
+        if not c.format.id:
             raise VariableFormatError(func)
 
     return True
