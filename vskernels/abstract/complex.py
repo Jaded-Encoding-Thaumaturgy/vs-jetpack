@@ -637,7 +637,7 @@ class ComplexDescaler(LinearDescaler):
         # ComplexDescaler adds border_handling, sample_grid_model, field_based,  ignore_mask and blur
         border_handling: int = BorderHandling.MIRROR,
         sample_grid_model: int = SampleGridModel.MATCH_EDGES,
-        field_based: FieldBasedLike | None = None,
+        field_based: FieldBasedLike = FieldBased.PROGRESSIVE,
         ignore_mask: vs.VideoNode | None = None,
         blur: float | None = None,
         **kwargs: Any,
@@ -664,7 +664,7 @@ class ComplexDescaler(LinearDescaler):
                 (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
             border_handling: Method for handling image borders during sampling.
             sample_grid_model: Model used to align sampling grid.
-            field_based: Field-based processing mode (interlaced or progressive).
+            field_based: Field-based processing mode, default to progressive.
             ignore_mask: Optional mask specifying areas to ignore during descaling.
             blur: Amount of blur to apply during scaling.
             **kwargs: Additional arguments passed to `descale_function`.
@@ -673,7 +673,7 @@ class ComplexDescaler(LinearDescaler):
             The descaled video node, optionally processed in linear light.
         """
         width, height = self._wh_norm(clip, width, height)
-        field_based = FieldBased.from_param_or_video(field_based, clip)
+        field_based = FieldBased.from_param(field_based, self.descale)
 
         de_base_args = (width, height // (1 + field_based.is_inter))
         kwargs.update(
@@ -735,7 +735,7 @@ class ComplexDescaler(LinearDescaler):
         # ComplexDescaler adds border_handling, sample_grid_model, field_based, ignore_mask and blur
         border_handling: int = BorderHandling.MIRROR,
         sample_grid_model: int = SampleGridModel.MATCH_EDGES,
-        field_based: FieldBasedLike | None = None,
+        field_based: FieldBasedLike = FieldBased.PROGRESSIVE,
         ignore_mask: vs.VideoNode | None = None,
         blur: float | None = None,
         **kwargs: Any,
@@ -769,7 +769,7 @@ class ComplexDescaler(LinearDescaler):
         """
         width, height = self._wh_norm(clip, width, height)
 
-        field_based = FieldBased.from_param_or_video(field_based, clip)
+        field_based = FieldBased.from_param(field_based, self.rescale)
 
         de_base_args = (width, height // (1 + field_based.is_inter))
         kwargs.update(
