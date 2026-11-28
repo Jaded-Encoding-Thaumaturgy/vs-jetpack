@@ -16,7 +16,7 @@ from vsexprtools import norm_expr
 from vskernels import Catrom, Scaler, ScalerLike
 from vsmasktools import Morpho, Prewitt
 from vsrgtools import contrasharpening_dehalo, gauss_blur, median_blur, repair
-from vstools import FunctionUtil, Planes, check_progressive, check_ref_clip, core, scale_mask, vs
+from vstools import FunctionUtil, Planes, check_ref_clip, core, scale_mask, vs
 
 __all__ = ["hq_dering", "smooth_dering", "vine_dehalo"]
 
@@ -176,8 +176,6 @@ def vine_dehalo(
         Dehaloed clip.
     """
     func = FunctionUtil(clip, vine_dehalo, planes)
-
-    assert check_progressive(clip, func.func)
 
     strength = to_arr(strength)
     supersampler = Scaler.ensure_obj(supersampler, func.func)

@@ -18,7 +18,6 @@ from vstools import (
     FrameRangesN,
     Planes,
     UnsupportedColorFamilyError,
-    check_progressive,
     core,
     get_y,
     join,
@@ -241,6 +240,8 @@ def mpeg2stinx(
     in hard-telecined MPEG-2 encodes, and works to a smaller extent on bitrate-starved hard-telecined AVC as well.
     General artifact removal is better accomplished with actual denoisers.
 
+    This function doesn't support interlaced content.
+
     Args:
         clip: Clip to process.
         bobber: Bobber to use for spatial interpolation. Defaults to NNEDI3.
@@ -283,8 +284,6 @@ def mpeg2stinx(
         diff = weave(Morpho.expand(diff, sw=2, sh=1), tff.field)
 
         return norm_expr([flt, clip, diff], "z {limit} * LIM! x y LIM@ - y LIM@ + clamp", limit=limit, func=mpeg2stinx)
-
-    assert check_progressive(clip, mpeg2stinx)
 
     bobber = Bobber.ensure_obj(bobber, mpeg2stinx)
     tff = FieldBased.from_param(tff, mpeg2stinx)

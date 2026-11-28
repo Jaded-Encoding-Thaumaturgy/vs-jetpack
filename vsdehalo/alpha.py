@@ -14,16 +14,7 @@ from vsexprtools import ExprOp, norm_expr
 from vskernels import Lanczos, Mitchell, Scaler
 from vsmasktools import Morpho
 from vsrgtools import gauss_blur, repair
-from vstools import (
-    FunctionUtil,
-    Planes,
-    VSFunctionPlanesArgs,
-    check_progressive,
-    core,
-    limiter,
-    scale_mask,
-    vs,
-)
+from vstools import FunctionUtil, Planes, VSFunctionPlanesArgs, core, limiter, scale_mask, vs
 
 __all__ = ["dehalo_alpha"]
 
@@ -68,6 +59,8 @@ def dehalo_alpha(
         - 2nd: 1.4 for luma, 1.65 for both chroma planes
         - 3rd: 1.5 for luma, 1.4 for U, 1.45 for V
 
+    This function doesn't support interlaced content.
+
     Args:
         clip: Source clip.
         blur: Standard deviation of the Gaussian kernel if float or custom blurring function
@@ -92,8 +85,6 @@ def dehalo_alpha(
         Dehaloed clip.
     """
     util = FunctionUtil(clip, func or dehalo_alpha, planes)
-
-    assert check_progressive(clip, util.func)
 
     values = _normalize_iter_arr_t(
         blur,
