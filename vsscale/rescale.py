@@ -26,6 +26,7 @@ from vstools import (
     FrameRangeN,
     FrameRangesN,
     Range,
+    Transfer,
     VSObjectABC,
     core,
     depth,
@@ -66,7 +67,10 @@ class RescaleBase(VSObjectABC):
         self._chroma = chroma
         self._kernel = ComplexKernel.ensure_obj(kernel, self.__class__)
         self._upscaler = Scaler.ensure_obj(upscaler, self.__class__)
-        self._downscaler = Scaler.ensure_obj(downscaler or Hermite(linear=True), self.__class__)
+        self._downscaler = Scaler.ensure_obj(
+            downscaler or Hermite(linear=Transfer.from_video(clip, True, self.__class__)),
+            self.__class__,
+        )
         self._field_based = FieldBased.from_param_with_fallback(field_based)
         self._border_handling = BorderHandling.from_param(border_handling, self.__class__)
         self.__add_props = kwargs.get("_add_props")
@@ -295,7 +299,7 @@ class Rescale(RescaleBase):
             kernel: Kernel used for descaling.
             upscaler: Scaler that supports doubling. Defaults to ``ArtCNN``.
             downscaler: Scaler used to downscale the upscaled clip back to input resolution.
-                Defaults to ``Hermite(linear=True)``.
+                Defaults to ``Hermite`` in linear light, with the transfer read from the first frame.
             width: Width to be descaled to. If ``None``, it is automatically calculated from the height.
             base_height: Integer height to contain the clip within. If ``None``, it is automatically calculated from the
                 height.
@@ -330,7 +334,7 @@ class Rescale(RescaleBase):
             clip,
             kernel,
             upscaler,
-            downscaler or Hermite(linear=True),
+            downscaler,
             field_based,
             border_handling,
             **kwargs,

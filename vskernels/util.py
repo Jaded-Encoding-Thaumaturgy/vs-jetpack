@@ -1,25 +1,29 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
-from contextlib import AbstractContextManager, suppress
-from dataclasses import dataclass
-from functools import partial, wraps
-from math import exp
+from contextlib import suppress
+from functools import wraps
 from types import GenericAlias
-from typing import TYPE_CHECKING, Any, ClassVar, Concatenate, Self, TypeIs, TypeVar, get_origin, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Concatenate, Self, TypeIs, TypeVar, get_origin
 
-from jetpytools import CustomRuntimeError, CustomTypeError, CustomValueError, cachedproperty, classproperty
+from jetpytools import CustomRuntimeError, CustomTypeError, CustomValueError, FuncExcept, classproperty
 
 from vstools import (
     HoldsVideoFormat,
     Matrix,
     MatrixLike,
+    Range,
+    RangeLike,
     Transfer,
+    TransferLike,
+    UndefinedTransferError,
+    UnsupportedColorFamilyError,
+    UnsupportedMatrixError,
+    UnsupportedSubsamplingError,
     VideoFormatLike,
     VSFunctionNoArgs,
-    VSObject,
-    VSObjectABC,
-    depth,
+    core,
     get_video_format,
     vs,
 )
@@ -45,7 +49,7 @@ from .abstract import (
     ScalerLike,
 )
 from .abstract.base import BaseScaler, BaseScalerMeta, abstract_kernels, partial_abstract_kernels
-from .kernels import Catrom, Point
+from .kernels import Catrom
 from .types import Center, LeftShift, Slope, TopShift
 
 __all__ = [
@@ -65,7 +69,6 @@ __all__ = [
     "is_noscale_like",
     "is_resampler_like",
     "is_scaler_like",
-    "resample_to",
 ]
 
 
@@ -387,238 +390,237 @@ class MixedScalerProcess[DefaultScalerT: Scaler, *BaseScalerTs](
         self.function = function
 
 
-@dataclass
-class LinearLightProcessing(VSObject):
-    ll: LinearLight
-
-    def get_linear(self) -> vs.VideoNode:
-        """
-        Getter for `linear` cached property.
-        """
-        if (
-            self.ll._wclip.format.sample_type,
-            self.ll._wclip.format.subsampling_w,
-            self.ll._wclip.format.subsampling_h,
-        ) != (vs.FLOAT, 0, 0):
-            fmt = vs.RGBS if self.ll._wclip.format.color_family in (vs.YUV, vs.RGB) else vs.GRAYS
-        else:
-            fmt = self.ll._wclip
-
-        wclip = self.ll._resampler.resample(
-            self.ll._wclip, fmt, matrix_in=self.ll._matrix, transfer_in=self.ll._curve, transfer=Transfer.LINEAR
-        )
-
-        if self.ll.sigmoid:
-            from vsexprtools import norm_expr
-
-            wclip = norm_expr(
-                wclip,
-                "{center} 1 {slope} / 1 x 0 1 clamp {scale} * {offset} + / 1 - log * -",
-                center=self.ll._scenter,
-                slope=self.ll._sslope,
-                scale=self.ll._sscale,
-                offset=self.ll._soffset,
-                func=self.__class__,
-            )
-
-        return wclip
-
-    def set_linear(self, processed: vs.VideoNode) -> None:
-        """
-        Setter for `linear` cached property.
-        """
-        if self.ll._exited:
-            raise CustomRuntimeError(
-                "You can't set .linear after going out of the context manager!", func=self.__class__
-            )
-        self._linear = processed
-
-    linear = cachedproperty[vs.VideoNode](get_linear, set_linear)
+class LinearLight:
     """
-    Cached property to use for linear light processing.
-    """
+    Process a clip in linear light, with an optional sigmoid curve.
 
-    @cachedproperty
-    def out(self) -> vs.VideoNode:
-        if not self.ll._exited:
-            raise CustomRuntimeError(
-                "You can't get .out while still inside of the context manager!", func=self.__class__
-            )
+    - The way in (`linearize`) reads the transfer, range and matrix of the input from its frame props.
+    - The way back (`delinearize`) uses the `transfer` given here, and `matrix` for YUV outputs.
 
-        if not hasattr(self, "_linear"):
-            raise CustomValueError("You need to set .linear before getting .out!", self.__class__)
-
-        if self.ll.sigmoid:
-            from vsexprtools import norm_expr
-
-            processed = norm_expr(
-                self._linear,
-                "1 1 {slope} {center} x 0 1 clamp - * exp + / {offset} - {scale} /",
-                slope=self.ll._sslope,
-                center=self.ll._scenter,
-                offset=self.ll._soffset,
-                scale=self.ll._sscale,
-                func=self.__class__,
-            )
-        else:
-            processed = self._linear
-
-        processed = vs.core.resize2.Point(processed, transfer_in=Transfer.LINEAR, transfer=self.ll._curve)
-
-        return resample_to(processed, self.ll._fmt, self.ll._matrix, self.ll._resampler)
-
-
-@dataclass
-class LinearLight(VSObjectABC, AbstractContextManager[LinearLightProcessing]):
-    """
-    Utility class for processing a clip in linear format.
+    Supported formats are GRAY, RGB and YUV 4:4:4.
+    Subsampled YUV is refused, because the chroma planes would be resampled twice.
 
     Usage:
         ```py
-        with LinearLight(clip, ...) as ll:
-            ll.linear = function(ll.linear, ...)
-        out = ll.out
+        ll = LinearLight(Transfer.BT709, sigmoid=True)
+
+        # One call: linearize, run the function, and go back to the input format.
+        out = ll.apply(clip, Lanczos().scale, 1920, 1080)
+
+        # Manual steps
+        linear = ll.linearize(clip)
+        linear = some_filter(linear)
+        out = ll.delinearize(linear, clip)
+
+
+        # Decorator
+        @LinearLight(Transfer.BT709)
+        def my_filter(clip: vs.VideoNode, strength: float) -> vs.VideoNode: ...
         ```
     """
 
-    clip: vs.VideoNode
-    """Input clip."""
+    __slots__ = ("matrix", "range", "sigmoid", "transfer")
 
-    sigmoid: bool | tuple[Slope, Center] = False
-    """
-    Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center).
-    `True` applies the defaults values (6.5, 0.75).
-    Keep in mind sigmoid slope has to be in range 1.0-20.0. (inclusive)
-    and sigmoid center has to be in range 0.0-1.0 (inclusive).
-    """
+    DEFAULT_SIGMOID: ClassVar[tuple[Slope, Center]] = (6.5, 0.75)
+    """Sigmoid (slope, center) used when `sigmoid=True`."""
 
-    resampler: ResamplerLike = Catrom
-    """Resampler for converting to linear format and converting back to input clip format."""
-
-    out_fmt: int | VideoFormatLike | HoldsVideoFormat | None = None
-    """Optional output format."""
-
-    @overload
-    @classmethod
-    def from_func[**P](
-        cls,
-        func: Callable[Concatenate[vs.VideoNode, P], vs.VideoNode],
-        /,
+    def __init__(
+        self,
+        transfer: TransferLike,
         sigmoid: bool | tuple[Slope, Center] = False,
-        resampler: ResamplerLike = Catrom,
-        out_fmt: int | VideoFormatLike | HoldsVideoFormat | None = None,
+        *,
+        matrix: MatrixLike | None = None,
+        range: RangeLike | None = None,
+    ) -> None:
+        """
+        Initialize the linear light configuration.
+
+        Args:
+            transfer: Transfer of the output clip. Usually the transfer of the source clip.
+            sigmoid: Whether to use a sigmoid curve on top of the linear transfer.
+                Can be True, False, or a tuple of (slope, center). `True` uses (6.5, 0.75).
+                The slope must be in range 1.0-20.0 and the center in range 0.0-1.0 (both inclusive).
+            matrix: Matrix of the output clip. Required for YUV 4:4:4 outputs.
+            range: Range of the output clip.
+                If None, GRAY and RGB clips keep the range of the input, and YUV clips are limited range.
+
+        Raises:
+            UndefinedTransferError: If `transfer` is unspecified.
+            UnsupportedMatrixError: If `matrix` is RGB or unspecified.
+            CustomValueError: If the sigmoid slope or center is out of range.
+        """
+        self.transfer = Transfer.from_param(transfer, self.__class__)
+        self.matrix = None if matrix is None else Matrix.from_param(matrix, self.__class__)
+        self.range = None if range is None else Range.from_param(range, self.__class__)
+
+        if self.transfer.is_unspecified:
+            raise UndefinedTransferError("`transfer` can't be unspecified.", self.__class__, self.transfer)
+
+        if self.matrix is not None and (self.matrix.is_unspecified or self.matrix is Matrix.RGB):
+            raise UnsupportedMatrixError("`matrix` must be a YUV matrix.", self.__class__, self.matrix)
+
+        match sigmoid:
+            case False:
+                self.sigmoid = None
+            case True:
+                self.sigmoid = self.DEFAULT_SIGMOID
+            case (slope, center):
+                if not 1.0 <= slope <= 20.0:
+                    raise CustomValueError(
+                        "sigmoid slope has to be in range 1.0-20.0 (inclusive).", self.__class__, slope
+                    )
+                if not 0.0 <= center <= 1.0:
+                    raise CustomValueError(
+                        "sigmoid center has to be in range 0.0-1.0 (inclusive).", self.__class__, center
+                    )
+                self.sigmoid = sigmoid
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}(transfer={self.transfer!r}, sigmoid={self.sigmoid!r}, "
+            f"matrix={self.matrix!r}, range={self.range!r})"
+        )
+
+    def __call__[**P](
+        self, func: Callable[Concatenate[vs.VideoNode, P], vs.VideoNode], /
     ) -> Callable[Concatenate[vs.VideoNode, P], vs.VideoNode]:
         """
-        Example:
-            ``` py
-            @LinearLight.from_func
-            def decorated_function(clip: vs.VideoNode, ...) -> vs.VideoNode:
-                ...
-            ```
-        """
+        The decorated function receives the linear clip, and its result is converted back to the input format.
 
-    @overload
-    @classmethod
-    def from_func[**P](
-        cls,
-        /,
-        *,
-        sigmoid: bool | tuple[Slope, Center] = False,
-        resampler: ResamplerLike = Catrom,
-        out_fmt: int | VideoFormatLike | HoldsVideoFormat | None = None,
-    ) -> Callable[
-        [Callable[Concatenate[vs.VideoNode, P], vs.VideoNode]], Callable[Concatenate[vs.VideoNode, P], vs.VideoNode]
-    ]:
-        """
-        Example:
-            ``` py
-            @LinearLight.from_func(sigmoid=(6.5, 0.75))
-            def decorated_function(clip: vs.VideoNode, ...) -> vs.VideoNode:
-                ...
-            ```
-        """
+        Args:
+            func: Function to run in linear light. The first argument must be the clip.
 
-    @classmethod
-    def from_func[**P](
-        cls,
-        func: Callable[Concatenate[vs.VideoNode, P], vs.VideoNode] | None = None,
-        /,
-        sigmoid: bool | tuple[Slope, Center] = False,
-        resampler: ResamplerLike = Catrom,
-        out_fmt: int | VideoFormatLike | HoldsVideoFormat | None = None,
-    ) -> (
-        Callable[Concatenate[vs.VideoNode, P], vs.VideoNode]
-        | Callable[
-            [Callable[Concatenate[vs.VideoNode, P], vs.VideoNode]], Callable[Concatenate[vs.VideoNode, P], vs.VideoNode]
-        ]
-    ):
+        Returns:
+            The wrapped function.
         """
-        Decorator version of LinearLight.
-        """
-
-        if func is None:
-            return partial(cls.from_func, sigmoid=sigmoid, resampler=resampler, out_fmt=out_fmt)
 
         @wraps(func)
-        def _wrapped(clip: vs.VideoNode, *args: P.args, **kwargs: P.kwargs) -> vs.VideoNode:
-            with cls(clip, sigmoid, resampler, out_fmt) as ll:
-                ll.linear = func(clip, *args, **kwargs)
-            return ll.out
+        def wrapped(clip: vs.VideoNode, /, *args: P.args, **kwargs: P.kwargs) -> vs.VideoNode:
+            return self.apply(clip, func, *args, **kwargs)
 
-        return _wrapped
+        return wrapped
 
-    def __enter__(self) -> LinearLightProcessing:
-        if self.sigmoid is not False:
-            if self.sigmoid is True:
-                self.sigmoid = (6.5, 0.75)
+    def apply[**P](
+        self,
+        clip: vs.VideoNode,
+        func: Callable[Concatenate[vs.VideoNode, P], vs.VideoNode],
+        /,
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> vs.VideoNode:
+        """
+        Linearize a clip, run a function on it, and convert the result back to the format of the input clip.
 
-            self._sslope, self._scenter = self.sigmoid
+        Args:
+            clip: Source clip.
+            func: Function to run in linear light. It receives the linear clip as its first argument.
+            *args: Positional arguments forwarded to `func`.
+            **kwargs: Keyword arguments forwarded to `func`.
 
-            if not 1.0 <= self._sslope <= 20.0:
-                raise CustomValueError("sigmoid slope has to be in range 1.0-20.0 (inclusive).", self.__class__)
+        Returns:
+            The processed clip, in the format of the input clip.
+        """
+        return self.delinearize(func(self.linearize(clip), *args, **kwargs), clip)
 
-            if not 0.0 <= self._scenter <= 1.0:
-                raise CustomValueError("sigmoid center has to be in range 0.0-1.0 (inclusive).", self.__class__)
+    def linearize(self, clip: vs.VideoNode) -> vs.VideoNode:
+        """
+        Convert a clip to linear light, then apply the sigmoid curve if enabled.
 
-            self._soffset = 1.0 / (1 + exp(self._sslope * self._scenter))
-            self._sscale = 1.0 / (1 + exp(self._sslope * (self._scenter - 1))) - self._soffset
+        The transfer, range and matrix of the input are read from the frame props by resize2.
 
-        self._fmt = self.out_fmt or self.clip.format
+        Args:
+            clip: Source clip. GRAY, RGB or YUV 4:4:4.
 
-        self._wclip = self.clip
-        self._curve = Transfer.from_video(self.clip)
-        self._matrix = Matrix.from_video(self.clip)
-        self._resampler = Resampler.ensure_obj(self.resampler)
+        Returns:
+            32-bit float GRAY (for GRAY inputs) or RGB (for RGB and YUV inputs) clip in linear light.
+        """
+        self._check_linear_light_format(clip.format, self.linearize)
 
-        self._exited = False
+        if clip.format.color_family is vs.GRAY:
+            linear = core.resize2.Point(
+                clip,
+                format=vs.GRAYS,
+                transfer=Transfer.LINEAR,
+                matrix_in=Matrix.BT709,
+                matrix=Matrix.BT709,
+            )
+        else:
+            linear = core.resize2.Point(clip, format=vs.RGBS, transfer=Transfer.LINEAR)
 
-        return LinearLightProcessing(self)
+        if self.sigmoid:
+            slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
+            linear = core.akarin.Expr(linear, f"{center} 1 {slope} / 1 x 0 1 clamp {scale} * {offset} + / 1 - log * -")
 
-    def __exit__(self, *args: object, **kwargs: Any) -> None:
-        self._exited = True
+        return linear
 
+    def delinearize(self, clip: vs.VideoNode, format: int | VideoFormatLike | HoldsVideoFormat, /) -> vs.VideoNode:
+        """
+        Remove the sigmoid curve if enabled, then convert a linear clip to `transfer`.
 
-def resample_to(
-    clip: vs.VideoNode,
-    out_fmt: int | VideoFormatLike | HoldsVideoFormat,
-    matrix: MatrixLike | None = None,
-    resampler: ResamplerLike = Catrom,
-) -> vs.VideoNode:
-    out_fmt = get_video_format(out_fmt)
-    assert clip.format
+        Args:
+            clip: Linear clip returned by `linearize`, after processing.
+            format: Output format. Usually the source clip.
+                It must be GRAY if `clip` is GRAY, and RGB or YUV 4:4:4 otherwise.
 
-    resampler = Resampler.from_param(resampler)
+        Returns:
+            The clip in the given format, with `transfer`, and `matrix` for YUV outputs.
+        """
+        func = self.delinearize
+        fmt = get_video_format(format)
 
-    if out_fmt == clip.format:
-        return clip
+        UnsupportedColorFamilyError.check(clip, (vs.GRAY, vs.RGB), func)
+        self._check_linear_light_format(fmt, func)
 
-    if out_fmt.color_family is clip.format.color_family:
-        return depth(clip, out_fmt)
+        if (clip.format.color_family is vs.GRAY) != (fmt.color_family is vs.GRAY):
+            raise UnsupportedColorFamilyError(
+                func,
+                fmt,
+                clip,
+                "The output format must be {correct} like the linear clip, not {wrong}.",
+            )
 
-    if out_fmt.subsampling_w == out_fmt.subsampling_h == 0:
-        return Point().resample(clip, out_fmt, matrix)
+        if fmt.color_family is vs.YUV:
+            if self.matrix is None:
+                raise CustomValueError("`matrix` must be passed for YUV outputs.", func)
+            matrix_args: dict[str, Any] = {"matrix": self.matrix}
+        elif self.matrix is not None:
+            raise CustomValueError("`matrix` can only be used with YUV outputs.", func, self.matrix)
+        elif fmt.color_family is vs.GRAY:
+            matrix_args = {"matrix_in": Matrix.BT709, "matrix": Matrix.BT709}
+        else:
+            matrix_args = {}
 
-    return resampler().resample(clip, out_fmt, matrix)
+        if self.sigmoid:
+            slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
+            clip = core.akarin.Expr(clip, f"1 1 {slope} {center} x 0 1 clamp - * exp + / {offset} - {scale} /")
+
+        return core.resize2.Point(
+            clip,
+            format=fmt,
+            transfer_in=Transfer.LINEAR,
+            transfer=self.transfer,
+            range=self.range,
+            **matrix_args,
+        )
+
+    @staticmethod
+    def _sigmoid_coefs(sigmoid: tuple[Slope, Center]) -> tuple[float, float, float, float]:
+        slope, center = sigmoid
+        offset = 1.0 / (1 + math.exp(slope * center))
+        scale = 1.0 / (1 + math.exp(slope * (center - 1))) - offset
+
+        return slope, center, offset, scale
+
+    @staticmethod
+    def _check_linear_light_format(fmt: vs.VideoFormat, func: FuncExcept) -> None:
+        if (fmt.subsampling_w, fmt.subsampling_h) != (0, 0):
+            raise UnsupportedSubsamplingError(
+                func,
+                fmt,
+                "444",
+                "Subsampled YUV clips are not supported, the chroma would be resampled twice. "
+                "Input clip must be of {correct} subsampling, not {wrong}.",
+            )
 
 
 def _is_base_scaler_like(obj: Any, base_scaler: type[BaseScaler]) -> bool:
