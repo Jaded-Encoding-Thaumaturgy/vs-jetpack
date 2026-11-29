@@ -395,6 +395,7 @@ class LinearLight:
     Process a clip in linear light, with an optional sigmoid curve.
 
     - The way in (`linearize`) reads the transfer, range and matrix of the input from its frame props.
+      Frames without a usable `_Transfer` prop use `transfer`, and YUV frames without `_Matrix` use `matrix`.
     - The way back (`delinearize`) uses the `transfer` given here, and `matrix` for YUV outputs.
 
     Supported formats are GRAY, RGB and YUV 4:4:4.
@@ -436,11 +437,13 @@ class LinearLight:
         Initialize the linear light configuration.
 
         Args:
-            transfer: Transfer of the output clip. Usually the transfer of the source clip.
+            transfer: Transfer of the source clip.
+                It is used for the output clip, and on the way in for frames without a usable `_Transfer` prop.
             sigmoid: Whether to use a sigmoid curve on top of the linear transfer.
                 Can be True, False, or a tuple of (slope, center). `True` uses (6.5, 0.75).
                 The slope must be in range 1.0-20.0 and the center in range 0.0-1.0 (both inclusive).
-            matrix: Matrix of the output clip. Required for YUV 4:4:4 outputs.
+            matrix: Matrix of the source clip, for YUV 4:4:4. Required for YUV outputs,
+                and used on the way in for frames without a usable `_Matrix` prop.
             range: Range of the output clip.
                 If None, GRAY and RGB clips keep the range of the input, and YUV clips are limited range.
 
@@ -527,6 +530,12 @@ class LinearLight:
         Convert a clip to linear light, then apply the sigmoid curve if enabled.
 
         The transfer, range and matrix of the input are read from the frame props by resize2.
+        Frame props win over the fallbacks below:
+
+        - `transfer` is used for frames without a usable `_Transfer` prop.
+        - For YUV, `matrix` is used for frames without a usable `_Matrix` prop.
+        - For GRAY, the `_Matrix` prop is removed and BT.709 is used.
+          zimg needs a YUV matrix to apply a transfer to GRAY, and every YUV matrix gives the same result.
 
         Args:
             clip: Source clip. GRAY, RGB or YUV 4:4:4.
@@ -536,16 +545,29 @@ class LinearLight:
         """
         self._check_linear_light_format(clip.format, self.linearize)
 
+        # resize2 reads the frame props first.
+        # The *_in values are only used when a prop is missing.
         if clip.format.color_family is vs.GRAY:
             linear = core.resize2.Point(
-                clip,
+                clip.std.RemoveFrameProps("_Matrix"),
                 format=vs.GRAYS,
+                transfer_in=self.transfer,
                 transfer=Transfer.LINEAR,
                 matrix_in=Matrix.BT709,
                 matrix=Matrix.BT709,
             )
         else:
-            linear = core.resize2.Point(clip, format=vs.RGBS, transfer=Transfer.LINEAR)
+            matrix_in = dict[str, Any]()
+            if clip.format.color_family is vs.YUV and self.matrix is not None:
+                matrix_in["matrix_in"] = self.matrix
+
+            linear = core.resize2.Point(
+                clip,
+                format=vs.RGBS,
+                transfer_in=self.transfer,
+                transfer=Transfer.LINEAR,
+                **matrix_in,
+            )
 
         if self.sigmoid:
             slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
@@ -586,6 +608,7 @@ class LinearLight:
         elif self.matrix is not None:
             raise CustomValueError("`matrix` can only be used with YUV outputs.", func, self.matrix)
         elif fmt.color_family is vs.GRAY:
+            clip = clip.std.RemoveFrameProps("_Matrix")
             matrix_args = {"matrix_in": Matrix.BT709, "matrix": Matrix.BT709}
         else:
             matrix_args = {}
