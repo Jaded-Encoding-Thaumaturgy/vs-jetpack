@@ -1265,7 +1265,7 @@ class QTGMCGraph(VSObject):
     def basic(self) -> vs.VideoNode:
         """Output of [QTempGaussMC.basic][vsdeinterlace.QTempGaussMC.basic]."""
 
-        smoothed = self._binomial_degrain(self.bobbed, self.builder.basic_tr, **self.builder.basic_degrain_args)
+        smoothed = self._binomial_degrain(self.bobbed, self.builder.basic_tr, self.builder.basic_degrain_args)
 
         if self.builder.basic_tr:
             smoothed = mask_shimmer(smoothed, self.bobbed, **self.builder.basic_mask_shimmer_args, func=self.func)
@@ -1353,7 +1353,7 @@ class QTGMCGraph(VSObject):
 
         return clip
 
-    def _binomial_degrain(self, clip: vs.VideoNode, tr: int, **degrain_args: Any) -> vs.VideoNode:
+    def _binomial_degrain(self, clip: vs.VideoNode, tr: int, degrain_args: QTGMCArgs.Degrain) -> vs.VideoNode:
         if not tr:
             return clip
 
@@ -1383,7 +1383,7 @@ class QTGMCGraph(VSObject):
 
         adjusted = error_adjustment(self._bobber_input, clip, self.builder.basic_tr)
         new_bobbed = self._interpolate(adjusted, self.builder.basic_bobber)
-        matched = self._binomial_degrain(new_bobbed, self.builder.basic_tr, **self.builder.basic_degrain_args)
+        matched = self._binomial_degrain(new_bobbed, self.builder.basic_tr, self.builder.basic_degrain_args)
 
         if self.builder.source_match_iterations == 1:
             return matched
@@ -1395,13 +1395,13 @@ class QTGMCGraph(VSObject):
 
         refine_bobbed = self._interpolate(diff, self.builder.source_match_bobber)
         refine_matched = self._binomial_degrain(
-            refine_bobbed, self.builder.source_match_tr, **self.builder.source_match_degrain_args
+            refine_bobbed, self.builder.source_match_tr, self.builder.source_match_degrain_args
         )
 
         if self.builder.source_match_iterations > 2:
             refine_adjusted = error_adjustment(refine_bobbed, refine_matched, self.builder.source_match_tr)
             refine_matched = self._binomial_degrain(
-                refine_adjusted, self.builder.source_match_tr, **self.builder.source_match_degrain_args
+                refine_adjusted, self.builder.source_match_tr, self.builder.source_match_degrain_args
             )
 
         return sharp.std.MergeDiff(refine_matched)
