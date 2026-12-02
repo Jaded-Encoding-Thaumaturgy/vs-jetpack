@@ -386,6 +386,25 @@ class NNEDI3(SuperSampler):
         - https://github.com/HolyWu/VapourSynth-nnedi3vk
     """
 
+    class Backend(CustomStrEnum):
+        """Enum representing available backends on which to run the plugin."""
+
+        CPU = "znedi3"
+        """Pure CPU implementation"""
+
+        VULKAN = "nnedi3vk"
+        """A Vulkan device"""
+
+        CUDA = "vszipcu"
+        """A CUDA device"""
+
+        def NNEDI3(self, clip: vs.VideoNode, field: int, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
+            """Applies the NNEDI3 filter using the plugin associated with the selected backend."""
+            if self is NNEDI3.Backend.CPU:
+                return core.lazy.znedi3.nnedi3(clip, field, *args, **kwargs)
+
+            return getattr(core.lazy, self.value).NNEDI3(clip, field, *args, **kwargs)
+
     nsize: int = 0
     """
     Size of the local neighbourhood around each pixel used by the predictor neural network.
@@ -445,15 +464,20 @@ class NNEDI3(SuperSampler):
     Wrapper default is 4, plugin default is 2.
     """
 
-    gpu: bool = False
-    """Enables the use of the Vulkan variant."""
+    backend: Backend = Backend.CPU
+    """Set the backend to use for processing."""
 
     opencl: Never = cast(Never, MISSING)
+    """Unused deprecated parameter."""
+
+    gpu: Never = cast(Never, MISSING)
     """Unused deprecated parameter."""
 
     def __post_init__(self) -> None:
         if self.opencl is not cast(Never, MISSING):
             warnings.warn("The 'opencl' argument has been removed and is deprecated.", RuntimeWarning)
+        if self.gpu is not cast(Never, MISSING):
+            warnings.warn("The 'gpu' argument has been removed and is deprecated.", RuntimeWarning)
         return super().__post_init__()
 
     @Scaler.cachedproperty
@@ -479,7 +503,7 @@ class NNEDI3(SuperSampler):
 
     @property
     def _deinterlacer_function(self) -> VSFunctionAllArgs:
-        return core.lazy.nnedi3vk.NNEDI3 if self.gpu else core.lazy.znedi3.nnedi3
+        return self.backend.NNEDI3
 
     def _interpolate(self, clip: vs.VideoNode, tff: bool, double_rate: bool, dh: bool, **kwargs: Any) -> vs.VideoNode:
         field = tff + double_rate * 2
