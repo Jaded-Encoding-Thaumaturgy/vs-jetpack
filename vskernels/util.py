@@ -586,6 +586,8 @@ class LinearLight:
 
         Returns:
             The clip in the given format, with `transfer`, and `matrix` for YUV outputs.
+            GRAY outputs copy the `_Matrix` prop of `format` when it is a clip or a frame,
+            and have no `_Matrix` prop otherwise.
         """
         func = self.delinearize
         fmt = get_video_format(format)
@@ -617,7 +619,7 @@ class LinearLight:
             slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
             clip = core.akarin.Expr(clip, f"1 1 {slope} {center} x 0 1 clamp - * exp + / {offset} - {scale} /")
 
-        return core.resize2.Point(
+        out = core.resize2.Point(
             clip,
             format=fmt,
             transfer_in=Transfer.LINEAR,
@@ -625,6 +627,20 @@ class LinearLight:
             range=self.range,
             **matrix_args,
         )
+
+        if fmt.color_family is vs.GRAY:
+            if isinstance(format, vs.VideoNode):
+                out = core.std.CopyFrameProps(out, format, "_Matrix")
+            elif isinstance(format, vs.VideoFrame):
+                out = (
+                    out.std.RemoveFrameProps("_Matrix")
+                    if (matrix := format.props.get("_Matrix")) is None
+                    else out.std.SetFrameProps(_Matrix=matrix)
+                )
+            else:
+                out = out.std.RemoveFrameProps("_Matrix")
+
+        return out
 
     @staticmethod
     def _sigmoid_coefs(sigmoid: tuple[Slope, Center]) -> tuple[float, float, float, float]:
