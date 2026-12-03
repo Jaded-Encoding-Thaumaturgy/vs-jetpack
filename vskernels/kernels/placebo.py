@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 from math import ceil
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from jetpytools import CustomValueError, fallback, to_arr
 
 from vskernels.types import BorderHandling, SampleGridModel
-from vstools import Sar, core, get_video_format, vs
+from vstools import Sar, TransferLike, core, get_video_format, vs
 
 from ..abstract import ComplexScaler
 from ..types import Center, LeftShift, Slope, TopShift
+
+if TYPE_CHECKING:
+    from ..util import LinearLight
 
 __all__ = [
     "EwaBicubic",
@@ -85,7 +88,7 @@ class Placebo(ComplexScaler, abstract=True):
         shift: tuple[TopShift | list[TopShift], LeftShift | list[LeftShift]] = (0, 0),
         *,
         # `linear` and `sigmoid` from LinearScaler
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         # `border_handling`, `sample_grid_model`, `sar`, and `keep_ar` from KeepArScaler
         border_handling: int = BorderHandling.MIRROR,
@@ -112,10 +115,14 @@ class Placebo(ComplexScaler, abstract=True):
             height: Target height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during scaling. If a tuple is provided, it is used uniformly. If a
                 list is given, the shift is applied per plane.
-            linear: Whether to linearize the input before descaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
             border_handling: Method for handling image borders during sampling.
             sample_grid_model: Model used to align sampling grid.
             sar: Sample aspect ratio to assume.
