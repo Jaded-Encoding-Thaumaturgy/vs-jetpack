@@ -276,8 +276,9 @@ class TRT(Backend):
 
             network = builder.create_network()
             parser = self.trt.OnnxParser(network, trt_logger)
+            network_data = network_path.read_bytes()
 
-            if not parser.parse_from_file(str(network_path)):
+            if not parser.parse(network_data):
                 errors = [str(parser.get_error(i)) for i in range(parser.num_errors)]
                 raise CustomRuntimeError(f"Failed to parse ONNX model: {network_path}\n" + "\n".join(errors))
 
