@@ -1084,7 +1084,7 @@ class QTGMCGraph(VSObject):
             func=self.func,
         )
 
-        return prefilter_to_full_range(limited, func=self.func, **self.builder.prefilter_range_expansion_args)
+        return prefilter_to_full_range(limited, **self.builder.prefilter_range_expansion_args, func=self.func)
 
     @cachedproperty
     def mv(self) -> MVTools:
@@ -1476,8 +1476,8 @@ class QTGMCGraph(VSObject):
                 self.mv,
                 (undershoot, overshoot),
                 tr=self.builder.sharpen_limit_radius,
-                func=self.func,
                 **self.builder.sharpen_limit_comp_args,
+                func=self.func,
             )
 
         return clip
