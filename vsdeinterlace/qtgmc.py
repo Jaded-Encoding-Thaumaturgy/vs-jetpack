@@ -7,7 +7,6 @@ from typing import Any, Literal, Protocol, Self, TypedDict, overload
 
 from jetpytools import (
     CustomEnum,
-    CustomIntEnum,
     CustomValueError,
     FuncExcept,
     cachedproperty,
@@ -253,26 +252,11 @@ class _QTGMCBuilder:
             return "POSTSMOOTH" in self.name
 
     @deprecated("This enum is deprecated and will be removed in a future version.", category=DeprecationWarning)
-    class SearchPostProcess(CustomIntEnum):
-        GAUSSBLUR = 0
-        GAUSSBLUR_EDGESOFTEN = 1
-
-    @deprecated("This enum is deprecated and will be removed in a future version.", category=DeprecationWarning)
-    class NoiseProcessMode(CustomIntEnum):
-        IDENTIFY = 0
-        DENOISE = 1
-
-    @deprecated("This enum is deprecated and will be removed in a future version.", category=DeprecationWarning)
-    class SourceMatchMode(CustomIntEnum):
-        NONE = 0
-        BASIC = 1
-        REFINED = 2
-        TWICE_REFINED = 3
-
-    @deprecated("This enum is deprecated and will be removed in a future version.", category=DeprecationWarning)
-    class SharpenMode(CustomIntEnum):
-        UNSHARP = 0
-        UNSHARP_MINMAX = 1
+    class SourceMatchMode(CustomEnum):
+        NONE = auto()
+        BASIC = auto()
+        REFINED = auto()
+        TWICE_REFINED = auto()
 
     def __init__(self, **kwargs: Any) -> None:
         """
@@ -313,7 +297,6 @@ class _QTGMCBuilder:
         bias: float = 0.51,
         mask_shimmer_args: QTGMCArgs.MaskShimmer | None = None,
         range_expansion_args: QTGMCArgs.PrefilterToFullRange | None = None,
-        postprocess: SearchPostProcess | None = None,
     ) -> Self:
         """
         Configures parameters for the prefilter stage.
@@ -378,9 +361,6 @@ class _QTGMCBuilder:
         self.prefilter_bias = bias
         self.prefilter_mask_shimmer_args = fallback(mask_shimmer_args, QTGMCArgs.MaskShimmer())
         self.prefilter_range_expansion_args = fallback(range_expansion_args, QTGMCArgs.PrefilterToFullRange())
-
-        if postprocess is not None and not postprocess.value:  # TODO: remove
-            self.prefilter_limit = (0, 0, 0)
 
         return self
 
@@ -468,7 +448,6 @@ class _QTGMCBuilder:
         stabilize: bool = True,
         func_comp_args: QTGMCArgs.Compensate | None = None,
         stabilize_comp_args: QTGMCArgs.Compensate | None = None,
-        mode: NoiseProcessMode | None = None,
     ) -> Self:
         """
         Configures parameters for the denoise stage.
@@ -518,9 +497,6 @@ class _QTGMCBuilder:
         self.denoise_stabilize = stabilize
         self.denoise_func_comp_args = fallback(func_comp_args, QTGMCArgs.Compensate())
         self.denoise_stabilize_comp_args = fallback(stabilize_comp_args, QTGMCArgs.Compensate())
-
-        if mode is not None:  # TODO: remove
-            self.denoise_full_denoise = bool(mode.value)
 
         return self
 
@@ -694,7 +670,6 @@ class _QTGMCBuilder:
         strength: float | None = None,
         offset: float | tuple[float, float] | Literal[False] = 1,
         thin: float = 0,
-        mode: SharpenMode | None = None,
     ) -> Self:
         """
         Configures parameters for sharpening.
@@ -727,9 +702,6 @@ class _QTGMCBuilder:
         # Premultiply thin strength by the inverse L2 norm of the binomial blurs used in the algorithm.
         # After multiplication, thin = 1.0 means edges found by median filtering are merged at full strength.
         self.sharpen_thin = thin * 32 / sqrt(105)
-
-        if mode is not None and not mode.value:  # TODO: remove
-            self.sharpen_offset = False
 
         return self
 
