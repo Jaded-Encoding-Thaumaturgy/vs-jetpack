@@ -664,21 +664,15 @@ class _QTGMCBuilder:
 
         return self
 
-    def sharpen(
-        self,
-        *,
-        strength: float | None = None,
-        offset: float | tuple[float, float] | Literal[False] = 1,
-        thin: float = 0,
-    ) -> Self:
+    def sharpen(self, *, strength: float | None = None, threshold: float | Literal[False] = 1, thin: float = 0) -> Self:
         """
         Configures parameters for sharpening.
 
         Re-sharpens the output after temporal smoothing is performed.
 
         High-level overview:
-            - Pre-blur range limiting: Calculates the local vertical average and offsets it prior to applying the blur
-                used for unsharpening to increase vertical sharpening while reducing overshoot/undershoot.
+            - Range filtering: Computes the local vertical min/max average prior to applying the blur used for
+                unsharpening to increase vertical sharpening.
             - Unsharpening: Applies unsharpening onto the temporally smoothed clip to restore image sharpness.
             - Horizontal edge thinning: Optionally thins horizontal edges that have been widened due to interpolation
                 into neighboring field lines.
@@ -687,18 +681,13 @@ class _QTGMCBuilder:
             strength: Sharpening strength. Higher values result in more sharpening. Defaults to 1 when
                 [QTempGaussMC.source_match][vsdeinterlace.QTempGaussMC.source_match] `iterations` is `0`, and 0
                 otherwise.
-            offset: Shifts the unsharpen blur source to the vertical min/max average ± this value (8-bit scale). Smaller
-                values result in more vertical sharpening.
-
-                - First value: Dark offset.
-                - Second value: Bright offset.
-
-                A single value applies to both dark and bright offsets. `False` disables range limiting. Defaults to 1.
+            threshold: Minimum change by range filtering in order for the difference to be accepted. Smaller values
+                result in stronger range filtering. `False` disables range filtering. Defaults to 1.
             thin: How much to thin down horizontal edges. Higher values result in more thinning. Defaults to 0.
         """
 
         self.sharpen_strength = strength
-        self.sharpen_offset = offset is not False and normalize_seq(offset, 2)
+        self.sharpen_threshold = threshold
         # Premultiply thin strength by the inverse L2 norm of the binomial blurs used in the algorithm.
         # After multiplication, thin = 1.0 means edges found by median filtering are merged at full strength.
         self.sharpen_thin = thin * 32 / sqrt(105)
@@ -1407,17 +1396,14 @@ class QTGMCGraph(VSObject):
         resharp = clip
 
         if self.builder._sharpen_enabled:
-            if self.builder.sharpen_offset is not False:
-                dark_offset, bright_offset = self.builder.sharpen_offset
-
+            if self.builder.sharpen_threshold is not False:
                 source_min = Morpho.minimum(clip, coords=Coordinates.VERTICAL, func=self.func)
                 source_max = Morpho.maximum(clip, coords=Coordinates.VERTICAL, func=self.func)
 
                 resharp = norm_expr(
                     [clip, source_min, source_max],
-                    "y z + 2 / AVG! x AVG@ < AVG@ {dark_offset} - x AVG@ > AVG@ {bright_offset} + x ? ?",
-                    dark_offset=scale_delta(dark_offset, 8, self.clip),
-                    bright_offset=scale_delta(bright_offset, 8, self.clip),
+                    "y z + 2 / AVG! x AVG@ {threshold} - AVG@ {threshold} + clamp",
+                    threshold=scale_delta(self.builder.sharpen_threshold, 8, self.clip),
                     func=self.func,
                 )
 
