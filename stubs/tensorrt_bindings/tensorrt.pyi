@@ -642,7 +642,7 @@ class IDimensionExpr:
     """
     An `IDimensionExpr` represents an integer expression constructed from constants, input dimensions, and binary operations.
 
-    These expressions are can be used in overrides of `IPluginV2DynamicExt::get_output_dimensions()` to define output dimensions in terms of input dimensions.
+    These expressions can be used in overrides of :meth:`IPluginV2DynamicExt.get_output_dimensions` or :meth:`IPluginV3OneBuild.get_output_shapes` to define output dimensions in terms of input dimensions.
     """
     def get_constant_value(self) -> int:
         """
@@ -735,9 +735,9 @@ class IExprBuilder:
     """
     Object for constructing `IDimensionExpr`.
 
-    There is no public way to construct an `IExprBuilder`. It appears as an argument to method `IPluginV2DynamicExt::get_output_dimensions()`. Overrides of that method can use that `IExprBuilder` argument to construct expressions that define output dimensions in terms of input dimensions.
+    There is no public way to construct an `IExprBuilder`. It appears as an argument to :meth:`IPluginV2DynamicExt.get_output_dimensions` and :meth:`IPluginV3OneBuild.get_output_shapes`. Overrides of those methods can use that `IExprBuilder` argument to construct expressions that define output dimensions in terms of input dimensions.
 
-    Clients should assume that any values constructed by the `IExprBuilder` are destroyed after `IPluginV2DynamicExt::get_output_dimensions()` returns.
+    Clients should assume that any values constructed by the `IExprBuilder` are destroyed after :meth:`IPluginV2DynamicExt.get_output_dimensions` or :meth:`IPluginV3OneBuild.get_output_shapes` returns.
     """
     def __init__(self) -> None: ...
     def constant(self, arg0: typing.SupportsInt) -> IDimensionExpr:
@@ -1098,7 +1098,7 @@ class IPluginV2Ext(IPluginV2):
     ) -> DataType:
         """
         Return the DataType of the plugin output at the requested index.
-        The default behavior should be to return the type of the first input, or `DataType::kFLOAT` if the layer has no inputs.
+        The default behavior should be to return the type of the first input, or `DataType.FLOAT` if the layer has no inputs.
         The returned data type must have a format that is supported by the plugin.
 
         :arg index: Index of the output for which data type is requested.
@@ -1178,7 +1178,7 @@ class IPluginV2DynamicExt(IPluginV2DynamicExtBase, IPluginV2):
         inputs: collections.abc.Sequence[typing.SupportsInt],
         outputs: collections.abc.Sequence[typing.SupportsInt],
         workspace: typing.SupportsInt,
-        stream: typing.SupportsInt,
+        stream: int,
     ) -> None:
         """
         Execute the layer.
@@ -1207,7 +1207,7 @@ class IPluginV2DynamicExt(IPluginV2DynamicExtBase, IPluginV2):
     ) -> DataType:
         """
         Return the `DataType` of the plugin output at the requested index.
-        The default behavior should be to return the type of the first input, or `DataType::kFLOAT` if the layer has no inputs.
+        The default behavior should be to return the type of the first input, or `DataType.FLOAT` if the layer has no inputs.
         The returned data type must have a format that is supported by the plugin.
 
         :arg index: Index of the output for which the data type is requested.
@@ -1603,7 +1603,7 @@ class IPluginV3OneRuntime(IPluginCapability, IVersionedInterface):
         inputs: collections.abc.Sequence[typing.SupportsInt],
         outputs: collections.abc.Sequence[typing.SupportsInt],
         workspace: typing.SupportsInt,
-        stream: typing.SupportsInt,
+        stream: int,
     ) -> None:
         """
         Execute the layer.
@@ -1796,7 +1796,7 @@ class IPluginResource(IVersionedInterface):
         """
     def release(self) -> None:
         """
-        This will only be called for IPluginResource objects that were produced from IPluginResource::clone().
+        This will only be called for IPluginResource objects that were produced from IPluginResource.clone().
 
         The IPluginResource object on which release() is called must still be in a clone-able state
         after release() returns.
@@ -2991,15 +2991,15 @@ class IDynamicQuantizeLayer(ILayer):
     This layer performs dynamic block quantization of its input tensor and outputs the quantized data and the computed block scale-factors.
     The size of the blocked axis must be divisible by the block size.
 
-    The first input (index 0) is the tensor to be quantized. Its data type must be one of DataType::kFLOAT,
-    DataType::kHALF, or DataType::kBF16. Currently only 2D and 3D inputs are supported.
+    The first input (index 0) is the tensor to be quantized. Its data type must be one of DataType.FLOAT,
+    DataType.HALF, or DataType.BF16. Currently only 2D and 3D inputs are supported.
 
     The second input (index 1) is the double quantization scale factor. It is a scalar scale factor used to quantize the computed block scales-factors.
 
     :ivar axis: :class:`int` The axis that is sliced into blocks. The axis must be the last dimension or the second to last dimension.
     :ivar block_size: :class:`int` The number of elements that are quantized using a shared scale factor. Supports block sizes of 16 with NVFP4 quantization and 32 with MXFP8 quantization.
-    :ivar output_type: :class:`DataType` The data type of the quantized output tensor, must be either DataType::kFP4 (NVFP4 quantization) or DataType::kFP8 (MXFP8 quantization).
-    :ivar scale_type: :class:`DataType` The data type of the scale factor used for quantizing the input data, must be DataType::kFP8 (NVFP4 quantization) or DataType::kE8M0 (MXFP8 quantization).
+    :ivar output_type: :class:`DataType` The data type of the quantized output tensor, must be either DataType.FP4 (NVFP4 quantization) or DataType.FP8 (MXFP8 quantization).
+    :ivar scale_type: :class:`DataType` The data type of the scale factor used for quantizing the input data, must be DataType.FP8 (NVFP4 quantization) or DataType.E8M0 (MXFP8 quantization).
     """
 
     block_shape: Dims
@@ -3228,7 +3228,7 @@ class IGatherLayer(ILayer):
     A gather layer in an :class:`INetworkDefinition` .
 
     :ivar axis: :class:`int` The non-batch dimension axis to gather on. The axis must be less than the number of non-batch dimensions in the data input.
-    :ivar num_elementwise_dims: :class:`int` The number of leading dimensions of indices tensor to be handled elementwise. For `GatherMode.DEFAULT`, it can be 0 or 1. For `GatherMode::kND`, it can be between 0 and one less than rank(data). For `GatherMode::kELEMENT`, it must be 0.
+    :ivar num_elementwise_dims: :class:`int` The number of leading dimensions of indices tensor to be handled elementwise. For `GatherMode.DEFAULT`, it can be 0 or 1. For `GatherMode.ND`, it can be between 0 and one less than rank(data). For `GatherMode.ELEMENT`, it must be 0.
     :ivar mode: :class:`GatherMode` The gather mode.
     """
 
@@ -4986,7 +4986,7 @@ class IAttention:
     An attention in a :class:`INetworkDefinition` .
 
     :ivar mask: :class:`ITensor` The mask tensor for attention. Cannot be set together with causal attention.
-    :ivar norm_op: :class:`AttentionNormalizationOp` The normalization operation for the attention layer. Default to AttentionNormalizationOp::kSOFTMAX.
+    :ivar norm_op: :class:`AttentionNormalizationOp` The normalization operation for the attention layer. Default to AttentionNormalizationOp.SOFTMAX.
     :ivar decomposable: :class:`builtins.bool` Specifies whether decomposition into primitive ops is allowed when no attention fusion is supported. Default to False.
     :ivar causal: :class:`builtins.bool` (Deprecated) Specifies whether the attention will run a causal inference. Cannot be used together with mask. Superseded by causal_kind.
     :ivar causal_kind: :class:`CausalMaskKind` The causal mask alignment orientation for the attention. Cannot be used together with mask. Default to CausalMaskKind.NONE.
@@ -6071,15 +6071,27 @@ class INetworkDefinition:
 
         :returns: The new softmax layer, or :class:`None` if it could not be created.
         """
-    def add_squeeze(self, input: ITensor, axes: ITensor = None) -> ISqueezeLayer:
+    def add_squeeze(self, input: ITensor, axes: ITensor) -> ISqueezeLayer:
+        """
+        [DEPRECATED] Deprecated in TensorRT 11.4. Superseded by add_squeeze_v2.
+
+        Adds a Squeeze layer to the network.
+        See :class:`ISqueezeLayer` for more information.
+
+        :arg input: The input tensor to the layer.
+        :arg axes: The tensor containing axes to remove. Must be resolvable to a constant Int32 or Int64 1D shape tensor.
+
+        :returns: the new Squeeze layer, or :class:`None` if it could not be created.
+        """
+    def add_squeeze_v2(self, input: ITensor, axes: ITensor = None) -> ISqueezeLayer:
         """
         Adds a Squeeze layer with an optional axes input to the network.
         See :class:`ISqueezeLayer` for more information.
 
-        With axes, removes the specified unit dimensions. Without axes, removes every dimension of the
+        With axes, behaves like :func:`add_squeeze`. Without axes, removes every dimension of the
         input whose size is statically 1 in the network definition. Each dynamic dimension is
         retained and must not be 1 at runtime, because removing it would change the output rank,
-        which is fixed at definition time. Zero-sized dimensions are retained, so empty tensors are supported.
+        which is fixed at definition time.
 
         :arg input: The input tensor to the layer.
         :arg axes: The tensor containing axes to remove, or :class:`None` to remove all unit
@@ -6560,6 +6572,8 @@ class IOptimizationProfile:
     :ivar extra_memory_target: Additional memory that the builder should aim to maximally allocate for this profile, as a fraction of the memory it would use if the user did not impose any constraints on memory. This unconstrained case is the default; it corresponds to ``extra_memory_target`` == 1.0. If ``extra_memory_target`` == 0.0, the builder aims to create the new optimization profile without allocating any additional weight memory. Valid inputs lie between 0.0 and 1.0. This parameter is only a hint, and TensorRT does not guarantee that the ``extra_memory_target`` will be reached. This parameter is ignored for the first (default) optimization profile that is defined.
     :ivar profile_stream: :class:`int` The handle for the CUDA stream used to profile this optimization profile. A nonzero value overrides :attr:`IBuilderConfig.profile_stream` for this profile. Setting it to 0 clears the override, so the profile uses the builder configuration's stream. If the stream belongs to a CUDA green context, TensorRT queries its SM/CGA limits, constrains and profiles this optimization profile for that partition, and stores a profile-specific execution-resource contract in the engine. CUDA green context use requires both a TensorRT build based on CUDA Toolkit 13.0 or newer and a CUDA driver compatible with CUDA 13.0 or newer. Keep the stream and its CUDA green context alive until engine building completes.
     """
+
+    profile_stream: int
     def __bool__(self) -> builtins.bool: ...
     def __nonzero__(self) -> builtins.bool: ...
     def get_shape(self, input: str) -> list[Dims]:
@@ -6624,10 +6638,6 @@ class IOptimizationProfile:
     def extra_memory_target(self) -> float: ...
     @extra_memory_target.setter
     def extra_memory_target(self, arg1: typing.SupportsFloat) -> builtins.bool: ...
-    @property
-    def profile_stream(self) -> int: ...
-    @profile_stream.setter
-    def profile_stream(self, arg1: typing.SupportsInt) -> None: ...
 
 class ErrorCodeTRT:
     """
@@ -6827,14 +6837,8 @@ class IDebugListener:
     """
     def __init__(self) -> None: ...
     def process_debug_tensor(
-        self,
-        addr: types.CapsuleType,
-        location: TensorLocation,
-        type: DataType,
-        shape: Dims,
-        name: str,
-        stream: typing.SupportsInt,
-    ) -> None:
+        self, addr: types.CapsuleType, location: TensorLocation, type: DataType, shape: Dims, name: str, stream: int
+    ) -> builtins.bool:
         """
         User implemented callback function that is called when value of a debug tensor is updated and the debug state of the tensor is set to true. Content in the given address is only guaranteed to be valid for the duration of the callback.
 
@@ -6991,9 +6995,9 @@ class IExecutionContext:
     :ivar active_optimization_profile: :class:`int` The active optimization profile for the context. The selected profile will be used in subsequent calls to :func:`execute_v2()`. Profile 0 is selected by default. This is a readonly property and active optimization profile can be changed with :func:`set_optimization_profile_async()`. Changing this value will invalidate all dynamic bindings for the current execution context, so that they have to be set again using :func:`set_input_shape` before calling either :func:`execute_v2()`.
     :ivar all_binding_shapes_specified: :class:`builtins.bool` Whether all dynamic dimensions of input tensors have been specified by calling :func:`set_input_shape` . Trivially true if network has no dynamically shaped input tensors. Does not work with name-base interfaces eg. :func:`set_input_shape()`. Use :func:`infer_shapes()` instead.
     :ivar error_recorder: :class:`IErrorRecorder` Application-implemented error reporting interface for TensorRT objects.
-    :ivar enqueue_emits_profile: :class:`builtins.bool` Whether enqueue emits layer timing to the profiler. The default value is :class:`True`. If set to :class:`False`, enqueue will be asynchronous if there is a profiler attached. An extra method :func:`IExecutionContext::report_to_profiler()` needs to be called to obtain the profiling data and report to the profiler attached.
+    :ivar enqueue_emits_profile: :class:`builtins.bool` Whether enqueue emits layer timing to the profiler. The default value is :class:`True`. If set to :class:`False`, enqueue will be asynchronous if there is a profiler attached. An extra method :meth:`IExecutionContext.report_to_profiler` needs to be called to obtain the profiling data and report to the profiler attached.
     :ivar persistent_cache_limit: The maximum size of persistent L2 cache that this execution context may use for activation caching. Activation caching is not supported on all architectures - see "How TensorRT uses Memory" in the developer guide for details. The default is 0 Bytes.
-    :ivar nvtx_verbosity: The NVTX verbosity of the execution context. Building with DETAILED verbosity will generally increase latency in enqueueV3(). Call this method to select NVTX verbosity in this execution context at runtime. The default is the verbosity with which the engine was built, and the verbosity may not be raised above that level. This function does not affect how IEngineInspector interacts with the engine.
+    :ivar nvtx_verbosity: The NVTX verbosity of the execution context. Building with DETAILED verbosity will generally increase latency in_:meth:`IExecutionContext.execute_async_v3`. Call this method to select NVTX verbosity in this execution context at runtime. The default is the verbosity with which the engine was built, and the verbosity may not be raised above that level. This function does not affect how IEngineInspector interacts with the engine.
     :ivar temporary_allocator: :class:`IGpuAllocator` The GPU allocator used for internal temporary storage.
     """
 
@@ -7014,7 +7018,7 @@ class IExecutionContext:
         the reference count reaches 0.
         """
     def __del__(self) -> None: ...
-    def execute_async_v3(self, stream_handle: typing.SupportsInt) -> builtins.bool:
+    def execute_async_v3(self, stream_handle: int) -> builtins.bool:
         """
         Asynchronously execute inference.
 
@@ -7128,7 +7132,7 @@ class IExecutionContext:
 
         :arg flag: True if turning on debug state of tensor. False if turning off.
         """
-    def set_aux_streams(self, aux_streams: collections.abc.Sequence[typing.SupportsInt]) -> None:
+    def set_aux_streams(self, aux_streams: collections.abc.Sequence[int]) -> None:
         """
         Set the auxiliary streams that TensorRT should launch kernels on in the next execute_async_v3() call.
 
@@ -7178,7 +7182,7 @@ class IExecutionContext:
         If using :func:`enqueue_v3()`, it is in use until :func:`enqueue_v3()` returns. Releasing or otherwise using the memory for other
         purposes during this time will result in undefined behavior. This includes using the same memory for a parallel execution context.
         """
-    def set_input_consumed_event(self, event: typing.SupportsInt) -> builtins.bool:
+    def set_input_consumed_event(self, event: int) -> builtins.bool:
         """
         Mark all input tensors as consumed.
 
@@ -7208,9 +7212,7 @@ class IExecutionContext:
         :arg name: The input tensor name.
         :arg shape: The input tensor shape.
         """
-    def set_optimization_profile_async(
-        self, profile_index: typing.SupportsInt, stream_handle: typing.SupportsInt
-    ) -> builtins.bool:
+    def set_optimization_profile_async(self, profile_index: typing.SupportsInt, stream_handle: int) -> builtins.bool:
         """
         Set the optimization profile with async semantics
 
@@ -7394,11 +7396,11 @@ class EngineCapability:
 
     Members:
 
-      STANDARD : Standard: TensorRT flow without targeting the standard runtime. This flow supports both DeviceType::kGPU and DeviceType::kDLA.
+      STANDARD : Standard: TensorRT flow without targeting the standard runtime. This flow supports both DeviceType.GPU and DeviceType.DLA.
 
-      SAFETY : Safety: TensorRT flow with restrictions targeting the safety runtime. See safety documentation for list of supported layers and formats. This flow supports only DeviceType::kGPU.
+      SAFETY : Safety: TensorRT flow with restrictions targeting the safety runtime. See safety documentation for list of supported layers and formats. This flow supports only DeviceType.GPU.
 
-      DLA_STANDALONE : DLA Standalone: TensorRT flow with restrictions targeting external, to TensorRT, DLA runtimes. See DLA documentation for list of supported layers and formats. This flow supports only DeviceType::kDLA.
+      DLA_STANDALONE : DLA Standalone: TensorRT flow with restrictions targeting external, to TensorRT, DLA runtimes. See DLA documentation for list of supported layers and formats. This flow supports only DeviceType.DLA.
     """
 
     DLA_STANDALONE: typing.ClassVar[EngineCapability]
@@ -7912,11 +7914,7 @@ class IGpuAllocator(IVersionedInterface):
         :returns: The address of the allocated memory
         """
     def allocate_async(
-        self,
-        size: typing.SupportsInt,
-        alignment: typing.SupportsInt,
-        flags: typing.SupportsInt,
-        stream: typing.SupportsInt,
+        self, size: typing.SupportsInt, alignment: typing.SupportsInt, flags: typing.SupportsInt, stream: int
     ) -> types.CapsuleType:
         """
         A callback implemented by the application to handle acquisition of GPU memory asynchronously.
@@ -7947,7 +7945,7 @@ class IGpuAllocator(IVersionedInterface):
 
         :returns: True if the acquired memory is released successfully.
         """
-    def deallocate_async(self, memory: types.CapsuleType, stream: typing.SupportsInt) -> builtins.bool:
+    def deallocate_async(self, memory: types.CapsuleType, stream: int) -> builtins.bool:
         """
         A callback implemented by the application to handle release of GPU memory asynchronously.
         This is just a wrapper around a syncronous method deallocate.
@@ -8029,11 +8027,7 @@ class IGpuAsyncAllocator(IGpuAllocator):
         :returns: The address of the allocated memory
         """
     def allocate_async(
-        self: IGpuAllocator,
-        size: typing.SupportsInt,
-        alignment: typing.SupportsInt,
-        flags: typing.SupportsInt,
-        stream: typing.SupportsInt,
+        self, size: typing.SupportsInt, alignment: typing.SupportsInt, flags: typing.SupportsInt, stream: int
     ) -> types.CapsuleType:
         """
         A callback implemented by the application to handle acquisition of GPU memory asynchronously.
@@ -8063,7 +8057,7 @@ class IGpuAsyncAllocator(IGpuAllocator):
 
         :returns: True if the acquired memory is released successfully.
         """
-    def deallocate_async(self: IGpuAllocator, memory: types.CapsuleType, stream: typing.SupportsInt) -> builtins.bool:
+    def deallocate_async(self, memory: types.CapsuleType, stream: int) -> builtins.bool:
         """
         A callback implemented by the application to handle release of GPU memory asynchronously.
 
@@ -8139,21 +8133,21 @@ class IStreamReaderV2:
             return data
     """
     def __init__(self) -> None: ...
-    def read(self, destination: types.CapsuleType, num_bytes: typing.SupportsInt, stream: typing.SupportsInt) -> int:
-        """
-        A callback implemented by the application to set the stream location.
-
-        :arg offset: The offset within the stream to seek to.
-        :arg where: A `SeekPosition` enum specifying where the offset is relative to.
-
-        :returns: A buffer containing the bytes read.
-        """
-    def seek(self, offset: typing.SupportsInt, where: SeekPosition) -> builtins.bool:
+    def read(self, destination: types.CapsuleType, num_bytes: typing.SupportsInt, stream: int) -> int:
         """
         A callback implemented by the application to read a particular chunk of memory.
 
         :arg num_bytes: The number of bytes to read. If N bytes are requested but only M bytes (M < N) are read, additional read requests will be made until all N bytes are retrieved.
         :arg stream: A handle to the cudaStream your implementation can use for reading.
+
+        :returns: A buffer containing the bytes read.
+        """
+    def seek(self, offset: typing.SupportsInt, where: SeekPosition) -> builtins.bool:
+        """
+        A callback implemented by the application to set the stream location.
+
+        :arg offset: The offset within the stream to seek to.
+        :arg where: A `SeekPosition` enum specifying where the offset is relative to.
 
         :returns: A buffer containing the bytes read.
         """
@@ -8229,8 +8223,17 @@ class BuilderFlag:
       MONITOR_MEMORY : Enable memory monitor during build time.
 
       DISTRIBUTIVE_INDEPENDENCE : Enable distributive independence.
+
+      INDEPENDENT_WEIGHT_LAYOUTS : Build each graph and optimization profile with an independent weight layout. By default, TensorRT may share compatible weight layouts to reduce engine size. This flag applies to both Standard and Safety engines.
+
+      CPU_ONLY :
+        Build without using local GPU resources.
+        Supported for safety builds, TensorRT-RTX, and platforms with CPU-only builder support.
+        Enabled by default in TensorRT-RTX, and in Windows on Arm with DLA when GPU compute is unsupported.
+        Disabled by default otherwise.
     """
 
+    CPU_ONLY: typing.ClassVar[BuilderFlag]
     DEBUG: typing.ClassVar[BuilderFlag]
     DIRECT_IO: typing.ClassVar[BuilderFlag]
     DISABLE_COMPILATION_CACHE: typing.ClassVar[BuilderFlag]
@@ -8240,6 +8243,7 @@ class BuilderFlag:
     ERROR_ON_TIMING_CACHE_MISS: typing.ClassVar[BuilderFlag]
     EXCLUDE_LEAN_RUNTIME: typing.ClassVar[BuilderFlag]
     GPU_FALLBACK: typing.ClassVar[BuilderFlag]
+    INDEPENDENT_WEIGHT_LAYOUTS: typing.ClassVar[BuilderFlag]
     MONITOR_MEMORY: typing.ClassVar[BuilderFlag]
     REFIT: typing.ClassVar[BuilderFlag]
     REFIT_IDENTICAL: typing.ClassVar[BuilderFlag]
@@ -8740,7 +8744,7 @@ class IBuilderConfig:
     :ivar max_num_tactics: The maximum number of tactics to time when there is a choice of tactics. Setting a larger number allows TensorRT to spend longer engine building time searching for more optimization options. The resulting engine may have better performance compared to an engine built with a smaller number of tactics. Valid values include integers from -1 to the maximum 32-bit integer. Default value -1 indicates that TensorRT can decide the number of tactics based on its own heuristic.
     :ivar hardware_compatibility_level: Hardware compatibility allows an engine compatible with GPU architectures other than that of the GPU on which the engine was built.
     :ivar plugins_to_serialize: The plugin libraries to be serialized with forward-compatible engines.
-    :ivar max_aux_streams: The maximum number of auxiliary streams that TRT is allowed to use. If the network contains operators that can run in parallel, TRT can execute them using auxiliary streams in addition to the one provided to the IExecutionContext::enqueueV3() call. The default maximum number of auxiliary streams is determined by the heuristics in TensorRT on whether enabling multi-stream would improve the performance. This behavior can be overridden by calling this API to set the maximum number of auxiliary streams explicitly. Set this to 0 to enforce single-stream inference. The resulting engine may use fewer auxiliary streams than the maximum if the network does not contain enough parallelism or if TensorRT determines that using more auxiliary streams does not help improve the performance. Allowing more auxiliary streams does not always give better performance since there will be synchronizations overhead between streams. Using CUDA graphs at runtime can help reduce the overhead caused by cross-stream synchronizations. Using more auxiliary leads to more memory usage at runtime since some activation memory blocks will not be able to be reused.
+    :ivar max_aux_streams: The maximum number of auxiliary streams that TRT is allowed to use. If the network contains operators that can run in parallel, TRT can execute them using auxiliary streams in addition to the one provided to the :meth:`IExecutionContext.execute_async_v3` call. The default maximum number of auxiliary streams is determined by the heuristics in TensorRT on whether enabling multi-stream would improve the performance. This behavior can be overridden by calling this API to set the maximum number of auxiliary streams explicitly. Set this to 0 to enforce single-stream inference. The resulting engine may use fewer auxiliary streams than the maximum if the network does not contain enough parallelism or if TensorRT determines that using more auxiliary streams does not help improve the performance. Allowing more auxiliary streams does not always give better performance since there will be synchronization overhead between streams. Using CUDA graphs at runtime can help reduce the overhead caused by cross-stream synchronizations. Using more auxiliary streams leads to more memory usage at runtime since some activation memory blocks will not be able to be reused.
     :ivar progress_monitor: The :class:`IProgressMonitor` to use.
     :ivar tiling_optimization_level: The optimization level of tiling strategies. A Higher level allows TensorRT to spend more time searching for better optimization strategy.
     :ivar l2_limit_for_tiling: The target L2 cache usage for tiling optimization.
@@ -8763,6 +8767,7 @@ class IBuilderConfig:
     default_device_type: DeviceType
     engine_capability: EngineCapability
     hardware_compatibility_level: HardwareCompatibilityLevel
+    profile_stream: int
     profiling_verbosity: ProfilingVerbosity
     progress_monitor: IProgressMonitor
     remote_auto_tuning_config: str
@@ -8992,10 +8997,6 @@ class IBuilderConfig:
     def plugins_to_serialize(self) -> list[str]: ...
     @plugins_to_serialize.setter
     def plugins_to_serialize(self, arg1: collections.abc.Sequence[str]) -> None: ...
-    @property
-    def profile_stream(self) -> int: ...
-    @profile_stream.setter
-    def profile_stream(self, arg1: typing.SupportsInt) -> None: ...
 
 class NetworkDefinitionCreationFlag:
     """
@@ -9153,7 +9154,9 @@ class Builder:
 
         NOTE: A ``True`` return value does not guarantee that engine building will succeed, as backends may reject it for
             reasons not detectable with this fast validation. To definitively check whether a network can be built with a given config,
+
             use :func:`build_engine_with_config` or :func:`build_serialized_network` (depending on the engine capability).
+
 
         NOTE: This function will synchronize the cuda stream returned by ``config.profile_stream`` before returning.
         """
@@ -9372,7 +9375,7 @@ class Refitter:
 
         :returns: ``True`` on success, or ``False`` if new weights validation fails or get_missing_weights() != 0 before the call.
         """
-    def refit_cuda_engine_async(self, stream_handle: typing.SupportsInt) -> builtins.bool:
+    def refit_cuda_engine_async(self, stream_handle: int) -> builtins.bool:
         """
         Enqueue weights refitting of the associated engine on the given stream.
 
@@ -9575,6 +9578,174 @@ class NodeIndices:
         Remove the first item from the list whose value is x. It is an error if there is no such item.
         """
 
+class OnnxParserFlag:
+    """
+        Flags that control how an ONNX model gets parsed.
+
+
+    Members:
+
+      NATIVE_INSTANCENORM :
+       Parse the ONNX model into the INetworkDefinition with the intention of using TensorRT's native layer implementation over the plugin implementation for InstanceNormalization nodes.
+       This flag is required when building version-compatible or hardware-compatible engines.
+       This flag is ON by default.
+
+
+      ENABLE_UINT8_AND_ASYMMETRIC_QUANTIZATION_DLA :
+        Enable UINT8 as a quantization data type and asymmetric quantization with non-zero zero-point values in Quantize and Dequantize nodes.
+        The resulting engine must be built targeting DLA version >= 3.16.
+        This flag is OFF by default.
+
+
+      REPORT_CAPABILITY_DLA :
+        Parse the ONNX model with per-node validation for DLA. If this flag is set, is_subgraph_supported() will
+        also return capability in the context of DLA support.
+        When this flag is set, a valid BuilderConfig must be provided to the parser via set_builder_config().
+        This flag is OFF by default.
+
+
+      ENABLE_PLUGIN_OVERRIDE :
+        Allow a loaded plugin with the same name as an ONNX operator type to override the default ONNX implementation,
+        even if the plugin namespace attribute is not set.
+        This flag is useful for custom plugins that are intended to replace standard ONNX operators, for example to provide
+        alternative implementations or improved performance.
+        This flag is OFF by default.
+
+
+      ADJUST_FOR_DLA :
+        Parse the ONNX model with adjustments to make layers more amenable to running on DLA.
+        This flag is OFF by default.
+
+    """
+
+    ADJUST_FOR_DLA: typing.ClassVar[OnnxParserFlag]
+    ENABLE_PLUGIN_OVERRIDE: typing.ClassVar[OnnxParserFlag]
+    ENABLE_UINT8_AND_ASYMMETRIC_QUANTIZATION_DLA: typing.ClassVar[OnnxParserFlag]
+    NATIVE_INSTANCENORM: typing.ClassVar[OnnxParserFlag]
+    REPORT_CAPABILITY_DLA: typing.ClassVar[OnnxParserFlag]
+    __members__: typing.ClassVar[dict[str, OnnxParserFlag]]
+    def __eq__(self, other: object) -> builtins.bool: ...
+    def __getstate__(self) -> int: ...
+    def __hash__(self) -> int: ...
+    def __index__(self) -> int: ...
+    def __init__(self, value: typing.SupportsInt) -> None: ...
+    def __int__(self) -> int: ...
+    def __ne__(self, other: object) -> builtins.bool: ...
+    def __setstate__(self, state: typing.SupportsInt) -> None: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def value(self) -> int: ...
+
+class ErrorCode:
+    """
+        The type of parser error
+
+
+    Members:
+
+      SUCCESS
+
+      INTERNAL_ERROR
+
+      MEM_ALLOC_FAILED
+
+      MODEL_DESERIALIZE_FAILED
+
+      INVALID_VALUE
+
+      INVALID_GRAPH
+
+      INVALID_NODE
+
+      UNSUPPORTED_GRAPH
+
+      UNSUPPORTED_NODE
+
+      UNSUPPORTED_NODE_ATTR
+
+      UNSUPPORTED_NODE_INPUT
+
+      UNSUPPORTED_NODE_DATATYPE
+
+      UNSUPPORTED_NODE_DYNAMIC
+
+      UNSUPPORTED_NODE_SHAPE
+
+      REFIT_FAILED
+    """
+
+    INTERNAL_ERROR: typing.ClassVar[ErrorCode]
+    INVALID_GRAPH: typing.ClassVar[ErrorCode]
+    INVALID_NODE: typing.ClassVar[ErrorCode]
+    INVALID_VALUE: typing.ClassVar[ErrorCode]
+    MEM_ALLOC_FAILED: typing.ClassVar[ErrorCode]
+    MODEL_DESERIALIZE_FAILED: typing.ClassVar[ErrorCode]
+    REFIT_FAILED: typing.ClassVar[ErrorCode]
+    SUCCESS: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_GRAPH: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_NODE: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_NODE_ATTR: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_NODE_DATATYPE: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_NODE_DYNAMIC: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_NODE_INPUT: typing.ClassVar[ErrorCode]
+    UNSUPPORTED_NODE_SHAPE: typing.ClassVar[ErrorCode]
+    __members__: typing.ClassVar[dict[str, ErrorCode]]
+    def __eq__(self, other: object) -> builtins.bool: ...
+    def __getstate__(self) -> int: ...
+    def __hash__(self) -> int: ...
+    def __index__(self) -> int: ...
+    def __init__(self, value: typing.SupportsInt) -> None: ...
+    def __int__(self) -> int: ...
+    def __ne__(self, other: object) -> builtins.bool: ...
+    def __setstate__(self, state: typing.SupportsInt) -> None: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def value(self) -> int: ...
+
+class ParserError:
+    def code(self) -> ErrorCode:
+        """
+        :returns: The error code
+        """
+    def desc(self) -> str:
+        """
+        :returns: Description of the error
+        """
+    def file(self) -> str:
+        """
+        :returns: Source file in which the error occurred
+        """
+    def func(self) -> str:
+        """
+        :returns: Source function in which the error occurred
+        """
+    def line(self) -> int:
+        """
+        :returns: Source line at which the error occurred
+        """
+    def local_function_stack(self) -> list[str]:
+        """
+        :returns: Current stack trace of local functions in which the error occurred
+        """
+    def local_function_stack_size(self) -> int:
+        """
+        :returns: Size of the current stack trace of local functions in which the error occurred
+        """
+    def node(self) -> int:
+        """
+        :returns: Index of the Onnx model node in which the error occurred
+        """
+    def node_name(self) -> str:
+        """
+        :returns: Name of the node in the model in which the error occurred
+        """
+    def node_operator(self) -> str:
+        """
+        :returns: Name of the node operation in the model in which the error occurred
+        """
+
 class OnnxParser:
     """
     This class is used for parsing ONNX models into a TensorRT network definition
@@ -9762,174 +9933,6 @@ class OnnxParser:
     def num_errors(self) -> int: ...
     @property
     def num_subgraphs(self) -> int: ...
-
-class OnnxParserFlag:
-    """
-        Flags that control how an ONNX model gets parsed.
-
-
-    Members:
-
-      NATIVE_INSTANCENORM :
-       Parse the ONNX model into the INetworkDefinition with the intention of using TensorRT's native layer implementation over the plugin implementation for InstanceNormalization nodes.
-       This flag is required when building version-compatible or hardware-compatible engines.
-       This flag is ON by default.
-
-
-      ENABLE_UINT8_AND_ASYMMETRIC_QUANTIZATION_DLA :
-        Enable UINT8 as a quantization data type and asymmetric quantization with non-zero zero-point values in Quantize and Dequantize nodes.
-        The resulting engine must be built targeting DLA version >= 3.16.
-        This flag is OFF by default.
-
-
-      REPORT_CAPABILITY_DLA :
-        Parse the ONNX model with per-node validation for DLA. If this flag is set, is_subgraph_supported() will
-        also return capability in the context of DLA support.
-        When this flag is set, a valid BuilderConfig must be provided to the parser via set_builder_config().
-        This flag is OFF by default.
-
-
-      ENABLE_PLUGIN_OVERRIDE :
-        Allow a loaded plugin with the same name as an ONNX operator type to override the default ONNX implementation,
-        even if the plugin namespace attribute is not set.
-        This flag is useful for custom plugins that are intended to replace standard ONNX operators, for example to provide
-        alternative implementations or improved performance.
-        This flag is OFF by default.
-
-
-      ADJUST_FOR_DLA :
-        Parse the ONNX model with adjustments to make layers more amenable to running on DLA.
-        This flag is OFF by default.
-
-    """
-
-    ADJUST_FOR_DLA: typing.ClassVar[OnnxParserFlag]
-    ENABLE_PLUGIN_OVERRIDE: typing.ClassVar[OnnxParserFlag]
-    ENABLE_UINT8_AND_ASYMMETRIC_QUANTIZATION_DLA: typing.ClassVar[OnnxParserFlag]
-    NATIVE_INSTANCENORM: typing.ClassVar[OnnxParserFlag]
-    REPORT_CAPABILITY_DLA: typing.ClassVar[OnnxParserFlag]
-    __members__: typing.ClassVar[dict[str, OnnxParserFlag]]
-    def __eq__(self, other: object) -> builtins.bool: ...
-    def __getstate__(self) -> int: ...
-    def __hash__(self) -> int: ...
-    def __index__(self) -> int: ...
-    def __init__(self, value: typing.SupportsInt) -> None: ...
-    def __int__(self) -> int: ...
-    def __ne__(self, other: object) -> builtins.bool: ...
-    def __setstate__(self, state: typing.SupportsInt) -> None: ...
-    @property
-    def name(self) -> str: ...
-    @property
-    def value(self) -> int: ...
-
-class ErrorCode:
-    """
-        The type of parser error
-
-
-    Members:
-
-      SUCCESS
-
-      INTERNAL_ERROR
-
-      MEM_ALLOC_FAILED
-
-      MODEL_DESERIALIZE_FAILED
-
-      INVALID_VALUE
-
-      INVALID_GRAPH
-
-      INVALID_NODE
-
-      UNSUPPORTED_GRAPH
-
-      UNSUPPORTED_NODE
-
-      UNSUPPORTED_NODE_ATTR
-
-      UNSUPPORTED_NODE_INPUT
-
-      UNSUPPORTED_NODE_DATATYPE
-
-      UNSUPPORTED_NODE_DYNAMIC
-
-      UNSUPPORTED_NODE_SHAPE
-
-      REFIT_FAILED
-    """
-
-    INTERNAL_ERROR: typing.ClassVar[ErrorCode]
-    INVALID_GRAPH: typing.ClassVar[ErrorCode]
-    INVALID_NODE: typing.ClassVar[ErrorCode]
-    INVALID_VALUE: typing.ClassVar[ErrorCode]
-    MEM_ALLOC_FAILED: typing.ClassVar[ErrorCode]
-    MODEL_DESERIALIZE_FAILED: typing.ClassVar[ErrorCode]
-    REFIT_FAILED: typing.ClassVar[ErrorCode]
-    SUCCESS: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_GRAPH: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_NODE: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_NODE_ATTR: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_NODE_DATATYPE: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_NODE_DYNAMIC: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_NODE_INPUT: typing.ClassVar[ErrorCode]
-    UNSUPPORTED_NODE_SHAPE: typing.ClassVar[ErrorCode]
-    __members__: typing.ClassVar[dict[str, ErrorCode]]
-    def __eq__(self, other: object) -> builtins.bool: ...
-    def __getstate__(self) -> int: ...
-    def __hash__(self) -> int: ...
-    def __index__(self) -> int: ...
-    def __init__(self, value: typing.SupportsInt) -> None: ...
-    def __int__(self) -> int: ...
-    def __ne__(self, other: object) -> builtins.bool: ...
-    def __setstate__(self, state: typing.SupportsInt) -> None: ...
-    @property
-    def name(self) -> str: ...
-    @property
-    def value(self) -> int: ...
-
-class ParserError:
-    def code(self) -> ErrorCode:
-        """
-        :returns: The error code
-        """
-    def desc(self) -> str:
-        """
-        :returns: Description of the error
-        """
-    def file(self) -> str:
-        """
-        :returns: Source file in which the error occurred
-        """
-    def func(self) -> str:
-        """
-        :returns: Source function in which the error occurred
-        """
-    def line(self) -> int:
-        """
-        :returns: Source line at which the error occurred
-        """
-    def local_function_stack(self) -> list[str]:
-        """
-        :returns: Current stack trace of local functions in which the error occurred
-        """
-    def local_function_stack_size(self) -> int:
-        """
-        :returns: Size of the current stack trace of local functions in which the error occurred
-        """
-    def node(self) -> int:
-        """
-        :returns: Index of the Onnx model node in which the error occurred
-        """
-    def node_name(self) -> str:
-        """
-        :returns: Name of the node in the model in which the error occurred
-        """
-    def node_operator(self) -> str:
-        """
-        :returns: Name of the node operation in the model in which the error occurred
-        """
 
 class OnnxParserRefitter:
     """

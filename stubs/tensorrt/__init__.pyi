@@ -445,7 +445,7 @@ __all__: list[str] = [
     "volume",
     "warnings",
 ]
-__version__: str = "11.4.0.106"
+__version__: str = "11.5.0.63"
 attr: str = "VERBOSE"
 bfloat16: tensorrt_bindings.tensorrt.DataType
 bool: tensorrt_bindings.tensorrt.DataType

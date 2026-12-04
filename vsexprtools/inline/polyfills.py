@@ -354,7 +354,7 @@ _builtins = {
 _math = {"log": (copy_func(math.log), _poly(op.log, "math"))}
 
 
-substitutions = {"builtins": _builtins, "math": _math}
+substitutions: dict[str, dict[str, Any]] = {"builtins": _builtins, "math": _math}
 
 
 def enable_poly() -> None:

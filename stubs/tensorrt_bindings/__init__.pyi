@@ -481,7 +481,7 @@ def volume(iterable):
     :returns: The volume of the iterable. This will return 1 for empty iterables, as a scalar has an empty shape and the volume of a tensor with empty shape is 1.
     """
 
-__version__: str = "11.4.0.106"
+__version__: str = "11.5.0.63"
 attr: str = "VERBOSE"
 bfloat16: tensorrt.DataType
 bool: tensorrt.DataType
