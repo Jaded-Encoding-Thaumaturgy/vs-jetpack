@@ -18,7 +18,6 @@ from vstools import (
     FrameRangesN,
     Planes,
     UnsupportedColorFamilyError,
-    check_progressive,
     core,
     get_y,
     join,
@@ -241,6 +240,8 @@ def mpeg2stinx(
     in hard-telecined MPEG-2 encodes, and works to a smaller extent on bitrate-starved hard-telecined AVC as well.
     General artifact removal is better accomplished with actual denoisers.
 
+    This function doesn't support interlaced content.
+
     Args:
         clip: Clip to process.
         bobber: Bobber to use for spatial interpolation. Defaults to NNEDI3.
@@ -273,18 +274,16 @@ def mpeg2stinx(
             repaired = ExprOp.CLAMP(clip, bobbed_min, bobbed_max, func=mpeg2stinx)
 
         fields = repaired.std.SeparateFields(tff.is_tff).std.SelectEvery(4, (2, 1))
-        return weave(fields, tff.field, func=mpeg2stinx)
+        return weave(fields, tff.field)
 
     def temporal_limit(
         clip: vs.VideoNode, flt: vs.VideoNode, ref: vs.VideoNode, adj: vs.VideoNode, tff: FieldBased, limit: float
     ) -> vs.VideoNode:
         diff = norm_expr([ref, adj], "x y - abs", func=mpeg2stinx).std.SeparateFields(tff.is_tff)
         diff = MeanMode.MINIMUM([diff.std.SelectEvery(4, (0, 1)), diff.std.SelectEvery(4, (2, 3))], func=mpeg2stinx)
-        diff = weave(Morpho.expand(diff, sw=2, sh=1), tff.field, func=mpeg2stinx)
+        diff = weave(Morpho.expand(diff, sw=2, sh=1), tff.field)
 
         return norm_expr([flt, clip, diff], "z {limit} * LIM! x y LIM@ - y LIM@ + clamp", limit=limit, func=mpeg2stinx)
-
-    assert check_progressive(clip, mpeg2stinx)
 
     bobber = Bobber.ensure_obj(bobber, mpeg2stinx)
     tff = FieldBased.from_param(tff, mpeg2stinx)

@@ -23,7 +23,7 @@ from jetpytools import (
     fallback,
 )
 
-from vstools import Planes, check_progressive, core, flatten, vs
+from vstools import Planes, core, flatten, vs
 
 __all__ = ["DFTTest", "SLocationLike"]
 
@@ -978,6 +978,8 @@ class DFTTest:
             denoised = DFTTest().denoise(clip, {0: 0, 0.25: 4, 0.5: 8, 0.75: 16, 1.0: 32})
             ```
 
+        This function doesn't support interlaced content.
+
         Args:
             clip_or_sloc: Either a video clip or frequency location.
             sloc: Frequency location (used if `clip_or_sloc` is a video clip).
@@ -1006,8 +1008,6 @@ class DFTTest:
 
         if nclip is None:
             raise CustomValueError("You must pass a clip!", func)
-
-        assert check_progressive(nclip, func)
 
         ckwargs = dict[str, Any](
             tbsize=fallback(tr, self.default_tr, 0) * 2 + 1, ftype=ftype, swin=swin, twin=twin, planes=planes

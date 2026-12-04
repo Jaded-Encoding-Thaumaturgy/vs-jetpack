@@ -31,7 +31,6 @@ from vstools import (
     UnsupportedColorFamilyError,
     VSFunctionPlanesArgs,
     VSObjectABC,
-    check_progressive,
     get_y,
     join,
     limiter,
@@ -345,6 +344,8 @@ def fine_dehalo(
         dehalo_mask = fine_dehalo.masks.MAIN
         ```
 
+    This function doesn't support interlaced content.
+
     Args:
         clip: Source clip.
         blur: Standard deviation of the Gaussian kernel if float or custom blurring function
@@ -376,8 +377,6 @@ def fine_dehalo(
         Dehaloed clip.
     """
     func_util = FunctionUtil(clip, func or fine_dehalo, planes)
-
-    assert check_progressive(clip, func_util.func)
 
     if pre_ss > 1:
         if pre_ss & (pre_ss - 1) != 0:

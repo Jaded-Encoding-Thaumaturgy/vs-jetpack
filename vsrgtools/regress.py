@@ -7,24 +7,27 @@ originally written for [Irozuku Sekai no Ashita kara](https://myanimelist.net/an
 
 from abc import abstractmethod
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from math import sqrt
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, SupportsInt
 
 from jetpytools import CustomRuntimeError, CustomValueError, FuncExcept, MismatchRefError, cachedproperty, clamp
 
 from vsexprtools import norm_expr
-from vskernels import LeftShift, TopShift
 from vstools import (
     ChromaLocation,
+    ChromaLocationLike,
     ConvMode,
     FormatsRefClipMismatchError,
+    HoldsVideoFormat,
     ResolutionsRefClipMismatchError,
     UnsupportedSampleTypeError,
     UnsupportedVideoFormatError,
+    VideoFormatLike,
     VSObject,
     VSObjectABC,
     core,
+    get_video_format,
     vs,
 )
 
@@ -298,34 +301,37 @@ class SubsampledShift(VSObject):
     Utility class for handling chroma subsampling shifts.
     """
 
-    def __init__(self, chroma_location: ChromaLocation, fmt: vs.VideoFormat) -> None:
+    def __init__(self, chroma_location: ChromaLocation) -> None:
         """
         Initializes the class.
 
         Args:
             chroma_location: Chroma siting/positioning information.
-            fmt: Video format of the clip.
         """
         self._chroma_location = chroma_location
-        self._fmt = fmt
 
-        left, top = self._chroma_location.get_offsets(fmt)
-        self._off_top = top
-        self._off_left = left
-
-    def to_full(self) -> _Shift:
+    def to_full(self, fmt: VideoFormatLike | HoldsVideoFormat | SupportsInt) -> _Shift:
         """
         Convert subsampled offsets to full-resolution (4:4:4) shift.
 
         Assumes the source is subsampled (e.g. 4:2:0 or 4:2:2).
 
+        Args:
+            fmt: Format of the subsampled source. Its subsampling sets the size of the shift.
+
         Returns:
             Vertical and horizontal shift scaled to full resolution.
         """
-        return _Shift(self._off_top * -1 / 2**self._fmt.subsampling_h, self._off_left * -1 / 2**self._fmt.subsampling_w)
+        fmt = get_video_format(fmt)
+        left, top = self._chroma_location.get_offsets(fmt)
+
+        return _Shift(top * -1 / 2**fmt.subsampling_h, left * -1 / 2**fmt.subsampling_w)
 
     def to_subsampled(
-        self, src_dim: tuple[Width, Height] | vs.VideoNode, dst_dim: tuple[Width, Height] | vs.VideoNode
+        self,
+        src_dim: tuple[Width, Height] | vs.VideoNode,
+        dst_dim: tuple[Width, Height] | vs.VideoNode,
+        fmt: VideoFormatLike | HoldsVideoFormat | SupportsInt,
     ) -> _Shift:
         """
         Convert full-resolution offsets to subsampled coordinates.
@@ -335,24 +341,23 @@ class SubsampledShift(VSObject):
         Args:
             src_dim: Source dimensions or clip (treated as 4:4:4).
             dst_dim: Destination dimensions or clip (subsampled).
+            fmt: Format of the subsampled destination. Its subsampling sets the size of the shift.
 
         Returns:
             Vertical and horizontal shift in subsampled coordinates.
         """
+        fmt = get_video_format(fmt)
+        left, top = self._chroma_location.get_offsets(fmt)
+
         if isinstance(src_dim, vs.VideoNode):
             src_dim = (src_dim.width, src_dim.height)
         if isinstance(dst_dim, vs.VideoNode):
             dst_dim = (dst_dim.width, dst_dim.height)
 
         return _Shift(
-            self._off_top * src_dim[1] / (dst_dim[1] * 2**self._fmt.subsampling_h),
-            self._off_left * src_dim[0] / (dst_dim[0] * 2**self._fmt.subsampling_w),
+            top * src_dim[1] / (dst_dim[1] * 2**fmt.subsampling_h),
+            left * src_dim[0] / (dst_dim[0] * 2**fmt.subsampling_w),
         )
-
-    @property
-    def offsets(self) -> tuple[TopShift, LeftShift]:
-        """The raw vertical (top) and horizontal (left) chroma offsets."""
-        return (self._off_top, self._off_left)
 
 
 @dataclass(init=False, repr=False, eq=False, match_args=False)
@@ -384,7 +389,7 @@ class ChromaReconstruct(VSObjectABC):
         A custom subclass may then be defined:
         ```py
         from vskernels import BorderHandling, Catrom, Lanczos
-        from vstools import depth, split
+        from vstools import ChromaLocation, depth, split
 
 
         class SiriusReconstruct(ChromaReconstruct):
@@ -401,7 +406,8 @@ class ChromaReconstruct(VSObjectABC):
                 clip = core.resize.Point(clip, 640, clip.height)
                 # Rescale to 1280x540. Since only vertical downscaling is needed,
                 # this avoids blurring chroma by upscaling vertically.
-                return self.catrom.scale(clip, 1280, 540, self.ss_shift.to_full())
+                # `clip` is a single GRAY plane here, so we pass the source format explicitly.
+                return self.catrom.scale(clip, 1280, 540, self.ss_shift.to_full(vs.YUV420PS))
 
             def base_for_reconstruct(self, luma_base: vs.VideoNode, demangled_luma: vs.VideoNode) -> vs.VideoNode:
                 # `demangle` outputs 1280x540, so downscale luma_base accordingly.
@@ -414,7 +420,7 @@ class ChromaReconstruct(VSObjectABC):
         y, u, v = split(clip)
         descaled_y = Lanczos(3).descale(y, 1280, 720, border_handling=BorderHandling.ZERO)
 
-        recon = SiriusReconstruct(descaled_y, [u, v], clip)
+        recon = SiriusReconstruct(descaled_y, [u, v], ChromaLocation.LEFT)
         recon.regression(radius=4)
         chroma_recon = recon.reconstruct(radius=4)
         ```
@@ -437,7 +443,10 @@ class ChromaReconstruct(VSObjectABC):
         merged = join(
             [
                 rescaled_y,
-                *(Hermite().scale(c, 960, 540, recon.ss_shift.to_subsampled(c, (960, 540))) for c in chroma_recon),
+                *(
+                    Hermite().scale(c, 960, 540, recon.ss_shift.to_subsampled(c, (960, 540), vs.YUV420PS))
+                    for c in chroma_recon
+                ),
             ]
         )
         ```
@@ -449,20 +458,22 @@ class ChromaReconstruct(VSObjectABC):
     chroma_bases: Sequence[vs.VideoNode]
     """The chroma base planes."""
 
-    clip_src: vs.VideoNode
-    """The original source clip."""
+    chroma_loc: ChromaLocation
+    """The chroma location of the source clip."""
 
-    chroma_loc: ChromaLocation = field(init=False)
-    """Chroma location derived from the source clip."""
-
-    def __init__(self, luma_base: vs.VideoNode, chroma_bases: Sequence[vs.VideoNode], clip_src: vs.VideoNode) -> None:
+    def __init__(
+        self,
+        luma_base: vs.VideoNode,
+        chroma_bases: Sequence[vs.VideoNode],
+        chroma_loc: ChromaLocationLike,
+    ) -> None:
         """
         Initialize chroma reconstruction.
 
         Args:
             luma_base: Luma base plane (float GRAY).
             chroma_bases: Chroma base planes (float GRAY).
-            clip_src: Source clip from which to derive chroma location.
+            chroma_loc: Chroma location of the source clip.
 
         Raises:
             UnsupportedVideoFormatError: If any base clip is not GRAY float format.
@@ -473,11 +484,10 @@ class ChromaReconstruct(VSObjectABC):
 
         self.luma_base = luma_base
         self.chroma_bases = chroma_bases
-        self.clip_src = clip_src
-        self.chroma_loc = ChromaLocation.from_video(clip_src, True, self.__class__)
+        self.chroma_loc = ChromaLocation.from_param(chroma_loc, self.__class__)
 
     def __post_init__(self) -> None:
-        ChromaReconstruct.__init__(self, self.luma_base, self.chroma_bases, self.clip_src)
+        ChromaReconstruct.__init__(self, self.luma_base, self.chroma_bases, self.chroma_loc)
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "demangle_luma") ^ hasattr(cls, "demangle_chroma"):
@@ -683,4 +693,4 @@ class ChromaReconstruct(VSObjectABC):
         Returns:
             SubsampledShift: A helper object for chroma siting/offsets.
         """
-        return SubsampledShift(self.chroma_loc, self.clip_src.format)
+        return SubsampledShift(self.chroma_loc)

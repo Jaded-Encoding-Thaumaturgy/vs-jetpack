@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Literal
+from warnings import deprecated
 
 from jetpytools import FuncExcept
 
@@ -103,6 +104,7 @@ def check_variable(clip: vs.VideoNode, func: FuncExcept) -> Literal[True]:
     return True
 
 
+@deprecated("This function is deprecated and will be removed in a future version", category=DeprecationWarning)
 def check_progressive(clip: vs.VideoNode, func: FuncExcept) -> Literal[True]:
     """
     Check if the clip is progressive and return an error if it's not.
