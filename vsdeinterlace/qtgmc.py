@@ -330,7 +330,7 @@ class _QTGMCBuilder:
             sc_threshold: Threshold for scene changes. Higher values are less sensitive. Defaults to 0.1.
             strength: Gaussian blur sigma and its blend weight.
 
-                - First value: Gaussian blur sigma. Higher values result in more blurring.
+                - First value: Gaussian blur sigma. Larger values result in more blurring.
                 - Second value: Blend weight of the Gaussian blur. Higher values give more weight to the
                     Gaussian-blurred clip.
 
@@ -456,7 +456,7 @@ class _QTGMCBuilder:
 
         High-level overview:
             - Noise handling approaches:
-                - Complete denoising: Denoise the source clip entirely, run the denoised clip through the standard
+                - Full denoising: Denoise the source clip entirely, run the denoised clip through the standard
                     deinterlacing routine, and optionally restore a portion of the original noise later in the
                     algorithm.
                 - Noise extraction: Denoise the source clip solely to estimate the noise profile, run the source clip
@@ -474,7 +474,7 @@ class _QTGMCBuilder:
 
         Args:
             func: Denoising function to use. Defaults to DFTTest(sigma=8).
-            tr: Temporal radius of the denoising function and its motion compensation. Larger values remove/separate
+            tr: Temporal radius of the denoising function and its motion compensation. Larger values reduce/separate
                 more noise. Defaults to 1.
             mc_denoise: Whether to motion-compensate the denoiser being used. Provides more accurate denoising/noise
                 extraction when using a non-motion-compensated temporal denoiser. Defaults to True.
@@ -520,9 +520,9 @@ class _QTGMCBuilder:
         High-level overview:
             - High-quality bobbed clip generation: Begins with high-quality spatial interpolation to produce the bobbed
                 clip, which inherently contains severe temporal instability known as bob shimmer.
-            - ([QTempGaussMC.repair][vsdeinterlace.QTempGaussMC.repair]) Motion SAD masking: Generates a motion-vector
-                SAD mask to blend [QTempGaussMC.denoise][vsdeinterlace.QTempGaussMC.denoise] output over the bobbed
-                clip, protecting static/low-motion detail.
+            - ([QTempGaussMC.repair][vsdeinterlace.QTempGaussMC.repair]) Motion-compensated masking: Generates a SAD
+                mask to blend [QTempGaussMC.denoise][vsdeinterlace.QTempGaussMC.denoise] output over the bobbed clip,
+                protecting static/low-motion detail.
             - Motion-compensated temporal binomial smoothing: Applies a motion-compensated temporal binomial blur to
                 smooth the bobbed clip, removing the shimmer while avoiding ghosting artifacts.
             - Shimmer masking: Uses a specialized masking process to eliminate the introduced blurring while retaining
@@ -646,16 +646,16 @@ class _QTGMCBuilder:
         """
         Configures parameters for lossless processing.
 
-        Creates higher-fidelity output by restoring the original fields.
+        Creates higher-fidelity output by restoring the source fields.
 
         High-level overview:
-            - Source field weaving: Weaves the original fields together with the newly smoothed fields to preserve the
-                original lines, removing the original field alteration introduced by temporal blurring.
+            - Source field weaving: Weaves the source fields together with the newly smoothed fields to preserve the
+                original lines, removing the alteration caused by temporal blurring.
             - Residual combing reduction: Applies vertical median filtering to clean up residual combing caused by
-                mismatches between the original fields and the processed fields.
+                mismatches between the source fields and the processed fields.
 
         Args:
-            mode: When to put the original fields into the output. Defaults to LosslessMode.NONE.
+            mode: When to put the source fields into the output. Defaults to LosslessMode.NONE.
             anti_comb: Whether to apply combing reduction post-processing. Defaults to True.
         """
 
@@ -722,8 +722,8 @@ class _QTGMCBuilder:
 
         High-level overview:
             - Low-frequency back-blending: Gaussian-blurs the pre- and post-sharpening difference to isolate broad
-                low-frequency shifts, then merges that blurred difference back onto the source to preserve only
-                high-frequency edge sharpening.
+                low-frequency shifts, then merges that blurred difference back to preserve only high-frequency edge
+                sharpening.
 
         Args:
             mode: When to back-blend the (blurred) sharpening difference. Defaults to BackBlendMode.BOTH.
@@ -752,9 +752,9 @@ class _QTGMCBuilder:
 
         High-level overview:
             - Sharpness limiting approaches:
-                - Spatial limiting: Clamps the sharpened clip's pixel values to the local spatial minimum and maximum
-                    bounds of the bobbed clip.
-                - Motion-compensated temporal limiting: Clamps the sharpened clip using motion-compensated reference
+                - Spatial limiting: Clamps the sharpened clip to the local spatial minimum and maximum bounds of the
+                    bobbed clip.
+                - Motion-compensated temporal limiting: Clamps the sharpened clip to motion-compensated reference
                     frames from the bobbed clip.
 
         Args:
@@ -763,7 +763,7 @@ class _QTGMCBuilder:
                 [QTempGaussMC.source_match][vsdeinterlace.QTempGaussMC.source_match] `iterations` is `0` and
                 SharpenLimitMode.NONE otherwise.
             radius: Radius of the sharpness limiting. Larger values allow more sharpening. Defaults to 1.
-            clamp: How much undershoot/overshoot to allow (8-bit scale). Larger values result in less limiting.
+            clamp: How much undershoot/overshoot to allow (8-bit scale). Smaller values result in more limiting.
 
                 - First value: Undershoot to allow.
                 - Second value: Overshoot to allow.
@@ -869,8 +869,8 @@ class _QTGMCBuilder:
                 angle, the output shutter angle, and the frame rate divisor.
             - Motion-compensated blurring: Applies vector-based directional blur along motion vectors when the required
                 blur amount is non-zero.
-            - Motion-compensated masking: Generates a mask based on motion to selectively merge motion blur into the
-                source while keeping static areas sharp.
+            - Motion-compensated masking: Generates a vector length mask to selectively merge motion blur into the
+                output while keeping static areas sharp.
             - Frame rate reduction: Optionally decimates frame rate (e.g., dropping every other frame for single-rate
                 output) after motion blur application.
 
@@ -1084,7 +1084,7 @@ class QTGMCGraph(VSObject):
             func=self.func,
         )
 
-        return prefilter_to_full_range(limited, func=self.func, **self.builder.prefilter_range_expansion_args)
+        return prefilter_to_full_range(limited, **self.builder.prefilter_range_expansion_args, func=self.func)
 
     @cachedproperty
     def mv(self) -> MVTools:
@@ -1110,8 +1110,7 @@ class QTGMCGraph(VSObject):
             return mv
 
         tr = max(
-            # Since this property is only accessed when motion vectors are needed, the minimum tr can be hardcoded to 1.
-            1,
+            1,  # This property is only accessed when motion vectors are needed.
             self.builder.analyze_force_tr,
             self.builder.denoise_tr
             if self.builder.denoise_mc_denoise
@@ -1183,8 +1182,7 @@ class QTGMCGraph(VSObject):
 
                     noise_gen = Grainer.GAUSS(
                         noise,
-                        # Use the maximum variance that satisfies the 3-sigma rule.
-                        (0.5 * 255 / 3) ** 2,
+                        (0.5 * 255 / 3) ** 2,  # Use the maximum variance that satisfies the 3-sigma rule.
                         protect_edges=False,
                         protect_neutral_chroma=False,
                         neutral_out=True,
@@ -1209,8 +1207,7 @@ class QTGMCGraph(VSObject):
             noise = norm_expr(
                 [noise, *noise_comp],
                 "x y + 2 / dup x neutral - abs y neutral - abs > x y ? swap - {weight} * +",
-                # Weight for the max magnitude & mean blend which preserves noise variance.
-                weight=pi / (hypot(pi, 2) + 2),
+                weight=pi / (hypot(pi, 2) + 2),  # Weight which preserves noise variance.
                 func=self.func,
             )
 
@@ -1476,8 +1473,8 @@ class QTGMCGraph(VSObject):
                 self.mv,
                 (undershoot, overshoot),
                 tr=self.builder.sharpen_limit_radius,
-                func=self.func,
                 **self.builder.sharpen_limit_comp_args,
+                func=self.func,
             )
 
         return clip
