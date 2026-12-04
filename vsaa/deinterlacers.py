@@ -491,6 +491,8 @@ class NNEDI3(SuperSampler):
             warnings.warn("The 'opencl' argument has been removed and is deprecated.", RuntimeWarning)
         if self.gpu is not cast(Never, MISSING):
             warnings.warn("The 'gpu' argument has been removed and is deprecated.", RuntimeWarning)
+            if cast(bool, self.gpu) is True:
+                self.backend = NNEDI3.Backend.VULKAN
         return super().__post_init__()
 
     @Scaler.cachedproperty
