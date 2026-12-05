@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import suppress
+from fractions import Fraction
 from typing import Any, Literal, Protocol, TypeGuard, TypeVar, overload
 
 from jetpytools import CustomValueError, SoftRange, StrictRange, fallback, flatten, interleave_arr
@@ -47,8 +49,24 @@ def normalize_list_to_ranges(
     return jetp_normalize_list_to_ranges(flist, min_length, fallback(exclusive, replace_ranges.exclusive, False))
 
 
+@overload
 def normalize_ranges(
     clip: vs.VideoNode, ranges: FrameRangeN | FrameRangesN, exclusive: bool | None = None
+) -> list[tuple[int, int]]: ...
+@overload
+def normalize_ranges(
+    clip: vs.AudioNode,
+    ranges: FrameRangeN | FrameRangesN,
+    exclusive: bool | None = None,
+    *,
+    ref_fps: Fraction | None = None,
+) -> list[tuple[int, int]]: ...
+def normalize_ranges(
+    clip: vs.VideoNode | vs.AudioNode,
+    ranges: FrameRangeN | FrameRangesN,
+    exclusive: bool | None = None,
+    *,
+    ref_fps: Fraction | None = None,
 ) -> list[tuple[int, int]]:
     """
     Normalize ranges to a list of positive ranges.
@@ -57,6 +75,13 @@ def normalize_ranges(
     - None will be converted to either 0 if it's the first value in a FrameRange, or the clip's length
      if it's the second item.
     - Negative values will be subtracted from the clip's length.
+
+    When `clip` is an AudioNode:
+
+    - Without `ref_fps`, the ranges are audio frame numbers and the output is in audio frames.
+    - With `ref_fps`, the ranges are video frame numbers at `ref_fps` and the output is in audio samples.
+      The length used for `None` and negative values is the audio length in frames at `ref_fps`, rounded up.
+      Output ranges are clamped to `clip.num_samples`.
 
     Examples:
         ```py
@@ -68,17 +93,47 @@ def normalize_ranges(
         # [(24, 975)]
         normalize_ranges(clip, [(24, 100), (80, 150)])
         # [(24, 150)]
+
+        num_frames = 1000
+        fps = Fraction(24000, 1001)
+        audio = core.std.BlankAudio(samplerate=48000, length=round(num_frames / fps * 48000))
+        normalize_ranges(audio, (24, -24), ref_fps=fps)
+        # [(48048, 1953951)]
         ```
 
     Args:
         clip: Input clip.
         ranges: Frame range or list of frame ranges.
         exclusive: Whether to use exclusive (Python-style) ranges.
+        ref_fps: Reference frame rate used to convert frame ranges to sample ranges.
+            Only valid when `clip` is an AudioNode.
 
     Returns:
-        List of positive frame ranges.
+        List of positive frame ranges, or sample ranges if `ref_fps` is given.
     """
-    return jetp_normalize_ranges(ranges, clip.num_frames, fallback(exclusive, replace_ranges.exclusive, False))
+    exclusive = fallback(exclusive, replace_ranges.exclusive, False)
+
+    if ref_fps is None:
+        return jetp_normalize_ranges(ranges, clip.num_frames, exclusive)
+
+    if not isinstance(clip, vs.AudioNode):
+        raise CustomValueError("`ref_fps` can only be used with an AudioNode!", normalize_ranges, type(clip))
+
+    if ref_fps <= 0:
+        raise CustomValueError("`ref_fps` must be positive!", normalize_ranges, ref_fps)
+
+    samples_per_frame = clip.sample_rate / ref_fps
+    num_ref_frames = math.ceil(clip.num_samples / samples_per_frame)
+
+    out = list[tuple[int, int]]()
+    for start, end in jetp_normalize_ranges(ranges, num_ref_frames, exclusive):
+        start_s = min(round(start * samples_per_frame), clip.num_samples)
+        end_s = min(round((end + (not exclusive)) * samples_per_frame), clip.num_samples)
+
+        if start_s < end_s:
+            out.append((start_s, end_s - (not exclusive)))
+
+    return out
 
 
 def normalize_ranges_to_list(ranges: Iterable[SoftRange], exclusive: bool | None = None) -> list[int]:
