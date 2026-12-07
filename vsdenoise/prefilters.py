@@ -607,15 +607,15 @@ def prefilter_to_full_range(
     if smooth < 0 or not 0 <= slope <= (1 + 2 * smooth) / smooth:
         raise CustomValueError("Curve parameters out of range", func, (slope, smooth))
 
-    clip_range = Range.from_video(clip, func=func)
+    planes = 0 if Range.from_video(clip, func=func).is_full else None
 
     curve = (slope - 1) * smooth
     luma_expr = (
         "x plane_min - plane_max plane_min - / 0 1 clamp LUMA! "
         "{k} 1 {c} + dup {c} * LUMA@ {c} + / - * LUMA@ 1 {k} - * + range_max *"
     )
-    chroma_expr = "x neutral - plane_max plane_min - / 0.5 + range_max *"
-
-    planes = 0 if clip_range.is_full or clip.format.sample_type is vs.FLOAT else None
+    chroma_expr = (
+        "x neutral - plane_max plane_min - / range_min 0.5 + + range_max range_min - * range_min range_max clamp"
+    )
 
     return Range.FULL.apply(norm_expr(clip, (luma_expr, chroma_expr), planes, k=curve, c=smooth, func=func))
