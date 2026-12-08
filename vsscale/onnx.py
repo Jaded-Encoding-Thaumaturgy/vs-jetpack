@@ -12,7 +12,7 @@ from abc import ABC
 from contextlib import suppress
 from logging import getLogger
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, SupportsFloat
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, SupportsFloat, override
 
 from jetpytools import (
     CustomRuntimeError,
@@ -96,20 +96,19 @@ class BaseOnnxScaler(BaseGenericScaler, ABC):
         if model is not None:
             self.model = SPath(model).resolve()
 
-        if backend is None:
-            self.backend = RealBackend.autoselect(**self.kwargs)
-        elif isinstance(backend, type) and issubclass(backend, RealBackend):
-            self.backend = backend(**self.kwargs)
-        elif self.kwargs and isinstance(backend, RealBackend):
-            self.backend = dataclasses.replace(backend, **self.kwargs)
-        elif isinstance(backend, RealBackend):
-            self.backend = backend
-        else:
-            raise CustomTypeError("Invalid backend")
+        self._backend: RealBackend | None = None
+        if backend is not None:
+            if isinstance(backend, type) and issubclass(backend, RealBackend):
+                resolved = backend(**self.kwargs)
+            elif self.kwargs and isinstance(backend, RealBackend):
+                resolved = dataclasses.replace(backend, **self.kwargs)
+            elif isinstance(backend, RealBackend):
+                resolved = backend
+            else:
+                raise CustomTypeError("Invalid backend", self.__class__, backend)
 
-        if isinstance(self.backend, Backend.ORT) and self.backend.fp16:
-            bl = set(self.backend.fp16_blacklist_ops or []).union(["ConstantOfShape", "Resize"])
-            self.backend = dataclasses.replace(self.backend, fp16_blacklist_ops=bl)
+            self._backend = self._adjust_backend(resolved)
+            self._log_backend()
 
         self.tiles = tiles
         self.tilesize = tilesize
@@ -123,12 +122,27 @@ class BaseOnnxScaler(BaseGenericScaler, ABC):
 
         self.max_instances = max_instances
 
-        logger.info("%s: Using '%s' backend", self, self.backend.__class__.__name__)
-        logger.debug("%s: %s", self, self.backend)
         logger.debug("%s: User tiles: %s", self, self.tiles)
         logger.debug("%s: User tilesize: %s", self, self.tilesize)
         logger.debug("%s: User overlap: %s", self, (self.overlap_w, self.overlap_h))
         logger.debug("%s: User multiple: %s", self, self.multiple)
+
+    @property
+    def backend(self) -> RealBackend:
+        """
+        The mlrt backend used for inference.
+
+        If no backend was given at initialization, the most suitable one is automatically selected on first access.
+        """
+        if self._backend is None:
+            self._backend = self._adjust_backend(RealBackend.autoselect(**self.kwargs))
+            self._log_backend()
+
+        return self._backend
+
+    @backend.setter
+    def backend(self, value: RealBackend) -> None:
+        self._backend = value
 
     def scale(
         self,
@@ -254,6 +268,16 @@ class BaseOnnxScaler(BaseGenericScaler, ABC):
         logger.debug("%s: Passing extra kwargs: %s", self.inference, kwargs)
 
         return self.backend.inference(clip, self.model, overlaps, tilesize, flexible=False, **kwargs)
+
+    def _adjust_backend(self, backend: RealBackend) -> RealBackend:
+        if isinstance(backend, Backend.ORT) and backend.fp16:
+            bl = set(backend.fp16_blacklist_ops or []).union(["ConstantOfShape", "Resize"])
+            backend = dataclasses.replace(backend, fp16_blacklist_ops=bl)
+        return backend
+
+    def _log_backend(self) -> None:
+        logger.info("%s: Using '%s' backend", self, self.backend.__class__.__name__)
+        logger.debug("%s: %s", self, self.backend)
 
 
 class BaseOnnxScalerRGB(BaseOnnxScaler):
@@ -830,7 +854,6 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
             **kwargs: Additional arguments.
         """
         self.strength = strength
-
         super().__init__(
             None,
             backend,
@@ -845,10 +868,6 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
             **kwargs,
         )
 
-        if isinstance(self.backend, (Backend.TRT, Backend.ORT, Backend.NCNN, Backend.OV_CPU, Backend.OV_GPU)):
-            bl = set(self.backend.fp16_blacklist_ops or []).union(["Conv_123"])
-            self.backend = dataclasses.replace(self.backend, fp16_blacklist_ops=bl)
-
     def scale(
         self,
         clip: vs.VideoNode,
@@ -860,7 +879,6 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
         **kwargs: Any,
     ) -> vs.VideoNode:
         assert check_variable_resolution(clip, self.__class__)
-
         return super().scale(clip, width, height, shift, copy_props=copy_props, **kwargs)
 
     def preprocess_clip(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
@@ -911,6 +929,16 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
         strength = pad.mirror(strength)
 
         return pad.crop(self.backend.inference([clip, strength], model, overlaps, tilesize, **kwargs))
+
+    @override
+    def _adjust_backend(self, backend: RealBackend) -> RealBackend:
+        backend = super()._adjust_backend(backend)
+
+        if isinstance(backend, (Backend.TRT, Backend.ORT, Backend.NCNN, Backend.OV_CPU, Backend.OV_GPU)):
+            bl = set(backend.fp16_blacklist_ops or []).union(["Conv_123"])
+            backend = dataclasses.replace(backend, fp16_blacklist_ops=bl)
+
+        return backend
 
 
 class DPIR(BaseDPIR):
