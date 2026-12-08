@@ -292,9 +292,11 @@ class _QTGMCBuilder:
         *,
         tr: int = 2,
         sc_threshold: float = 0.1,
-        strength: tuple[float, float] = (1.96, 0.9),
-        limit: tuple[float, float, float] = (3, 7, 2),
-        bias: float = 0.51,
+        sigma: float = 1.96,
+        opacity: float = 0.9,
+        anchor: float = 3,
+        knee: float = 7,
+        cap: float = 2,
         mask_shimmer_args: QTGMCArgs.MaskShimmer | None = None,
         range_expansion_args: QTGMCArgs.PrefilterToFullRange | None = None,
     ) -> Self:
@@ -328,26 +330,15 @@ class _QTGMCBuilder:
             tr: Temporal radius of the binomial blur. Larger values reduce more shimmer but can introduce blurring and
                 ghosting. Defaults to 2.
             sc_threshold: Threshold for scene changes. Higher values are less sensitive. Defaults to 0.1.
-            strength: Gaussian blur sigma and its blend weight.
-
-                - First value: Gaussian blur sigma. Larger values result in more blurring.
-                - Second value: Blend weight of the Gaussian blur. Higher values give more weight to the
-                    Gaussian-blurred clip.
-
-                Defaults to (1.96, 0.9).
-            limit: Three-step limiting thresholds (8-bit scale) for the Gaussian blur post-processing:
-
-                   - First value: Maximum allowed delta between the temporally blurred clip and the draft clip. Smaller
-                    values clamp the draft clip closer to the temporally blurred clip.
-                   - Second value: Tolerance threshold for the allowed difference between the clamped clip and the
-                    Gaussian-blurred clip before hard clipping triggers. Larger values widen the allowed range for
-                    smooth blending before hard clipping is enforced.
-                   - Third value: Offset applied to the Gaussian-blurred clip when the second threshold is exceeded.
-                    Larger values allow a bigger delta from the Gaussian-blurred clip when clipped.
-
-                Defaults to (3, 7, 2).
-            bias: Weight used when blending the Gaussian-blurred clip back with the limited clip. Higher
-                values give more weight to the Gaussian-blurred clip. Defaults to 0.51.
+            sigma: Gaussian blur sigma. Larger values result in more blurring. Defaults to 1.96.
+            opacity: Blend weight of the Gaussian blur. Higher values give more weight to the Gaussian-blurred clip.
+                Defaults to 0.9.
+            anchor: How far the reference can move from the smoothed clip toward the draft clip (8-bit scale).
+                Larger values follow the draft clip more closely. Defaults to 3.
+            knee: Distance from the reference at which the correction reaches `cap` (8-bit scale). Larger values
+                result in a more gradual correction. Defaults to 7.
+            cap: Maximum correction toward the reference (8-bit scale). Larger values allow stronger correction.
+                Defaults to 2.
             mask_shimmer_args: Additional arguments passed to [mask_shimmer][vsdeinterlace.mask_shimmer]. Defaults
                 to None.
             range_expansion_args: Additional arguments passed to
@@ -356,9 +347,11 @@ class _QTGMCBuilder:
 
         self.prefilter_tr = tr
         self.prefilter_sc_threshold = sc_threshold
-        self.prefilter_strength = strength
-        self.prefilter_limit = limit
-        self.prefilter_bias = bias
+        self.prefilter_sigma = sigma
+        self.prefilter_opacity = opacity
+        self.prefilter_anchor = anchor
+        self.prefilter_knee = knee
+        self.prefilter_cap = cap
         self.prefilter_mask_shimmer_args = fallback(mask_shimmer_args, QTGMCArgs.MaskShimmer())
         self.prefilter_range_expansion_args = fallback(range_expansion_args, QTGMCArgs.PrefilterToFullRange())
 
@@ -1056,20 +1049,18 @@ class QTGMCGraph(VSObject):
 
             smoothed = mask_shimmer(smoothed, search, **self.builder.prefilter_mask_shimmer_args, func=self.func)
 
-        sigma, blend_weight = self.builder.prefilter_strength
-        lim1, lim2, lim3 = [scale_delta(thr, 8, self.clip) for thr in self.builder.prefilter_limit]
+        sigma = self.builder.prefilter_sigma
+        opacity = self.builder.prefilter_opacity
+        cap = self.builder.prefilter_cap
 
-        blurred = gauss_blur(smoothed, sigma) if sigma and blend_weight else smoothed
+        blurred = gauss_blur(smoothed, sigma) if sigma and opacity else smoothed
         limited = norm_expr(
             [blurred, smoothed, search],
-            "y x y - {weight} * + BLUR! z y {lim1} - y {lim1} + clamp TWEAK! "
-            "BLUR@ {lim2} + TWEAK@ < BLUR@ {lim3} + BLUR@ {lim2} - TWEAK@ > BLUR@ {lim3} - "
-            "TWEAK@ BLUR@ TWEAK@ - {bias} * + ? ?",
-            weight=blend_weight,
-            lim1=lim1,
-            lim2=lim2,
-            lim3=lim3,
-            bias=self.builder.prefilter_bias,
+            "y x y - {opacity} * dup z y - -{anchor} {anchor} clamp - {slope} * -{cap} {cap} clamp - +",
+            opacity=opacity,
+            anchor=scale_delta(self.builder.prefilter_anchor, 8, self.clip),
+            cap=scale_delta(cap, 8, self.clip),
+            slope=cap / self.builder.prefilter_knee,
             func=self.func,
         )
 
