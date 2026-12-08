@@ -194,7 +194,7 @@ dev = [
 test = [
     "pytest>=9.0.0, <10.0.0",
     "pytest-cov>=7.1.0, <8.0.0",
-    "vsjetengine>=1.5.1",
+    "vsjetengine>=2.2.0",
 ]
 doc = [
     "orderedsets",

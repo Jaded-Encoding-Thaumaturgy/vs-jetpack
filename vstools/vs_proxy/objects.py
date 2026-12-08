@@ -3,10 +3,12 @@ from __future__ import annotations
 import logging
 import weakref
 from abc import ABC, ABCMeta
-from collections.abc import Callable, Mapping, MutableMapping, MutableSequence, MutableSet
-from enum import Flag
+from collections import deque
+from collections.abc import Callable, Iterator, Mapping, MutableMapping, MutableSequence, MutableSet
+from enum import Enum
 from functools import partial
 from itertools import chain
+from types import NoneType
 from typing import TYPE_CHECKING, Any, Self
 
 from jetpytools import Singleton, classproperty, to_arr
@@ -25,17 +27,26 @@ def _get_mangle_name(name: str) -> str:
     return "_" + name.lstrip("_")
 
 
+_NON_RESOURCE_TYPES = (str, bytes, bytearray, int, float, complex, NoneType, Enum)
+
+
 def _iterative_check(x: Any) -> bool:
     stack = [x]
+    seen = set[int]()
 
     while stack:
         current = stack.pop()
 
-        if res := is_from_vs_module(current):
-            return res
-
-        if isinstance(current, (str, bytes, bytearray, Flag)):
+        if isinstance(current, (*_NON_RESOURCE_TYPES, type)):
             continue
+
+        if (current_id := id(current)) in seen:
+            continue
+
+        seen.add(current_id)
+
+        if is_from_vs_module(current):
+            return True
 
         if isinstance(current, Mapping):
             for k, v in current.items():
@@ -47,8 +58,11 @@ def _iterative_check(x: Any) -> bool:
                 stack.append(v)
             continue
 
-        if isinstance(current, (list, tuple, set, frozenset)):
+        if isinstance(current, (list, tuple, set, frozenset, deque)):
             stack.extend(current)
+            continue
+
+        if isinstance(current, Iterator):
             continue
 
         try:

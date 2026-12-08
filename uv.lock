@@ -3,15 +3,15 @@ revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15' and ((platform_machine == 'AMD64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'win32'))",
-    "python_full_version == '3.14.*' and ((platform_machine == 'AMD64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'win32'))",
     "python_full_version >= '3.15' and ((platform_machine == 'AMD64' and sys_platform != 'win32') or (platform_machine == 'x86_64' and sys_platform != 'win32'))",
+    "python_full_version >= '3.15' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and ((platform_machine == 'AMD64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'win32'))",
     "python_full_version == '3.14.*' and ((platform_machine == 'AMD64' and sys_platform != 'win32') or (platform_machine == 'x86_64' and sys_platform != 'win32'))",
+    "python_full_version == '3.14.*' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform != 'win32'",
     "python_full_version < '3.14' and ((platform_machine == 'AMD64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'win32'))",
     "python_full_version < '3.14' and ((platform_machine == 'AMD64' and sys_platform != 'win32') or (platform_machine == 'x86_64' and sys_platform != 'win32'))",
-    "python_full_version >= '3.15' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform != 'win32'",
-    "python_full_version == '3.14.*' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform != 'win32'",
     "python_full_version < '3.14' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32'",
     "python_full_version < '3.14' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform != 'win32'",
 ]
@@ -3643,7 +3643,7 @@ dev = [
     { name = "ruff", specifier = "~=0.17.0" },
     { name = "scipy-stubs", specifier = ">=1.18.0.0" },
     { name = "types-psutil", specifier = ">=7.0.0.20250801" },
-    { name = "vsjetengine", specifier = ">=1.5.1" },
+    { name = "vsjetengine", specifier = ">=2.2.0" },
     { name = "vsstubs", specifier = ">=3.0.1" },
     { name = "vstransitions", specifier = "==0.1.4" },
 ]
@@ -3667,7 +3667,7 @@ index = [
 test = [
     { name = "pytest", specifier = ">=9.0.0,<10.0.0" },
     { name = "pytest-cov", specifier = ">=7.1.0,<8.0.0" },
-    { name = "vsjetengine", specifier = ">=1.5.1" },
+    { name = "vsjetengine", specifier = ">=2.2.0" },
 ]
 
 [[package]]
