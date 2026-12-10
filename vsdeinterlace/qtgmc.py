@@ -49,7 +49,7 @@ from .utils import reinterlace, reweave
 __all__ = ["QTempGaussMC", "mask_shimmer"]
 
 
-_DFTTEST_DEFAULT = DFTTest(sigma=8)
+_DFTTEST_DEFAULT = DFTTest()
 _NNEDI3_DEFAULT = NNEDI3(nsize=1)
 
 
@@ -473,7 +473,7 @@ class _QTGMCBuilder:
                 the maximum magnitude of the extracted and compensated noise with their mean.
 
         Args:
-            func: Denoising function to use. Defaults to DFTTest(sigma=8).
+            func: Denoising function to use. Defaults to DFTTest.
             tr: Temporal radius of the denoising function and its motion compensation. Larger values reduce/separate
                 more noise. Defaults to 1.
             mc_denoise: Whether to motion-compensate the denoiser being used. Provides more accurate denoising/noise
