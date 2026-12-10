@@ -1425,7 +1425,7 @@ class QTGMCGraph(VSObject):
         return resharp
 
     def _back_blend(self, flt: vs.VideoNode, src: vs.VideoNode) -> vs.VideoNode:
-        if not self.builder._sharpen_enabled:
+        if not (self.builder.back_blend_scale and self.builder._sharpen_enabled):
             return flt
 
         return flt.std.MergeDiff(
