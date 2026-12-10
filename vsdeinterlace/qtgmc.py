@@ -441,7 +441,7 @@ class _QTGMCBuilder:
         self,
         *,
         func: DFTTest | _DenoiseFuncTr = _DFTTEST_DEFAULT,
-        tr: int = 1,
+        tr: int = 2,
         mc_denoise: bool = True,
         full_denoise: bool = False,
         deint: NoiseDeintMode = NoiseDeintMode.GENERATE,
@@ -475,7 +475,7 @@ class _QTGMCBuilder:
         Args:
             func: Denoising function to use. Defaults to DFTTest.
             tr: Temporal radius of the denoising function and its motion compensation. Larger values reduce/separate
-                more noise. Defaults to 1.
+                more noise. Defaults to 2.
             mc_denoise: Whether to motion-compensate the denoiser being used. Provides more accurate denoising/noise
                 extraction when using a non-motion-compensated temporal denoiser. Defaults to True.
             full_denoise: Whether the denoised output will be directly used in all subsequent processing. If `False`,
