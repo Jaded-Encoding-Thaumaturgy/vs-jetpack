@@ -11,13 +11,14 @@ from typing import TYPE_CHECKING, Any, Literal, overload
 from jetpytools import (
     CustomIndexError,
     CustomNotImplementedError,
+    CustomTypeError,
     CustomValueError,
     FuncExcept,
     fallback,
     normalize_seq,
 )
 
-from vstools import ChromaLocation, Dar, FieldBased, FieldBasedLike, Sar, get_video_format, split, vs
+from vstools import ChromaLocation, Dar, FieldBased, FieldBasedLike, Sar, TransferLike, get_video_format, split, vs
 
 from ..types import (
     BorderHandling,
@@ -32,7 +33,10 @@ from ..types import (
     TopFieldTopShift,
     TopShift,
 )
-from .base import Descaler, Kernel, Resampler, Scaler
+from .base import Descaler, Kernel, Scaler
+
+if TYPE_CHECKING:
+    from ..util import LinearLight
 
 __all__ = [
     "ComplexDescaler",
@@ -111,14 +115,37 @@ def _descale_shift_norm(
 def _linearize(
     obj: Scaler | Descaler,
     clip: vs.VideoNode,
-    linear: bool | None,
+    linear: TransferLike | LinearLight | None,
     sigmoid: bool | tuple[Slope, Center],
     op_partial: partial[vs.VideoNode],
     func: FuncExcept,
     **kwargs: Any,
 ) -> vs.VideoNode:
-    if linear is False and sigmoid is not False:
-        raise CustomValueError("If sigmoid is not False, linear can't be False as well!", func, (linear, sigmoid))
+    from ..util import LinearLight
+
+    if isinstance(linear, bool):
+        raise CustomTypeError("`linear` must be a transfer or a LinearLight object, not a bool.", func, linear)
+
+    if linear is None:
+        if sigmoid is not False:
+            raise CustomValueError(
+                "`sigmoid` needs the transfer of the clip, e.g. `linear=Transfer.BT709`, or pass a LinearLight object.",
+                func,
+                sigmoid,
+            )
+
+        ll = None
+    elif isinstance(linear, LinearLight):
+        if sigmoid is not False:
+            raise CustomValueError(
+                "When `linear` is a LinearLight object, pass the sigmoid to it instead of using `sigmoid`.",
+                func,
+                (linear, sigmoid),
+            )
+
+        ll = linear
+    else:
+        ll = LinearLight(linear, sigmoid)
 
     # if a _linear_scale or _linear_descale method is specified in the class,
     # use this method instead of the super().scale or super().descale method.
@@ -128,24 +155,14 @@ def _linearize(
             getattr(obj, f"_linear_{op_partial.func.__name__}"), *op_partial.args, **op_partial.keywords
         )
 
-    if sigmoid or linear:
-        from ..util import LinearLight
+    if ll is None:
+        return op_partial(clip, **kwargs)
 
-        fmt = kwargs.pop("format", None)
-        if fmt is None:
-            fmt = obj.kwargs.get("format")
+    fmt = kwargs.pop("format", None)
+    if fmt is None:
+        fmt = obj.kwargs.get("format")
 
-        llargs = dict[str, Any](clip=clip, sigmoid=sigmoid, out_fmt=fmt)
-
-        if isinstance(obj, Resampler):
-            llargs.update(resampler=obj)
-
-        with LinearLight(**llargs) as ll:
-            ll.linear = op_partial(ll.linear, **kwargs)
-
-        return ll.out
-
-    return op_partial(clip, **kwargs)
+    return ll.delinearize(op_partial(ll.linearize(clip), **kwargs), clip if fmt is None else fmt)
 
 
 class LinearScaler(Scaler):
@@ -184,7 +201,7 @@ class LinearScaler(Scaler):
         shift: tuple[TopShift, LeftShift] = (0, 0),
         *,
         # LinearScaler adds `linear` and `sigmoid` parameters
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         **kwargs: Any,
     ) -> vs.VideoNode:
@@ -205,10 +222,14 @@ class LinearScaler(Scaler):
             width: Target width (defaults to clip width if None).
             height: Target height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during scaling.
-            linear: Whether to linearize the input before scaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
             **kwargs: Additional arguments forwarded to the scale function.
 
         Returns:
@@ -277,7 +298,7 @@ class LinearDescaler(Descaler):
         shift: tuple[TopShift, LeftShift] = (0, 0),
         *,
         # LinearDescaler adds `linear` and `sigmoid` parameters
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         **kwargs: Any,
     ) -> vs.VideoNode:
@@ -298,10 +319,14 @@ class LinearDescaler(Descaler):
             width: Target descaled width (defaults to clip width if None).
             height: Target descaled height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during descaling.
-            linear: Whether to linearize the input before descaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
 
         Returns:
             The descaled video node, optionally processed in linear light.
@@ -324,7 +349,7 @@ class LinearDescaler(Descaler):
         shift: tuple[TopShift, LeftShift] = (0, 0),
         *,
         # LinearDescaler adds `linear` and `sigmoid` parameters
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         **kwargs: Any,
     ) -> vs.VideoNode:
@@ -346,10 +371,14 @@ class LinearDescaler(Descaler):
             width: Target scaled width (defaults to clip width if None).
             height: Target scaled height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during rescaling.
-            linear: Whether to linearize the input before rescaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
 
         Returns:
             The rescaled video node, optionally processed in linear light.
@@ -498,7 +527,7 @@ class ComplexScaler(KeepArScaler, LinearScaler):
         shift: tuple[TopShift | list[TopShift], LeftShift | list[LeftShift]] = (0, 0),
         *,
         # `linear` and `sigmoid` from LinearScaler
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         # `border_handling`, `sample_grid_model`, `sar`, and `keep_ar` from KeepArScaler
         border_handling: int = BorderHandling.MIRROR,
@@ -522,10 +551,14 @@ class ComplexScaler(KeepArScaler, LinearScaler):
             height: Target height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during scaling. If a tuple is provided, it is used uniformly. If a
                 list is given, the shift is applied per plane.
-            linear: Whether to linearize the input before descaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
             border_handling: Method for handling image borders during sampling.
             sample_grid_model: Model used to align sampling grid.
             sar: Sample aspect ratio to assume.
@@ -632,7 +665,7 @@ class ComplexDescaler(LinearDescaler):
         shift: tuple[TopShift, LeftShift] | FieldShift = (0, 0),
         *,
         # `linear` and `sigmoid` parameters from LinearDescaler
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         # ComplexDescaler adds border_handling, sample_grid_model, field_based,  ignore_mask and blur
         border_handling: int = BorderHandling.MIRROR,
@@ -658,10 +691,14 @@ class ComplexDescaler(LinearDescaler):
             width: Target descaled width (defaults to clip width if None).
             height: Target descaled height (defaults to clip height if None).
             shift: Subpixel shift (top, left) or per-field shifts.
-            linear: Whether to linearize the input before descaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
             border_handling: Method for handling image borders during sampling.
             sample_grid_model: Model used to align sampling grid.
             field_based: Field-based processing mode, default to progressive.
@@ -730,7 +767,7 @@ class ComplexDescaler(LinearDescaler):
         shift: tuple[TopShift, LeftShift] | FieldShift = (0, 0),
         *,
         # `linear` and `sigmoid` parameters from LinearDescaler
-        linear: bool | None = None,
+        linear: TransferLike | LinearLight | None = None,
         sigmoid: bool | tuple[Slope, Center] = False,
         # ComplexDescaler adds border_handling, sample_grid_model, field_based, ignore_mask and blur
         border_handling: int = BorderHandling.MIRROR,
@@ -753,10 +790,14 @@ class ComplexDescaler(LinearDescaler):
             width: Target scaled width (defaults to clip width if None).
             height: Target scaled height (defaults to clip height if None).
             shift: Subpixel shift (top, left) or per-field shifts.
-            linear: Whether to linearize the input before rescaling. If None, inferred from sigmoid.
-            sigmoid: Whether to use sigmoid transfer curve. Can be True, False, or a tuple of (slope, center). `True`
-                applies the defaults values (6.5, 0.75). Keep in mind sigmoid slope has to be in range 1.0-20.0
-                (inclusive) and sigmoid center has to be in range 0.0-1.0 (inclusive).
+            linear: Transfer of the clip, used to linearize it before scaling.
+                Can also be a [LinearLight][vskernels.LinearLight] object,
+                which also takes the matrix of a YUV 4:4:4 clip.
+                Only GRAY, RGB and YUV 4:4:4 clips can be linearized.
+            sigmoid: Whether to use sigmoid transfer curve. Requires `linear`.
+                Can be True, False, or a tuple of (slope, center). `True` applies the defaults values (6.5, 0.75).
+                Keep in mind sigmoid slope has to be in range 1.0-20.0 (inclusive)
+                and sigmoid center has to be in range 0.0-1.0 (inclusive).
             border_handling: Method for handling image borders during sampling.
             sample_grid_model: Model used to align sampling grid.
             field_based: Field-based processing mode (interlaced or progressive).

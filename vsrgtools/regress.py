@@ -437,9 +437,9 @@ class ChromaReconstruct(VSObjectABC):
         ```py
         from vskernels import Hermite
         from vsscale import ArtCNN
-        from vstools import join
+        from vstools import Transfer, join
 
-        rescaled_y = ArtCNN.R8F64(scaler=Hermite(linear=True)).scale(descaled_y, 1920, 1080)
+        rescaled_y = ArtCNN.R8F64(scaler=Hermite(linear=Transfer.BT709)).scale(descaled_y, 1920, 1080)
         merged = join(
             [
                 rescaled_y,
