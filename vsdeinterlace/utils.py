@@ -53,8 +53,8 @@ def get_field_difference(
 
     stats = clip.std.SeparateFields(_norm_tff(tff)).std.PlaneStats()
 
-    return core.akarin.PropExpr(
-        [clip, stats[::2], stats[1::2]], lambda: {"FieldDifference": "y.PlaneStatsAverage z.PlaneStatsAverage - abs"}
+    return core.cranexpr.PropExpr(
+        [clip, stats[::2], stats[1::2]], FieldDifference="y.PlaneStatsAverage z.PlaneStatsAverage - abs"
     )
 
 
