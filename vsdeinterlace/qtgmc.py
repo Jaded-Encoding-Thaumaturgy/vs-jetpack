@@ -295,8 +295,9 @@ class _QTGMCBuilder:
         sigma: float = 1.96,
         opacity: float = 0.9,
         anchor: float = 3,
-        knee: float = 7,
-        cap: float = 2,
+        test1: float = 7,
+        test2: float = 2,
+        test3: float = 1,
         mask_shimmer_args: QTGMCArgs.MaskShimmer | None = None,
         range_expansion_args: QTGMCArgs.PrefilterToFullRange | None = None,
     ) -> Self:
@@ -335,10 +336,6 @@ class _QTGMCBuilder:
                 Defaults to 0.9.
             anchor: How far the reference can move from the smoothed clip toward the draft clip (8-bit scale).
                 Larger values follow the draft clip more closely. Defaults to 3.
-            knee: Distance from the reference at which the correction reaches `cap` (8-bit scale). Larger values
-                result in a more gradual correction. Defaults to 7.
-            cap: Maximum correction toward the reference (8-bit scale). Larger values allow stronger correction.
-                Defaults to 2.
             mask_shimmer_args: Additional arguments passed to [mask_shimmer][vsdeinterlace.mask_shimmer]. Defaults
                 to None.
             range_expansion_args: Additional arguments passed to
@@ -350,8 +347,9 @@ class _QTGMCBuilder:
         self.prefilter_sigma = sigma
         self.prefilter_opacity = opacity
         self.prefilter_anchor = anchor
-        self.prefilter_knee = knee
-        self.prefilter_cap = cap
+        self.prefilter_test1 = test1
+        self.prefilter_test2 = test2
+        self.prefilter_test3 = test3
         self.prefilter_mask_shimmer_args = fallback(mask_shimmer_args, QTGMCArgs.MaskShimmer())
         self.prefilter_range_expansion_args = fallback(range_expansion_args, QTGMCArgs.PrefilterToFullRange())
 
@@ -1051,16 +1049,18 @@ class QTGMCGraph(VSObject):
 
         sigma = self.builder.prefilter_sigma
         opacity = self.builder.prefilter_opacity
-        cap = self.builder.prefilter_cap
+        knee = self.builder.prefilter_test3
 
         blurred = gauss_blur(smoothed, sigma) if sigma and opacity else smoothed
         limited = norm_expr(
             [blurred, smoothed, search],
-            "y x y - {opacity} * dup z y - -{anchor} {anchor} clamp - {slope} * -{cap} {cap} clamp - +",
+            "z y - -{anchor} {anchor} clamp dup x y - {opacity} * - 2 / DH! DH@ abs {knee} / {offset} + 0 1 clamp "
+            "dup dup -2 * 3 + * * DH@ sgn {plateau} * DH@ - * + DH@ - y +",
             opacity=opacity,
             anchor=scale_delta(self.builder.prefilter_anchor, 8, self.clip),
-            cap=scale_delta(cap, 8, self.clip),
-            slope=cap / self.builder.prefilter_knee,
+            offset=(knee - self.builder.prefilter_test1) / (2 * knee),
+            plateau=scale_delta(self.builder.prefilter_test2, 8, self.clip),
+            knee=scale_delta(knee, 8, self.clip),
             func=self.func,
         )
 
