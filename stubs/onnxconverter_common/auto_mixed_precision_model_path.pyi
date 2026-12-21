@@ -1,6 +1,5 @@
-from onnxconverter_common import float16 as float16
-
 from .auto_mixed_precision import SegmentList as SegmentList
+from onnxconverter_common import float16 as float16
 
 def auto_convert_mixed_precision_model_path(
     source_model_path,

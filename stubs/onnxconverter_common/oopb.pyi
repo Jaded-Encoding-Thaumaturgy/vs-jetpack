@@ -1,8 +1,6 @@
 import types
-
-from _typeshed import Incomplete
-
 from . import onnx_ops as onnx_ops
+from _typeshed import Incomplete
 
 class _OperatorNameContext:
     basename: Incomplete

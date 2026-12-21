@@ -1,6 +1,5 @@
-from _typeshed import Incomplete
-
 from .pytracing import TracingObject as TracingObject
+from _typeshed import Incomplete
 
 needed_types: Incomplete
 const_dir: Incomplete

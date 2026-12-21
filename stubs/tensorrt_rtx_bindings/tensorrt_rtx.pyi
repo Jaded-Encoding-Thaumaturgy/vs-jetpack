@@ -3,7 +3,7 @@ import collections.abc
 import types
 import typing
 
-import numpy
+import numpy as np
 
 __all__: list[str] = [
     "APILanguage",
@@ -449,7 +449,7 @@ class Weights:
         :count: The number of weights.
         """
     @typing.overload
-    def __init__(self, a: numpy.ndarray) -> None:
+    def __init__(self, a: np.ndarray) -> None:
         """
         :a: A numpy array whose values to use. No deep copies are made.
         """
@@ -888,7 +888,7 @@ class PluginField:
     @typing.overload
     def __init__(self, name: FallbackString, data: collections.abc.Buffer, type: PluginFieldType = ...) -> None: ...
     @property
-    def data(self) -> numpy.ndarray: ...
+    def data(self) -> np.ndarray: ...
     @data.setter
     def data(self, arg1: collections.abc.Buffer) -> None: ...
     @property

@@ -1,6 +1,5 @@
-from _typeshed import Incomplete
-
 from .interface import ModelContainer as ModelContainer
+from _typeshed import Incomplete
 
 class RawModelContainer:
     def __init__(self, raw_model) -> None: ...

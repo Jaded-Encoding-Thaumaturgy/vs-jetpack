@@ -1,6 +1,5 @@
-from _typeshed import Incomplete
-
 from .case_insensitive_dict import CaseInsensitiveDict as CaseInsensitiveDict
+from _typeshed import Incomplete
 
 KNOWN_METADATA_PROPS: Incomplete
 
