@@ -414,9 +414,9 @@ class NNEDI3(SuperSampler):
         def NNEDI3(self, clip: vs.VideoNode, field: int, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """Applies the NNEDI3 filter using the plugin associated with the selected backend."""
             if self is NNEDI3.Backend.CPU:
-                return core.lazy.znedi3.nnedi3(clip, field, *args, **kwargs)
+                return core.znedi3.nnedi3(clip, field, *args, **kwargs)
 
-            return getattr(core.lazy, self.value).NNEDI3(clip, field, *args, **kwargs)
+            return getattr(core, self.value).NNEDI3(clip, field, *args, **kwargs)
 
     nsize: int = 0
     """
@@ -909,7 +909,7 @@ class SangNom(SuperSampler):
 
     @property
     def _deinterlacer_function(self) -> VSFunctionAllArgs:
-        return core.lazy.sangnom.SangNom
+        return core.sangnom.SangNom
 
     def _interpolate(self, clip: vs.VideoNode, tff: bool, double_rate: bool, dh: bool, **kwargs: Any) -> vs.VideoNode:
         if double_rate:
@@ -945,7 +945,7 @@ class BWDIF(Deinterlacer):
 
     @property
     def _deinterlacer_function(self) -> VSFunctionAllArgs:
-        return core.lazy.bwdif.Bwdif
+        return core.bwdif.Bwdif
 
     def _interpolate(self, clip: vs.VideoNode, tff: bool, double_rate: bool, dh: bool, **kwargs: Any) -> vs.VideoNode:
         field = tff + double_rate * 2

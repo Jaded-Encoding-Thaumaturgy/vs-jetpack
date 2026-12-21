@@ -252,7 +252,7 @@ class BM3D[**P, R]:
             Returns:
                 The corresponding BM3D plugin for the resolved backend.
             """
-            return getattr(core.lazy, self.resolve().value)
+            return getattr(core, self.resolve().value)
 
         @property
         def function(self) -> vs.Function:

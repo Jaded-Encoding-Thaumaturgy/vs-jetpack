@@ -181,7 +181,7 @@ class HardsubMask(DeferredMask):
         for p in partials:
             masks.append(ExprOp.SUB.combine(masks[-1], self.get_mask(p, ref)))
             dehardsub_masks.append(
-                iterate(expr_func([masks[-1]], f"x {thr} < 0 x ?"), core.lazy.std.Maximum, 4).std.Inflate()
+                iterate(expr_func([masks[-1]], f"x {thr} < 0 x ?"), core.std.Maximum, 4).std.Inflate()
             )
             partials_dehardsubbed.append(partials_dehardsubbed[-1].std.MaskedMerge(p, dehardsub_masks[-1]))
 
@@ -478,8 +478,8 @@ class HardsubASS(HardsubMask):
         mask = core.sub.TextFile(ref, self.filename, fontdir=self.fontdir, blend=False).std.PropToClip("_Alpha")
 
         mask = Morpho.binarize_mask(mask, 1 / 255)
-        mask = iterate(mask, core.lazy.std.Maximum, 3)
-        mask = iterate(mask, core.lazy.std.Inflate, 3)
+        mask = iterate(mask, core.std.Maximum, 3)
+        mask = iterate(mask, core.std.Inflate, 3)
 
         return mask
 

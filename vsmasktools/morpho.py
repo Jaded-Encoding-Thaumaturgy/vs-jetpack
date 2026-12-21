@@ -233,7 +233,7 @@ class Morpho:
             multiply,
             planes,
             func=func or self.dilation,
-            mm_func=core.lazy.std.Maximum,
+            mm_func=core.std.Maximum,
             op=ExprOp.MAX,
             **kwargs,
         )
@@ -277,7 +277,7 @@ class Morpho:
             multiply,
             planes,
             func=func or self.erosion,
-            mm_func=core.lazy.std.Minimum,
+            mm_func=core.std.Minimum,
             op=ExprOp.MIN,
             **kwargs,
         )
@@ -914,7 +914,7 @@ class Morpho:
         xxflate_func: VSFunctionAllArgs
 
         if radius == 1 and conv_mode == ConvMode.SQUARE and not coords:
-            xxflate_func = core.lazy.std.Inflate if inflate else core.lazy.std.Deflate
+            xxflate_func = core.std.Inflate if inflate else core.std.Deflate
             kwargs.update(planes=planes)
 
             if thr is not None:

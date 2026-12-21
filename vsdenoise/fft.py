@@ -70,7 +70,7 @@ class _BackendBase(CustomEnum):
 
     @property
     def plugin(self) -> vs.Plugin:
-        return getattr(core.lazy, self.resolve().value)  # type: ignore[call-overload]
+        return getattr(core, self.resolve().value)  # type: ignore[call-overload]
 
 
 type Frequency = float
