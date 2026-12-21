@@ -69,7 +69,7 @@ def apply_rff_video(
 
             field_count = 1
             if current_rff:
-                field_count += 1 + int(current_tff)
+                field_count += 1 + current_tff
 
             fields += [
                 {"n": 2 * i, "tf": 1, "prg": True, "repeat": False},

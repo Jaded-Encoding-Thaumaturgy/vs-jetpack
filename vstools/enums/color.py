@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import warnings
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, override
 
 from jetpytools import FuncExcept, classproperty
 
@@ -178,6 +178,7 @@ class Matrix(PropEnum):
     """
 
     @property
+    @override
     def is_unspecified(self) -> bool:
         """
         Check if the matrix is Matrix.UNSPECIFIED.
@@ -344,6 +345,7 @@ class Transfer(PropEnum):
     """
 
     @property
+    @override
     def is_unspecified(self) -> bool:
         """
         Check if the transfer is Transfer.UNSPECIFIED.
@@ -595,6 +597,7 @@ class Primaries(PropEnum):
     """
 
     @property
+    @override
     def is_unspecified(self) -> bool:
         """
         Check if the primaries are Primaries.UNSPECIFIED.
@@ -709,6 +712,7 @@ class Range(PropEnum):
 
     @classproperty
     @classmethod
+    @override
     def prop_key(cls: type[PropEnum]) -> str:
         """
         The key used in props to store the enum.

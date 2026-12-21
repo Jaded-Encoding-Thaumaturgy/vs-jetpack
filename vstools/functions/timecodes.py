@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, Self, cast, overload
+from typing import Any, Literal, Self, cast, overload, override
 
 from jetpytools import (
     CustomRuntimeError,
@@ -679,6 +679,7 @@ class SceneAverageStats(SceneBasedDynamicCache):
             self.props = clip.std.PlaneStats(plane=plane)
             self.keyframes = keyframes
 
+        @override
         def __getitem__(self, idx: int) -> tuple[float, float, float]:
             if idx not in self:
                 frame_range = self.keyframes.scenes[idx]

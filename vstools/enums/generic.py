@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, NoReturn, SupportsInt
+from typing import Any, NoReturn, SupportsInt, override
 
 from jetpytools import CustomNotImplementedError, FuncExcept
 
@@ -153,16 +153,19 @@ class FieldBased(PropEnum):
         return self is self.TFF
 
     @property
+    @override
     def pretty_string(self) -> str:
         if self.is_inter:
             return f"{'Top' if self.is_tff else 'Bottom'} Field First"
 
         return super().pretty_string
 
+    @override
     def apply(self, clip: vs.VideoNode) -> vs.VideoNode:
         return clip.std.SetFieldBased(self.value)
 
     @classmethod
+    @override
     def from_param(cls, value: Any, func_except: FuncExcept | None = None) -> FieldBased:
         """
         Determine the type of field through a parameter.

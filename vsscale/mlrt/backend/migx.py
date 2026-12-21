@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from logging import getLogger
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 from jetpytools import CustomRuntimeError, CustomValueError, copy_signature, to_arr
 
@@ -101,7 +101,8 @@ class MIGX(BackendAutoConvertFloat):
         return run_version.release[0], run_version.release[1]
 
     @copy_signature(BackendAutoConvertFloat.inference)
-    def inference(
+    @override
+    def inference(  # pyrefly: ignore[missing-override-decorator]
         self,
         clips: vs.VideoNode | Sequence[vs.VideoNode],
         network_path: str | os.PathLike[str],
@@ -119,6 +120,7 @@ class MIGX(BackendAutoConvertFloat):
         program_path = self.build_program(Path(network_path), channels, tilesize)
         return super().inference(clips, program_path, overlap, tilesize, flexible=flexible, **kwargs)
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return {"device_id": self.device_id, "num_streams": self.num_streams}
 

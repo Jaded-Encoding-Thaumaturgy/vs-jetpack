@@ -5,7 +5,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from functools import wraps
 from types import GenericAlias
-from typing import TYPE_CHECKING, Any, ClassVar, Concatenate, Self, TypeIs, TypeVar, get_origin
+from typing import TYPE_CHECKING, Any, ClassVar, Concatenate, Self, TypeIs, TypeVar, get_origin, override
 
 from jetpytools import CustomRuntimeError, CustomTypeError, CustomValueError, FuncExcept, classproperty
 
@@ -230,6 +230,7 @@ class NoScale[DefaultScalerT: Scaler = Catrom](ScalerSpecializer[DefaultScalerT]
     If used without a specified scaler, it defaults to inheriting from `Catrom`.
     """
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -337,7 +338,8 @@ class BaseMixedScaler[DefaultScalerT: BaseScaler, *BaseScalerTs](
         # Workaround as we can't specify the bound values of a TypeVarTuple yet
         return tuple(o() for o in cls.__others__)  # type: ignore[operator]
 
-    def __class_getitem__(cls, scalers: Any) -> GenericAlias:
+    @override
+    def __class_getitem__(cls, base_scaler: Any) -> GenericAlias:
         """
         Specialize this class with a given scaler kernel.
 
@@ -347,10 +349,10 @@ class BaseMixedScaler[DefaultScalerT: BaseScaler, *BaseScalerTs](
         Returns:
             A new subclass using the provided kernel.
         """
-        if isinstance(scalers, tuple):
-            specializer, *others = scalers
+        if isinstance(base_scaler, tuple):
+            specializer, *others = base_scaler
         else:
-            specializer = scalers
+            specializer = base_scaler
             others = ()
 
         if isinstance(specializer, TypeVar):

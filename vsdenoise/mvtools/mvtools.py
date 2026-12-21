@@ -3,7 +3,7 @@ from __future__ import annotations
 import weakref
 from collections.abc import Sequence
 from itertools import chain
-from typing import Any, Literal, NamedTuple, cast, overload
+from typing import Any, Literal, NamedTuple, cast, overload, override
 
 from jetpytools import KwargsNotNone, fallback, normalize_seq, to_arr
 
@@ -50,6 +50,7 @@ class _SuperConfigKey(NamedTuple):
 
 
 class _SuperConfigCache(VSObject, dict[_SuperConfigKey, vs.VideoNode]):
+    @override
     def __vs_del__(self, core_id: int) -> None:
         self.clear()
 
@@ -111,6 +112,7 @@ class _ClipSuperCache(VSObject):
     def __init__(self) -> None:
         self._cache = weakref.WeakKeyDictionary[vs.VideoNode, _SuperConfigCache]()
 
+    @override
     def __vs_del__(self, core_id: int) -> None:
         self.clear()
 
@@ -308,8 +310,8 @@ class MVTools(VSObject):
         onelevel = fallback(onelevel, self.super_args.get("onelevel"), default=False)
         pelclip = fallback(pelclip, self.super_args.get("pelclip"), default=None)
 
-        vectors.blksize = cast(int | tuple[int, int], fallback(vectors.blksize, blksize))
-        vectors.overlap = cast(int | tuple[int, int], fallback(vectors.overlap, overlap))
+        vectors.blksize = fallback(vectors.blksize, blksize)
+        vectors.overlap = fallback(vectors.overlap, overlap)
         vectors.pad = fallback(vectors.pad, pad, default=vectors.blksize)
         vectors.pel = fallback(vectors.pel, pel)
 

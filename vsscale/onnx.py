@@ -285,6 +285,7 @@ class BaseOnnxScalerRGB(BaseOnnxScaler):
     Abstract ONNX class for RGB models.
     """
 
+    @override
     def preprocess_clip(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         clip = self.kernel.resample(
             clip,
@@ -294,6 +295,7 @@ class BaseOnnxScalerRGB(BaseOnnxScaler):
         )
         return limiter(clip, func=self.__class__)
 
+    @override
     def postprocess_clip(self, clip: vs.VideoNode, input_clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         logger.debug("%s.post: Before pp; Clip format is %r", self, clip.format)
 
@@ -374,9 +376,11 @@ class BaseArtCNN(BaseOnnxScaler):
 
 
 class BaseArtCNNLuma(BaseArtCNN):
+    @override
     def preprocess_clip(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         return super().preprocess_clip(get_y(clip), **kwargs)
 
+    @override
     def _finish_scale(
         self,
         clip: vs.VideoNode,
@@ -396,6 +400,7 @@ class BaseArtCNNLuma(BaseArtCNN):
 
 
 class BaseArtCNNChroma(BaseArtCNN):
+    @override
     def preprocess_clip(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         assert clip.format.color_family == vs.YUV
 
@@ -407,10 +412,12 @@ class BaseArtCNNChroma(BaseArtCNN):
 
         return norm_expr(clip, ("x 0 1 clamp", "x 0.5 + 0 1 clamp"), func=self.__class__)
 
+    @override
     def postprocess_clip(self, clip: vs.VideoNode, input_clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         clip = norm_expr(clip, "x 0.5 -", [1, 2], func=self.__class__)
         return super().postprocess_clip(clip, input_clip, **kwargs)
 
+    @override
     def inference(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         tilesize, overlaps = self.calc_tilesize(clip)
 
@@ -693,6 +700,7 @@ class _Waifu2xCunet(BaseWaifu2x):
 
     if TYPE_CHECKING:
 
+        @override
         def scale(
             self,
             clip: vs.VideoNode,
@@ -724,6 +732,7 @@ class _Waifu2xCunet(BaseWaifu2x):
             """
             ...
 
+    @override
     def inference(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         if kwargs.pop("no_pad", False) or (not clip.width % self.overlap_w and not clip.height % self.overlap_h):
             logger.debug("%s: Skipping padding for clip %r", self, clip)
@@ -735,6 +744,7 @@ class _Waifu2xCunet(BaseWaifu2x):
         scaled = super().inference(padded, **kwargs)
         return pad.crop(scaled)
 
+    @override
     def postprocess_clip(self, clip: vs.VideoNode, input_clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         # Cunet model also has a tint issue but it is not constant
         # It leaves flat areas alone but tints detailed areas.
@@ -866,6 +876,7 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
             **kwargs,
         )
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -879,6 +890,7 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
         assert check_variable_resolution(clip, self.__class__)
         return super().scale(clip, width, height, shift, copy_props=copy_props, **kwargs)
 
+    @override
     def preprocess_clip(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         return (
             BaseOnnxScaler.preprocess_clip(self, clip, **kwargs)
@@ -886,6 +898,7 @@ class BaseDPIR(BaseOnnxScalerRGB, BaseOnnxScaler):
             else BaseOnnxScalerRGB.preprocess_clip(self, clip, **kwargs)
         )
 
+    @override
     def inference(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         # Normalizing the strength clip
         strength_fmt = clip.format.replace(color_family=vs.GRAY)

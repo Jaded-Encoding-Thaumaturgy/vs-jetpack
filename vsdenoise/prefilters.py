@@ -112,12 +112,12 @@ def _run_prefilter(pref_type: Prefilter, clip: vs.VideoNode, planes: Planes, **k
         if isinstance(sigmaS, tuple):
             baseS, *otherS = sigmaS  # noqa: N806
         else:
-            baseS, otherS = sigmaS, []  # noqa: N806
+            baseS, otherS = sigmaS, list[float | list[float]]()  # noqa: N806
 
         if isinstance(sigmaR, tuple):
             baseR, *otherR = sigmaR  # noqa: N806
         else:
-            baseR, otherR = sigmaR, []  # noqa: N806
+            baseR, otherR = sigmaR, list[float | list[float]]()  # noqa: N806
 
         base, ref = clip, None
         max_len = max(len(otherS), len(otherR))

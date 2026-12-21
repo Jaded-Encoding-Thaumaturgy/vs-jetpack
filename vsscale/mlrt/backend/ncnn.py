@@ -1,6 +1,6 @@
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 from vstools import core, vs
 
@@ -27,6 +27,7 @@ class NCNN(BackendAutoConvertFloat):
     fp16_blacklist_ops: Collection[str] | None = None
     """ONNX node or op names to keep in FP32 during FP16 conversion."""
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return super().get_args(clips) | {
             "fp16": self.fp16,

@@ -11,6 +11,7 @@ from typing import (
     Self,
     SupportsIndex,
     cast,
+    override,
 )
 
 from jetpytools import SupportsString, to_arr
@@ -660,6 +661,7 @@ class ComputedVar(ExprVar):
         """
         return [" ".join(p.to_str(plane=i) for p in x) for x, i in zip(self._operations_per_plane, range(num_planes))]
 
+    @override
     def to_str(self, *, plane: int = 0, **kwargs: Any) -> str:
         """
         Returns a string representation of the expression in RPN format for the selected plane.

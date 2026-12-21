@@ -4,7 +4,7 @@ from copy import copy
 from inspect import getmodule, isclass
 from logging import INFO, Formatter, LogRecord, getLogger
 from types import ModuleType
-from typing import Any
+from typing import Any, override
 
 from jetpytools import norm_func_name
 
@@ -93,6 +93,7 @@ def setup_logging(level: str | int = INFO) -> None:
     from rich.text import Text
 
     class CustomJetHandler(RichHandler):
+        @override
         def format(self, record: LogRecord) -> str:
             # Return a modified shallow copy of the LogRecord with transformed
             # parameters for specific loggers.

@@ -5,7 +5,7 @@ from abc import abstractmethod
 from collections import OrderedDict, UserDict
 from collections.abc import MutableMapping
 from threading import RLock
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from ..vs_proxy import VSObject, VSObjectABC, vs
 
@@ -26,6 +26,7 @@ __all__ = [
 
 
 class ClipsCache(VSObjectABC, UserDict[vs.VideoNode, vs.VideoNode]):
+    @override
     def __delitem__(self, key: vs.VideoNode) -> None:
         if key not in self:
             return None
@@ -42,11 +43,13 @@ class DynamicClipsCache[T](VSObjectABC, UserDict[T, vs.VideoNode]):
     @abstractmethod
     def get_clip(self, key: T) -> vs.VideoNode: ...
 
+    @override
     def __delitem__(self, key: T) -> None:
         if key not in self:
             return None
         return super().__delitem__(key)
 
+    @override
     def __getitem__(self, key: T) -> vs.VideoNode:
         with self._lock:
             if key not in self:
@@ -63,11 +66,13 @@ class LRUCache[K, V](VSObject, OrderedDict[K, V]):
         super().__init__()
         self._cache_size = cache_size
 
+    @override
     def __getitem__(self, key: K) -> V:
         val = super().__getitem__(key)
         self.move_to_end(key)
         return val
 
+    @override
     def __setitem__(self, key: K, value: V) -> None:
         super().__setitem__(key, value)
         self.move_to_end(key)
@@ -106,12 +111,14 @@ class FramesCache[NodeT: vs.RawNode, FrameT: vs.RawFrame](VSObjectABC, UserDict[
     def get_frame(self, n: int, f: FrameT) -> FrameT:
         return self[n]
 
-    def __setitem__(self, key: int, value: FrameT) -> None:
-        super().__setitem__(key, value)
+    @override
+    def __setitem__(self, key: int, item: FrameT) -> None:
+        super().__setitem__(key, item)
 
         if len(self) > self.cache_size:
             del self[next(iter(self.keys()))]
 
+    @override
     def __getitem__(self, key: int) -> FrameT:
         if key not in self:
             self.add_frame(key, self.clip.get_frame(key))  # type: ignore[arg-type]
@@ -124,11 +131,13 @@ class NodeFramesCache[NodeT: vs.RawNode, FrameT: vs.RawFrame](VSObjectABC, UserD
         if key not in self:
             super().__setitem__(key, FramesCache(key))
 
-    def __setitem__(self, key: NodeT, value: FramesCache[NodeT, FrameT]) -> None:
+    @override
+    def __setitem__(self, key: NodeT, item: FramesCache[NodeT, FrameT]) -> None:
         self._ensure_key(key)
 
-        return super().__setitem__(key, value)
+        return super().__setitem__(key, item)
 
+    @override
     def __getitem__(self, key: NodeT) -> FramesCache[NodeT, FrameT]:
         self._ensure_key(key)
 
@@ -141,6 +150,7 @@ class ClipFramesCache(NodeFramesCache[vs.VideoNode, vs.VideoFrame]): ...
 class NodesPropsCache[NodeT: vs.RawNode](
     LRUCache[tuple[weakref.ReferenceType[NodeT], int], MutableMapping[str, "_PropValue"]]
 ):
+    @override
     def __delitem__(self, key: tuple[weakref.ReferenceType[NodeT], int]) -> None:
         if key not in self:
             return None

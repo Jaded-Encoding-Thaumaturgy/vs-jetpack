@@ -4,7 +4,7 @@ from collections.abc import Collection, Iterable, Iterator, Sequence
 from enum import EnumMeta
 from itertools import product
 from math import inf, isqrt
-from typing import Any, Literal, Self, SupportsIndex, assert_never, cast, overload
+from typing import Any, Literal, Self, SupportsIndex, assert_never, cast, overload, override
 
 from jetpytools import (
     CustomIndexError,
@@ -96,6 +96,7 @@ class ExprToken(CustomStrEnum):
             case _:
                 assert_never(self)
 
+    @override
     def __getitem__(
         self, i: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]
     ) -> str:
@@ -322,6 +323,7 @@ class ExprOpBase(CustomStrEnum):
     def __next__(self) -> Self:
         return self
 
+    @override
     def __iter__(self) -> Iterator[Self]:
         while True:
             yield self

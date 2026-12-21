@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sized
 from fractions import Fraction
-from typing import TYPE_CHECKING, Any, SupportsInt
+from typing import TYPE_CHECKING, Any, SupportsInt, override
 
 from jetpytools import (
     CustomKeyError,
@@ -548,6 +548,7 @@ class FormatsMismatchError(MismatchError):
     """
 
     @classmethod
+    @override
     def _item_to_name(cls, item: VideoFormatLike | HoldsVideoFormat) -> str:
         from ..utils import get_video_format
 
@@ -565,6 +566,7 @@ class FormatsMismatchError(MismatchError):
     if TYPE_CHECKING:
 
         @classmethod
+        @override
         def check(cls, func: FuncExcept, /, *formats: VideoFormatLike | HoldsVideoFormat, **kwargs: Any) -> None: ...
 
 
@@ -602,6 +604,7 @@ class ResolutionsMismatchError(MismatchError):
     """
 
     @classmethod
+    @override
     def _item_to_name(cls, item: tuple[int, int] | vs.VideoNode) -> str:
         return str(item if isinstance(item, tuple) else (item.width, item.height))
 
@@ -617,6 +620,7 @@ class ResolutionsMismatchError(MismatchError):
     if TYPE_CHECKING:
 
         @classmethod
+        @override
         def check(cls, func: FuncExcept, /, *resolutions: tuple[int, int] | vs.VideoNode, **kwargs: Any) -> None: ...
 
 
@@ -654,8 +658,9 @@ class LengthMismatchError(MismatchError):
     """
 
     @classmethod
+    @override
     def _item_to_name(cls, item: int | Sized) -> str:
-        return str(int(item if isinstance(item, int) else len(item)))
+        return str(item if isinstance(item, int) else len(item))
 
     def __init__(
         self,
@@ -669,6 +674,7 @@ class LengthMismatchError(MismatchError):
     if TYPE_CHECKING:
 
         @classmethod
+        @override
         def check(cls, func: FuncExcept, /, *lengths: int | Sized, **kwargs: Any) -> None: ...
 
 
@@ -701,6 +707,7 @@ class FramerateMismatchError(MismatchError):
     """
 
     @classmethod
+    @override
     def _item_to_name(cls, item: vs.VideoNode | Fraction | tuple[int, int] | float) -> str:
         from ..utils import get_framerate
 
@@ -718,6 +725,7 @@ class FramerateMismatchError(MismatchError):
     if TYPE_CHECKING:
 
         @classmethod
+        @override
         def check(
             cls, func: FuncExcept, /, *framerates: vs.VideoNode | Fraction | tuple[int, int] | float, **kwargs: Any
         ) -> None: ...

@@ -32,7 +32,7 @@ class IFO0:
         reader._goto_sector_ptr(0x00C4)
         num_title, *_ = reader._unpack_byte(2, 2, 4)
 
-        tt_srpt = []
+        tt_srpt: list[IFO0Title] = []
         for _ in range(num_title):
             _, nr_of_angles, nr_of_ptts, _, title_set_nr, vts_ttn, sector = reader._unpack_byte(1, 1, 2, 2, 1, 1, 4)
 
@@ -96,10 +96,10 @@ def to_json(ifo0: IFO0, vts: list[IFOX]) -> dict[str, list[dict[str, Any]]]:
     # ifo0
     i0 = dict[str, list[dict[str, Any]]]()
     i0["tt_srpt"] = [asdict(a) for a in ifo0.tt_srpt]
-    i0["pgci_ut"] = []
-    i0["vts_c_adt"] = []
-    i0["vts_pgcit"] = []
-    i0["vts_ptt_srpt"] = []
+    i0["pgci_ut"] = list[dict[str, Any]]()
+    i0["vts_c_adt"] = list[dict[str, Any]]()
+    i0["vts_pgcit"] = list[dict[str, Any]]()
+    i0["vts_ptt_srpt"] = list[dict[str, Any]]()
     jj = [asdict(a) for a in vts]
     for ad in jj:
         cadt = ad["vts_c_adt"]

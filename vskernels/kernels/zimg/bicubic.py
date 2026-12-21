@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from math import sqrt
-from typing import Any, overload
+from typing import Any, overload, override
 
 from jetpytools import CustomValueError, complex_hash
 
@@ -56,6 +56,7 @@ class Bicubic(ZimgComplexKernel):
         # Remove the class name
         return complex_hash.hash(*((k, v) for k, v in self.__dict__.items() if not k.startswith("__")))
 
+    @override
     def get_params_args(
         self, is_descale: bool, clip: vs.VideoNode, width: int | None = None, height: int | None = None, **kwargs: Any
     ) -> dict[str, Any]:
@@ -66,6 +67,7 @@ class Bicubic(ZimgComplexKernel):
 
         return {"filter_param_a": self.b, "filter_param_b": self.c} | args
 
+    @override
     def get_bob_args(
         self,
         clip: vs.VideoNode,
@@ -76,12 +78,14 @@ class Bicubic(ZimgComplexKernel):
             clip, shift, filter="bicubic", **{"filter_param_a": self.b, "filter_param_b": self.c} | kwargs
         )
 
+    @override
     @ZimgComplexKernel.cachedproperty
     def kernel_radius(self) -> int:
         if (self.b, self.c) == (0, 0):
             return 1
         return 2
 
+    @override
     def _pretty_string(self, **attrs: Any) -> str:
         return super()._pretty_string(**{"b": round(self.b, 3), "c": round(self.c, 3)} | attrs)
 
@@ -221,10 +225,11 @@ class BicubicAuto(Bicubic):
     """
 
     @overload
-    def __init__(self, b: float = ..., c: None = None, **kwargs: Any) -> None: ...
-
+    def __init__(self, b: float, c: None = None, **kwargs: Any) -> None: ...
     @overload
-    def __init__(self, b: None = None, c: float = ..., **kwargs: Any) -> None: ...
+    def __init__(self, b: None, c: float, **kwargs: Any) -> None: ...
+    @overload
+    def __init__(self, b: None = None, c: None = None, **kwargs: Any) -> None: ...
 
     def __init__(self, b: float | None = None, c: float | None = None, **kwargs: Any) -> None:
         """

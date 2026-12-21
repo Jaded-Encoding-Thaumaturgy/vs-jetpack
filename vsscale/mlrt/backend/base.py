@@ -6,7 +6,7 @@ from abc import ABC
 from collections.abc import Sequence
 from dataclasses import dataclass
 from logging import getLogger
-from typing import Any, ClassVar, Literal, overload
+from typing import Any, ClassVar, Literal, overload, override
 
 from jetpytools import to_arr
 
@@ -132,7 +132,7 @@ class Backend:
         """
 
         gpu = get_gpu(device_id)
-        vendor = None if not gpu else str(gpu.vendor).strip()
+        vendor = None if not gpu else gpu.vendor.strip()
 
         match vendor:
             # Windows & Linux
@@ -189,6 +189,7 @@ class Backend:
 
 
 class BackendAutoConvertFloat(Backend):
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return {"output_format": max(c.format.bits_per_sample for c in to_arr(clips)) == 16}
 

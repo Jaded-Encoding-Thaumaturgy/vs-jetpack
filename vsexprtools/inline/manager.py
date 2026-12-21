@@ -9,7 +9,7 @@ from collections.abc import Generator, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from inspect import currentframe
 from types import FrameType
-from typing import Any, Self, SupportsIndex, cast, overload
+from typing import Any, SupportsIndex, overload, override
 
 from jetpytools import CustomValueError, to_arr
 
@@ -350,7 +350,7 @@ class InlineExprWrapper(VSObject):
         self._format = get_video_format(format if format is not None else clips[0])
         self._final_expr_node = self.as_var("")
         self._vars = tuple(ClipVar(char, clip) for char, clip in zip(ExprVars.cycle(), self._nodes))
-        self._inner = (self._vars, self.op, cast(Self, self))
+        self._inner = (self._vars, self.op, self)
         self._final_clip: vs.VideoNode | None = None
 
     @overload
@@ -442,6 +442,7 @@ class InlineExprWrapper(VSObject):
 
         raise CustomValueError("You can only get the output clip out of the context manager!", self.__class__)
 
+    @override
     def __vs_del__(self, core_id: int) -> None:
         del self._nodes
         del self._format

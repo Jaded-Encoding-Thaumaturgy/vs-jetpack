@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from math import ceil
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from jetpytools import CustomValueError, fallback, to_arr
 
@@ -79,6 +79,7 @@ class Placebo(ComplexScaler, abstract=True):
         self.antiring = antiring
         super().__init__(**kwargs)
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -160,6 +161,7 @@ class Placebo(ComplexScaler, abstract=True):
             **kwargs,
         )
 
+    @override
     def get_scale_args(
         self,
         clip: vs.VideoNode,
@@ -190,6 +192,7 @@ class Placebo(ComplexScaler, abstract=True):
             | {"linearize": False, "sigmoidize": False}
         )
 
+    @override
     @ComplexScaler.cachedproperty
     def kernel_radius(self) -> int:
         if self.radius:

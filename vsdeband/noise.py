@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Sequence
 from enum import auto
-from typing import Any, Literal, Protocol, overload
+from typing import Any, Literal, Protocol, overload, override
 
 from jetpytools import MISSING, CustomEnum, CustomValueError, EnumABCMeta, FuncExcept, MissingT, mod_x, to_arr
 
@@ -76,6 +76,7 @@ class ScalerTwoPasses(ScalerSpecializer[_ScalerWithLanczosDefaultT]):
 
     _default_scaler = Lanczos
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -627,10 +628,10 @@ def _protect_neutral_chroma(
             return core.std.MaskedMerge(
                 grained, base_clip, norm_expr(split(clip), "x y = x z = and mask_max *", planes, func=func)
             )
-
-    raise UnsupportedColorFamilyError(
-        func, clip, (vs.YUV, vs.RGB), "Can't use `protect_neutral_chroma=True` when input clip is {wrong}"
-    )
+        case _:
+            raise UnsupportedColorFamilyError(
+                func, clip, (vs.YUV, vs.RGB), "Can't use `protect_neutral_chroma=True` when input clip is {wrong}"
+            )
 
 
 class GrainerPartial(AbstractGrainer):

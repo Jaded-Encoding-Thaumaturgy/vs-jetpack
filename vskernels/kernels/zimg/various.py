@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from math import ceil
-from typing import Any
+from typing import Any, override
 
 from vstools import core, vs
 
@@ -61,6 +61,7 @@ class Lanczos(ZimgComplexKernel):
         self.taps = taps
         super().__init__(**kwargs)
 
+    @override
     def get_params_args(
         self, is_descale: bool, clip: vs.VideoNode, width: int | None = None, height: int | None = None, **kwargs: Any
     ) -> dict[str, Any]:
@@ -71,6 +72,7 @@ class Lanczos(ZimgComplexKernel):
 
         return {"filter_param_a": self.kernel_radius} | args
 
+    @override
     def get_bob_args(
         self,
         clip: vs.VideoNode,
@@ -79,9 +81,11 @@ class Lanczos(ZimgComplexKernel):
     ) -> dict[str, Any]:
         return super().get_bob_args(clip, shift, **{"filter_param_a": self.kernel_radius} | kwargs)
 
+    @override
     @ZimgComplexKernel.cachedproperty
     def kernel_radius(self) -> int:
         return ceil(self.taps)
 
+    @override
     def _pretty_string(self, **attrs: Any) -> str:
         return super()._pretty_string(**{"taps": self.taps} | attrs)

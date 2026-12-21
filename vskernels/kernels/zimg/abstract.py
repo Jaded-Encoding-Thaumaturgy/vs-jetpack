@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from vstools import core, vs
 
@@ -20,6 +20,7 @@ class ZimgBobber(Bobber):
     bob_function = core.lazy.resize2.Bob
     """Bob function called internally when performing bobbing operations."""
 
+    @override
     def get_bob_args(
         self,
         clip: vs.VideoNode,

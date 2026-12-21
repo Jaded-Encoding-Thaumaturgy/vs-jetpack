@@ -464,10 +464,10 @@ def median_blur(
     radius: int | Sequence[int] = 1,
     mode: Literal[ConvMode.SQUARE] = ...,
     planes: Planes = None,
-    smart: Literal[True] = ...,
+    *,
+    smart: Literal[True],
     threshold: float | Sequence[float] | None = None,
     scalep: bool = True,
-    *,
     func: FuncExcept | None = None,
 ) -> vs.VideoNode: ...
 

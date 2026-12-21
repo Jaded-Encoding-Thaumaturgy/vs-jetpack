@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 import pytest
 from jetpytools import CustomTypeError, CustomValueError
@@ -191,6 +191,7 @@ class MockAntiAliaser(NNEDI3):
     called: bool = False
     called_clip: vs.VideoNode | None = None
 
+    @override
     def antialias(
         self,
         clip: vs.VideoNode,
@@ -220,6 +221,7 @@ def test_based_aa_custom_antialiaser(edge_clip: vs.VideoNode) -> None:
 class MockEEDI3(EEDI3):
     last_kwargs: dict[str, Any] | None = None
 
+    @override
     def antialias(
         self,
         clip: vs.VideoNode,

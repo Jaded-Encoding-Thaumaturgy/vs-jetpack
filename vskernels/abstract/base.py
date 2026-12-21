@@ -20,6 +20,7 @@ from typing import (
     SupportsInt,
     get_origin,
     overload,
+    override,
 )
 
 from jetpytools import (
@@ -220,6 +221,7 @@ class BaseScalerMeta(VSObjectABCMeta):
                 self, func: Callable[Concatenate[BaseScalerT, P], R]
             ) -> None: ...
 
+        @override
         def __set__(self, instance: None, value: Any) -> NoReturn:
             """
             Raise an error when attempting to set a cached property.
@@ -991,6 +993,7 @@ class Kernel(Scaler, Descaler, Resampler):
         """
         return _resolve_video_spec_args(clip, **{"width": width, "height": height} | self.kwargs | kwargs)
 
+    @override
     def get_scale_args(
         self,
         clip: vs.VideoNode,
@@ -1014,6 +1017,7 @@ class Kernel(Scaler, Descaler, Resampler):
         """
         return {"src_top": shift[0], "src_left": shift[1]} | self.get_params_args(False, clip, width, height, **kwargs)
 
+    @override
     def get_descale_args(
         self,
         clip: vs.VideoNode,
@@ -1037,6 +1041,7 @@ class Kernel(Scaler, Descaler, Resampler):
         """
         return {"src_top": shift[0], "src_left": shift[1]} | self.get_params_args(True, clip, width, height, **kwargs)
 
+    @override
     def get_rescale_args(
         self,
         clip: vs.VideoNode,
@@ -1060,6 +1065,7 @@ class Kernel(Scaler, Descaler, Resampler):
         """
         return {"src_top": shift[0], "src_left": shift[1]} | self.get_params_args(True, clip, width, height, **kwargs)
 
+    @override
     def get_resample_args(
         self,
         clip: vs.VideoNode,

@@ -4,7 +4,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from logging import CRITICAL, DEBUG, ERROR, INFO, WARNING, getLogger
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from vstools import core, vs
 
@@ -75,6 +75,7 @@ class ORT(BackendAutoConvertFloat):
         )
         super().__init__()
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return super().get_args(clips) | {
             "fp16": self.fp16,
@@ -144,6 +145,7 @@ class ORT_CUDA(ORT):  # noqa: N801
         object.__setattr__(self, "tf32", tf32)
         super().__init__(num_streams=num_streams, verbosity=verbosity, fp16=fp16, fp16_blacklist_ops=fp16_blacklist_ops)
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return super().get_args(clips) | {
             "device_id": self.device_id,
@@ -185,6 +187,7 @@ class ORT_DML(ORT):  # noqa: N801
         object.__setattr__(self, "device_id", device_id)
         super().__init__(num_streams=num_streams, verbosity=verbosity, fp16=fp16, fp16_blacklist_ops=fp16_blacklist_ops)
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return super().get_args(clips) | {"device_id": self.device_id}
 
@@ -215,5 +218,6 @@ class ORT_COREML(ORT):  # noqa: N801
         object.__setattr__(self, "ml_program", ORT_COREML.Provider(ml_program))
         super().__init__(num_streams=num_streams, verbosity=verbosity, fp16=fp16, fp16_blacklist_ops=fp16_blacklist_ops)
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return super().get_args(clips) | {"ml_program": self.ml_program}

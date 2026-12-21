@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import Flag, auto
 from math import comb, hypot, pi, sqrt
-from typing import Any, Literal, Protocol, Self, TypedDict, cast, overload
+from typing import Any, Literal, Protocol, Self, TypedDict, cast, overload, override
 
 from jetpytools import (
     CustomEnum,
@@ -583,7 +583,7 @@ class _QTGMCBuilder:
         tr: int = 1,
         enhance: float = 0.5,
         degrain_args: QTGMCArgs.Degrain | None = None,
-        mode: SourceMatchMode | None = None,
+        mode: SourceMatchMode | None = None,  # pyrefly: ignore[deprecated]
     ) -> Self:
         """
         Configures parameters for source match processing.
@@ -969,6 +969,7 @@ class QTGMCGraph(VSObject):
             return QTGMCGraph(self, clip, tff, builder, func)
 
     class _FrozenCache(dict[str, Any]):
+        @override
         def __contains__(self, key: object) -> bool:
             if super().__contains__(key):
                 return True

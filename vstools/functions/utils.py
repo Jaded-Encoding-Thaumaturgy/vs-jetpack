@@ -512,7 +512,10 @@ def join(
 
 @overload
 def join(
-    clips: Mapping[Planes, vs.VideoNode | None],
+    clips: Mapping[Planes, vs.VideoNode | None]
+    | Mapping[int, vs.VideoNode]
+    | Mapping[Sequence[int], vs.VideoNode]
+    | Mapping[None, vs.VideoNode],
     family: vs.ColorFamily = vs.ColorFamily.YUV,
     /,
     *,
@@ -532,7 +535,12 @@ def join(
 
 
 def join(
-    clips: vs.VideoNode | Sequence[vs.VideoNode] | Mapping[Planes, vs.VideoNode | None],
+    clips: vs.VideoNode
+    | Sequence[vs.VideoNode]
+    | Mapping[Planes, vs.VideoNode | None]
+    | Mapping[int, vs.VideoNode]
+    | Mapping[Sequence[int], vs.VideoNode]
+    | Mapping[None, vs.VideoNode],
     plane1_or_family: vs.VideoNode | vs.ColorFamily | None = None,
     plane2: vs.VideoNode | None = None,
     alpha: vs.VideoNode | None = None,

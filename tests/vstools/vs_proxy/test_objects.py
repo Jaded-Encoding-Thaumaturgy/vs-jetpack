@@ -3,7 +3,7 @@ from __future__ import annotations
 import gc
 from collections.abc import Callable, Iterator
 from itertools import count, cycle
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 import pytest
 from vsengine import ManagedEnvironment
@@ -186,6 +186,7 @@ def test_register_vs_del_success_logging(monkeypatch: pytest.MonkeyPatch, caplog
 
     # Custom dunder
     class CustomDunderVSObj(VSObject):
+        @override
         def __vs_del__(self, core_id: int) -> None:
             pass
 

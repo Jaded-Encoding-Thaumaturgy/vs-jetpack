@@ -1,4 +1,5 @@
 import logging
+from typing import override
 
 import tensorrt_rtx as trt
 
@@ -22,6 +23,7 @@ class Logger(trt.ILogger):
         super().__init__()
         self.logger = logger
 
+    @override
     def log(self, severity: trt.ILogger.Severity, msg: str) -> None:
         """
         Forward a TensorRT RTX log callback to Python logging.

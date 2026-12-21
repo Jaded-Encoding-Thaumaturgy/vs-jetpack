@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from contextlib import suppress
 from enum import IntFlag, auto
 from inspect import isabstract
-from typing import TYPE_CHECKING, Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self, override
 
 from jetpytools import CustomValueError, FuncExcept, get_subclasses, inject_kwargs_params, inject_self, to_arr
 
@@ -365,6 +365,7 @@ class EdgeMasksEdgeDetect(MatrixEdgeDetect):
     Edge detection using VapourSynth's `EdgeMasks` plugin with expression-based convolution fallback.
     """
 
+    @override
     @inject_self
     @inject_kwargs_params
     def edgemask(
@@ -381,9 +382,11 @@ class EdgeMasksEdgeDetect(MatrixEdgeDetect):
     ) -> vs.VideoNode:
         return super().edgemask(clip, lthr, hthr, multi, clamp, planes, use_expr=use_expr, **kwargs)
 
+    @override
     def _preprocess(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         return super()._preprocess(clip) if kwargs.get("use_expr") else clip
 
+    @override
     def _compute_edge_mask(
         self,
         clip: vs.VideoNode,
@@ -407,9 +410,11 @@ class NormalizeProcessor(MatrixEdgeDetect):
     Edge detection processor with normalized precision.
     """
 
+    @override
     def _preprocess(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         return super()._preprocess(depth(clip, 32))
 
+    @override
     def _postprocess(self, clip: vs.VideoNode, input_bits: vs.VideoNode) -> vs.VideoNode:
         return super()._postprocess(self._depth_scale(clip, input_bits), input_bits)
 
@@ -433,6 +438,7 @@ class MagnitudeMatrix(MatrixEdgeDetect):
 
         self.mag_directions = mag_directions
 
+    @override
     def _get_matrices(self) -> Sequence[Sequence[float]]:
         selected = [m for m in self.mag_directions.select_matrices(self.matrices) if m]
 
@@ -468,6 +474,7 @@ class MagnitudeEdgeMasks(EdgeMasksEdgeDetect, MagnitudeMatrix):
             """
             ...
 
+    @override
     @inject_self
     @inject_kwargs_params
     def edgemask(

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from functools import wraps
-from typing import Any
+from typing import Any, override
 
 from jetpytools import CustomValueError, cachedproperty
 
@@ -348,6 +348,7 @@ class Rescale(RescaleBase):
                 "Pass it to the `Rescale` constructor instead."
             )
 
+    @override
     def _generate_descale(self, clip: vs.VideoNode) -> vs.VideoNode:
         if not self._ignore_mask:
             return super()._generate_descale(clip)
@@ -385,6 +386,7 @@ class Rescale(RescaleBase):
 
         return _generate_descale_ignore_mask(self, clip)
 
+    @override
     def _generate_rescale(self, clip: vs.VideoNode) -> vs.VideoNode:
         rescale = super()._generate_rescale(clip)
 
@@ -393,6 +395,7 @@ class Rescale(RescaleBase):
 
         return rescale
 
+    @override
     def _generate_upscale(self, clip: vs.VideoNode) -> vs.VideoNode:
         upscale = super()._generate_upscale(clip)
 

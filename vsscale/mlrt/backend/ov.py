@@ -1,7 +1,7 @@
 import os
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from jetpytools import CustomValueError, copy_signature, to_arr
 
@@ -32,7 +32,8 @@ class OV(Backend):
     """
 
     @copy_signature(Backend.inference)
-    def inference(
+    @override
+    def inference(  # pyrefly: ignore[missing-override-decorator]
         self,
         clips: vs.VideoNode | Sequence[vs.VideoNode],
         network_path: str | os.PathLike[str],
@@ -68,6 +69,7 @@ class OV(Backend):
     def config(self) -> Mapping[str, Any]:
         return self.custom_config
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return {"device": self.device, "fp16": False, "num_streams": self.num_streams, "config": OVConfig(self.config)}
 
@@ -100,6 +102,7 @@ class OV_CPU(OV):  # noqa: N801
             raise CustomValueError("OV CPU does not support both fp16 and bf16")
 
     @property
+    @override
     def config(self) -> Mapping[str, Any]:
         return dict(super().config) | {
             "INFERENCE_NUM_THREADS": self.num_threads,
@@ -125,9 +128,11 @@ class OV_GPU(OV):  # noqa: N801
     """ONNX node or op names to keep in FP32 during FP16 conversion."""
 
     @property
+    @override
     def config(self) -> dict[str, Any]:
         return dict(super().config) | {"INFERENCE_PRECISION_HINT": "f16" if self.fp16 else "f32"}
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return super().get_args(clips) | {"device": f"{self.device}.{self.device_id}"}
 

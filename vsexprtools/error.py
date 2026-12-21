@@ -15,7 +15,7 @@ __all__ = ["CustomExprError"]
 
 def _color_tag(string: str, tag_start: str, tag_end: str = "\033[0m", should_color: bool | None = None) -> str:
     if should_color is None:
-        should_color = sys.stdout and sys.stdout.isatty()
+        should_color = bool(sys.stdout and sys.stdout.isatty())
 
     return f"{tag_start}{string}{tag_end}" if should_color else string
 

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from vstools import vs
 
@@ -61,6 +61,7 @@ class CustomBicubic(CustomComplexKernel, Bicubic):
 
         return 0.0
 
+    @override
     def get_params_args(
         self, is_descale: bool, clip: vs.VideoNode, width: int | None = None, height: int | None = None, **kwargs: Any
     ) -> dict[str, Any]:

@@ -195,7 +195,7 @@ def get_prop[CT, DT](
     else:
         props = obj
 
-    resolved_key = key.prop_key if isinstance(key, type) and issubclass(key, PropEnum) else str(key)
+    resolved_key = key.prop_key if isinstance(key, type) and issubclass(key, PropEnum) else key
 
     prop = props.get(resolved_key, MISSING)
 

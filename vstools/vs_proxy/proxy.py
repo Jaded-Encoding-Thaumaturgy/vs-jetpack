@@ -10,7 +10,7 @@ from logging import getLogger
 from operator import attrgetter
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, override
 
 from jetpytools import CustomRuntimeError, CustomValueError
 from vapoursynth import (
@@ -1005,6 +1005,7 @@ class PluginProxy(_PluginProxyBase):
     def __init__(self, core: CoreProxy, namespace: str) -> None:
         self.__dict__["plugin_ref"] = (core, namespace)
 
+    @override
     def __getattr__(self, name: str) -> FunctionProxy:
         core, namespace = self._plugin_ref
 
@@ -1035,6 +1036,7 @@ class CoreProxy(_CoreProxyBase):
         self.lazy = lazy
         self.__dict__["vs_core_ref"] = (core and weakref.ref(core), vs_proxy)
 
+    @override
     def __getattr__(self, name: str) -> PluginProxy:
         if self.lazy and name not in Core.__dict__:
             return PluginProxy(self, name)
@@ -1119,9 +1121,11 @@ class VSCoreProxy(_CoreProxyBase):
         object.__setattr__(self, "_own_core", core is not None)
         object.__setattr__(self, "_core_ref", core and weakref.ref(core))
 
+    @override
     def __getattr__(self, name: str) -> Plugin:
         return getattr(self.core, name)
 
+    @override
     def __setattr__(self, name: str, value: Any) -> None:
         return setattr(self.core, name, value)
 
@@ -1162,6 +1166,7 @@ class VSCoreProxy(_CoreProxyBase):
         return (_current_env_data() is not None and self.env.has_core) or (self._core is not None)
 
     @property
+    @override
     def core(self) -> Core:
         """
         The underlying VapourSynth Core instance.

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from abc import ABC
 from collections.abc import Sequence
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from vstools import core, vs
 
@@ -40,6 +40,7 @@ class TEdge(Matrix1D, EuclideanDistance):
     matrices: ClassVar[Sequence[Sequence[float]]] = [[12, -74, 0, 74, -12], [-12, 74, 0, -74, 12]]
     divisors: ClassVar[Sequence[float] | None] = [62, 62]
 
+    @override
     def _compute_edge_mask(
         self,
         clip: vs.VideoNode,

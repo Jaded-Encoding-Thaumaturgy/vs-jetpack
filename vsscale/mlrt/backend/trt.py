@@ -12,7 +12,7 @@ from importlib.util import find_spec
 from logging import CRITICAL, DEBUG, ERROR, INFO, WARNING, getLogger
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, ClassVar, SupportsInt
+from typing import TYPE_CHECKING, Any, ClassVar, SupportsInt, override
 
 from jetpytools import CustomRuntimeError, CustomValueError, cachedproperty, copy_signature, to_arr
 
@@ -156,7 +156,8 @@ class TRT(Backend):
         return Logger(logger)
 
     @copy_signature(Backend.inference)
-    def inference(
+    @override
+    def inference(  # pyrefly: ignore[missing-override-decorator]
         self,
         clips: vs.VideoNode | Sequence[vs.VideoNode],
         network_path: str | os.PathLike[str],
@@ -190,6 +191,7 @@ class TRT(Backend):
             else [depth(r, bitdepth, sample_type=vs.FLOAT) for r in res]
         )
 
+    @override
     def get_args(self, clips: vs.VideoNode | Sequence[vs.VideoNode]) -> dict[str, Any]:
         return {
             "device_id": self.device_id,

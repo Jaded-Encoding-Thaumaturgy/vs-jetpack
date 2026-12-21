@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterator, Mapping, Sequence
 from logging import getLogger
-from typing import TYPE_CHECKING, Any, Literal, Self, overload
+from typing import TYPE_CHECKING, Any, Literal, Self, overload, override
 
 from jetpytools import (
     CustomEnum,
@@ -840,7 +840,8 @@ class DFTTest:
             Additional configuration parameters for the backend.
             """
 
-            def DFTTest(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
+            @override
+            def DFTTest(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:
                 """
                 Applies the DFTTest denoising filter using the plugin associated with the selected backend.
 
@@ -857,6 +858,7 @@ class DFTTest:
                 """
                 ...
 
+            @override
             def resolve(self) -> Self:  # pyright: ignore[reportIncompatibleVariableOverride]
                 """
                 Resolves the appropriate DFTTest backend to use based on availability.
@@ -872,6 +874,7 @@ class DFTTest:
                 """
                 ...
 
+            @override
             @property
             def plugin(self) -> vs.Plugin:
                 """

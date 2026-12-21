@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 from functools import partial
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload, override
 
 from jetpytools import (
     CustomIndexError,
@@ -193,6 +193,7 @@ class LinearScaler(Scaler):
             """
             ...
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -290,6 +291,7 @@ class LinearDescaler(Descaler):
             """
             ...
 
+    @override
     def descale(
         self,
         clip: vs.VideoNode,
@@ -341,6 +343,7 @@ class LinearDescaler(Descaler):
             **kwargs,
         )
 
+    @override
     def rescale(
         self,
         clip: vs.VideoNode,
@@ -449,6 +452,7 @@ class KeepArScaler(Scaler):
 
         return kwargs, out_shift
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -516,6 +520,7 @@ class ComplexScaler(KeepArScaler, LinearScaler):
     Additionally, it introduces support for specifying per-plane subpixel shifts.
     """
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -655,6 +660,7 @@ class ComplexDescaler(LinearDescaler):
     are handled and how the sampling grid is aligned during descaling.
     """
 
+    @override
     def descale(
         self,
         clip: vs.VideoNode,
@@ -757,6 +763,7 @@ class ComplexDescaler(LinearDescaler):
 
         return descaled
 
+    @override
     def rescale(
         self,
         clip: vs.VideoNode,

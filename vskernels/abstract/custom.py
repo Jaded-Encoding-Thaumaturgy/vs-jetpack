@@ -8,7 +8,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from logging import getLogger
 from math import ceil
-from typing import Any
+from typing import Any, override
 
 from jetpytools import CustomError, CustomValueError
 
@@ -52,6 +52,7 @@ class CustomKernel(Kernel):
             The evaluated kernel value at position `x`.
         """
 
+    @override
     def scale_function(
         self, clip: vs.VideoNode, width: int | None = None, height: int | None = None, *args: Any, **kwargs: Any
     ) -> vs.VideoNode:
@@ -64,11 +65,13 @@ class CustomKernel(Kernel):
         except vs.Error as e:
             raise CustomError(e, self.__class__) from e
 
+    @override
     def resample_function(
         self, clip: vs.VideoNode, width: int | None = None, height: int | None = None, *args: Any, **kwargs: Any
     ) -> vs.VideoNode:
         return self.scale_function(clip, width, height, *args, **kwargs)
 
+    @override
     def descale_function(self, clip: vs.VideoNode, width: int, height: int, *args: Any, **kwargs: Any) -> vs.VideoNode:
         args = width, height, self.kernel, ceil(kwargs.pop("taps", self.kernel_radius)), *args
 
@@ -86,6 +89,7 @@ class CustomKernel(Kernel):
 
             raise CustomError(e, self.__class__) from e
 
+    @override
     def rescale_function(self, clip: vs.VideoNode, width: int, height: int, *args: Any, **kwargs: Any) -> vs.VideoNode:
         args = width, height, self.kernel, ceil(kwargs.pop("taps", self.kernel_radius)), *args
 
@@ -142,6 +146,7 @@ class CustomComplexTapsKernel(CustomComplexKernel):
         self.taps = taps
         super().__init__(**kwargs)
 
+    @override
     @Kernel.cachedproperty
     def kernel_radius(self) -> int:
         """
@@ -152,5 +157,6 @@ class CustomComplexTapsKernel(CustomComplexKernel):
         """
         return ceil(self.taps)
 
+    @override
     def _pretty_string(self, **attrs: Any) -> str:
         return super()._pretty_string(**{"taps": self.taps} | attrs)

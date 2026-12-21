@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 from jetpytools import CustomOverflowError, CustomValueError, normalize_seq
 
@@ -91,6 +91,7 @@ class ClampScaler(GenericScaler):
 
         super().__init__(None, kernel=kernel, scaler=scaler, shifter=shifter, **kwargs)
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -142,6 +143,7 @@ class ClampScaler(GenericScaler):
 
         return merged
 
+    @override
     @Scaler.cachedproperty
     def kernel_radius(self) -> int:
         if not isinstance(self.reference, vs.VideoNode):
@@ -173,6 +175,7 @@ class ComplexSuperSamplerProcess[DefaultScalerT: ComplexScaler = Lanczos](
         chroma placement relative to luma is required.
     """
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,

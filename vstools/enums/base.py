@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from functools import wraps
 from string import capwords
-from typing import Any, Self, overload
+from typing import Any, Self, overload, override
 
 from jetpytools import (
     CustomIntEnum,
@@ -14,7 +14,6 @@ from jetpytools import (
     EnumABCMeta,
     FuncExcept,
     NotFoundEnumValueError,
-    cachedproperty,
     classproperty,
     fallback,
 )
@@ -73,6 +72,7 @@ class PropEnum(CustomIntEnum, metaclass=EnumABCMeta):
         return wrapper
 
     @classmethod
+    @override
     def _missing_(cls, value: object) -> Self | None:
         if isinstance(value, (vs.VideoNode, vs.VideoFrame, Mapping)):
             return cls.from_video(value, func=cls)
@@ -89,14 +89,14 @@ class PropEnum(CustomIntEnum, metaclass=EnumABCMeta):
         """
         return False
 
-    @cachedproperty
+    @property
     def pretty_string(self) -> str:
         """
         Get a pretty, displayable string of the enum member.
         """
         return self._pretty_string
 
-    @cachedproperty
+    @property
     def string(self) -> str:
         """
         Get the string representation used in resize plugin/encoders.

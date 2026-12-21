@@ -93,7 +93,7 @@ class dpir(CustomStrEnum):  # noqa: N801
             zones: Apply different strength values to specific frame ranges.
             **kwargs: Additional arguments to be passed to [vsscale.DPIR][].
         """
-        func = "dpir." + str(self.value)
+        func = "dpir." + self.value
 
         planes = normalize_planes(clip, planes)
 

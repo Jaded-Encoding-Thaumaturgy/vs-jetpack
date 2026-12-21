@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from itertools import chain
-from typing import cast
+from typing import cast, override
 
 from jetpytools import normalize_seq, to_arr
 
@@ -60,6 +60,7 @@ class MotionVectors(VSObject, dict[int, vs.VideoNode]):
     def pad(self, value: int | tuple[int, int] | None) -> None:
         self._pad = cast(tuple[int, int], tuple(normalize_seq(value, 2))) if value is not None else value
 
+    @override
     def clear(self) -> None:
         """
         Clear all stored motion vectors.
@@ -88,16 +89,16 @@ class MotionVectors(VSObject, dict[int, vs.VideoNode]):
         """
 
         if delta:
-            delta = to_arr(delta)
+            ndelta = to_arr(delta)
         elif tr:
-            delta = chain(range(1, tr + 1), range(-tr, 0))
+            ndelta = chain(range(1, tr + 1), range(-tr, 0))
         else:
-            delta = self.keys()
+            ndelta = self.keys()
 
         vectors_backward = list[vs.VideoNode]()
         vectors_forward = list[vs.VideoNode]()
 
-        for d in sorted(delta, key=abs):
+        for d in sorted(ndelta, key=abs):
             if d > 0:
                 vectors_backward.append(self[d])
             elif d < 0:

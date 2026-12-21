@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from enum import IntFlag, auto
 from fractions import Fraction
 from operator import attrgetter
-from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, runtime_checkable
+from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, override, runtime_checkable
 
 from jetpytools import MISSING, CustomNotImplementedError, CustomStrEnum, CustomValueError, fallback, normalize_seq
 
@@ -72,11 +72,12 @@ class DeinterlacerKwargs(UserDict[str, Any]):
         self.deinterlacer = deinterlacer
         super().__init__()
 
-    def __setitem__(self, key: str, value: Any) -> None:
+    @override
+    def __setitem__(self, key: str, item: Any) -> None:
         if hasattr(self.deinterlacer, key):
-            setattr(self.deinterlacer, key, value)
+            setattr(self.deinterlacer, key, item)
         else:
-            super().__setitem__(key, value)
+            super().__setitem__(key, item)
 
 
 @dataclass(kw_only=True)
@@ -95,6 +96,7 @@ class Deinterlacer(Bobber, ABC):
         # UserDict inherits from MutableMapping but they share the same methods
         self.kwargs = cast(dict[str, Any], DeinterlacerKwargs(self))
 
+    @override
     def deinterlace(
         self,
         clip: vs.VideoNode,
@@ -119,6 +121,7 @@ class Deinterlacer(Bobber, ABC):
 
         return self._interpolate(clip, field_based.is_tff, fallback(double_rate, self.double_rate), False, **kwargs)
 
+    @override
     def bob(self, clip: vs.VideoNode, *, tff: FieldBasedLike | bool | None = None, **kwargs: Any) -> vs.VideoNode:
         """
         Apply bob deinterlacing to the given clip.
@@ -274,6 +277,7 @@ class SuperSampler(Scaler, AntiAliaser, ABC):
     - `Sequence[bool]`: First for luma, second for chroma.
     """
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -367,6 +371,7 @@ class SuperSampler(Scaler, AntiAliaser, ABC):
 
     if TYPE_CHECKING:
 
+        @override
         def supersample(
             self, clip: vs.VideoNode, rfactor: float = 2.0, shift: tuple[TopShift, LeftShift] = (0, 0), **kwargs: Any
         ) -> vs.VideoNode:
@@ -496,6 +501,7 @@ class NNEDI3(SuperSampler):
                 self.backend = NNEDI3.Backend.VULKAN
         return super().__post_init__()
 
+    @override
     @Scaler.cachedproperty
     def kernel_radius(self) -> int:
         match self.nsize:
@@ -721,10 +727,12 @@ class EEDI3(SuperSampler):
     Set the backend to use for processing.
     """
 
+    @override
     @Scaler.cachedproperty
     def kernel_radius(self) -> int:
         return self.mdis
 
+    @override
     def deinterlace(
         self,
         clip: vs.VideoNode,
@@ -748,6 +756,7 @@ class EEDI3(SuperSampler):
 
         return super().deinterlace(clip, tff=tff, double_rate=double_rate, sclip=sclip, mclip=mclip, **kwargs)
 
+    @override
     def bob(self, clip: vs.VideoNode, *, tff: FieldBasedLike | bool | None = None, **kwargs: Any) -> vs.VideoNode:
         kwargs = self.get_deint_args(**kwargs)
 
@@ -792,6 +801,7 @@ class EEDI3(SuperSampler):
 
         return kwargs
 
+    @override
     def antialias(
         self,
         clip: vs.VideoNode,
@@ -836,6 +846,7 @@ class EEDI3(SuperSampler):
 
         return clip
 
+    @override
     def transpose(
         self,
         clip: vs.VideoNode,
@@ -852,6 +863,7 @@ class EEDI3(SuperSampler):
 
         return clip.std.Transpose(), kwargs | {"sclip": sclip, "mclip": mclip}
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,
@@ -1013,6 +1025,7 @@ class SuperSamplerProcess[DefaultScalerT: SuperSampler = NNEDI3](
         """
         super().__init__(function=function, noshift=noshift, **kwargs)
 
+    @override
     def scale(
         self,
         clip: vs.VideoNode,

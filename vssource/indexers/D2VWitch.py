@@ -50,7 +50,7 @@ class D2VWitch(ExternalIndexer):
         for rlin in raw_header:
             if split_val := rlin.rstrip().split("="):
                 key: str = split_val[0].upper()
-                values: list[str] = ",".join(split_val[1:]).split(",")
+                values = ",".join(split_val[1:]).split(",")
             else:
                 continue
 
@@ -69,7 +69,7 @@ class D2VWitch(ExternalIndexer):
             elif key == "ASPECT_RATIO":
                 header.aspect = Fraction(*list(map(int, values[0].split(":"))))
             elif key == "PICTURE_SIZE":
-                header.pic_size = str(values[0])
+                header.pic_size = values[0]
             elif key == "FIELD_OPERATION":
                 header.field_op = int(values[0])
             elif key == "FRAME_RATE":
