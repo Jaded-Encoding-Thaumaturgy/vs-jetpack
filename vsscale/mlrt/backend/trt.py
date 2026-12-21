@@ -298,7 +298,7 @@ class TRT(Backend):
             config.set_timing_cache(timing_cache, ignore_mismatch=True)
 
             # Build
-            logger.info(f"Building TensorRT {self.__class__.__name__} engine from {network_path}...")
+            logger.info("Building TensorRT %s engine from %s...", self.__class__.__name__, network_path)
             serialized = builder.build_serialized_network(network, config)
 
             if not serialized:
@@ -310,7 +310,7 @@ class TRT(Backend):
             updated_cache = config.get_timing_cache()
             timing_cache_path.write_bytes(updated_cache.serialize())
 
-        logger.info(f"Engine saved to {engine_path}")
+        logger.info("Engine saved to %s", engine_path)
 
     def configure_builder_config(self, config: trt.IBuilderConfig, network: trt.INetworkDefinition) -> None:
         if self.workspace is not None:
@@ -460,7 +460,7 @@ class TRT(Backend):
         if bf16_path.is_file() and bf16_path.stat().st_size >= 1024:
             return bf16_path
 
-        logger.info(f"Converting ONNX graph metadata and initializers to BFloat16 for: {network_path.name}")
+        logger.info("Converting ONNX graph metadata and initializers to BFloat16 for: %s", network_path.name)
         model = onnx.load_model_from_string(network)
         graph = model.graph
 

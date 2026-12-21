@@ -123,14 +123,15 @@ class VideoPackets(list[int]):
 
             proc.wait()
 
+        file = SPath(tempfile.name)
         try:
             if proc.returncode != 0:
                 raise CustomValueError("ffprobe failed to run successfully!", func)
 
-            with open(tempfile.name) as f:
+            with file.open() as f:
                 data = dict(json_load(f))
         finally:
-            SPath(tempfile.name).unlink()
+            file.unlink()
 
         if not (frames := data.get("frames", {})):
             raise CustomValueError(f"No frames found in file, '{src_file}'! Your file may be corrupted!", func)

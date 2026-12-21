@@ -16,7 +16,7 @@ def get_clip_yuv_limited() -> vs.VideoNode:
 
 
 @pytest.mark.parametrize(
-    ["token", "range_in", "expected"],
+    ("token", "range_in", "expected"),
     [
         (ExprToken.PlaneMin, None, 16),
         (ExprToken.MaskMax, None, 255),
@@ -32,7 +32,7 @@ def test_expr_token_get_value_limited(token: ExprToken, range_in: Range | None, 
 
 
 @pytest.mark.parametrize(
-    ["token", "chroma", "range_in", "expected"],
+    ("token", "chroma", "range_in", "expected"),
     [
         (ExprToken.PlaneMax, False, None, 235),
         (ExprToken.PlaneMax, True, None, 240),
@@ -63,7 +63,7 @@ def get_clip_fp32(color: list[float]) -> vs.VideoNode:
     return core.std.BlankClip(None, 10, 10, vs.YUV420PS, length=10, color=color, keep=True)
 
 
-@pytest.mark.parametrize(["color", "expected"], [([0.0, 0.0, 0.0], 0), ([-0.5, -0.5, -0.5], -1), ([0.5, 0.5, 0.5], 1)])
+@pytest.mark.parametrize(("color", "expected"), [([0.0, 0.0, 0.0], 0), ([-0.5, -0.5, -0.5], -1), ([0.5, 0.5, 0.5], 1)])
 def test_expr_op_str_sgn(color: list[float], expected: Any) -> None:
     clip = get_clip_fp32(color)
     clip = expr_func(clip, f"x {ExprOp.SGN.convert_extra()}")
@@ -117,9 +117,8 @@ def test_expr_op_str_acos(color: list[float]) -> None:
         assert f[0][0, 0] == pytest.approx(math.acos(f_in[0][0, 0]))
 
 
-def test_expr_op_str_ceil(input_clip: vs.VideoNode | None = None) -> None:
-    if input_clip is None:
-        input_clip = get_clip_fp32([0.5, 0.25, 0.25])
+def test_expr_op_str_ceil() -> None:
+    input_clip = get_clip_fp32([0.5, 0.25, 0.25])
     clip = expr_func(input_clip, f"x {ExprOp.CEIL.convert_extra()}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
@@ -127,7 +126,7 @@ def test_expr_op_str_ceil(input_clip: vs.VideoNode | None = None) -> None:
 
 
 @pytest.mark.parametrize(
-    ["is_float", "color_a", "color_b", "color_mask"],
+    ("is_float", "color_a", "color_b", "color_mask"),
     [
         (
             True,
@@ -157,7 +156,7 @@ def test_expr_op_str_mmg(is_float: bool, color_a: list[Any], color_b: list[Any],
 
 
 @pytest.mark.parametrize(
-    ["is_float", "color_a", "color_b", "t"],
+    ("is_float", "color_a", "color_b", "t"),
     [
         (
             True,
@@ -173,7 +172,7 @@ def test_expr_op_str_mmg(is_float: bool, color_a: list[Any], color_b: list[Any],
         ),
     ],
 )
-@pytest.mark.parametrize("legacy", (False, True))
+@pytest.mark.parametrize("legacy", [False, True])
 def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any], t: float, legacy: bool) -> None:
     get_clip = get_clip_fp32 if is_float else get_clip_int8
     clip_a = get_clip(color_a)
@@ -204,7 +203,7 @@ def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any]
 
 
 @pytest.mark.parametrize(
-    ["is_float", "color"],
+    ("is_float", "color"),
     [
         (True, [0.2024082058502097, 0.11259670650840858, 0.11218903003990488]),
         (False, [25, 196, 106]),
@@ -262,7 +261,7 @@ def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any]
         [117, 206, 41, 94],
     ],
 )
-@pytest.mark.parametrize("legacy", (False, True))
+@pytest.mark.parametrize("legacy", [False, True])
 def test_expr_op_str_polyval(is_float: bool, color: list[Any], coeffs: Sequence[float], legacy: bool) -> None:
     get_clip = get_clip_fp32 if is_float else get_clip_int8
     input_clip = get_clip(color)

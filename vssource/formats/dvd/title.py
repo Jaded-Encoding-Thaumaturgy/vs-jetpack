@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import datetime
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 from itertools import count
 from typing import TYPE_CHECKING, SupportsIndex, overload
 
@@ -45,9 +45,9 @@ class SplitTitle:
             for i in range(len(self.chapters) - 1)
         ]
 
-        chapter_lengths_str = [str(datetime.timedelta(seconds=x)) for x in chapter_lengths]
+        chapter_lengths_str = [str(timedelta(seconds=x)) for x in chapter_lengths]
 
-        timestrings = [str(datetime.timedelta(seconds=absolute_time[x])) for x in self.chapters]
+        timestrings = [str(timedelta(seconds=absolute_time[x])) for x in self.chapters]
 
         to_print = ["Chapters:"]
 
@@ -230,7 +230,7 @@ class Title:
         nd = vs.core.dvdsrc2.RawAc3(str(self.core.iso_path), self.vts, audio_i, self.dvdsrc_ranges)
 
         if not only_calc_delay:
-            with open(a, "wb") as wrt:
+            with open(a, "wb") as wrt:  # noqa: PTH123
                 wrt.writelines(bytes(f[0]) for f in nd.frames())
 
         return float(get_prop(nd, "Stuff_Start_PTS", int)) / PCR_CLOCK
@@ -243,8 +243,8 @@ class Title:
             for i in range(len(self.chapters) - 1)
         ]
 
-        chapter_lengths_str = [str(datetime.timedelta(seconds=x)) for x in chapter_lengths]
-        timestrings = [str(datetime.timedelta(seconds=self.absolute_time[x])) for x in self.chapters[:-1]]
+        chapter_lengths_str = [str(timedelta(seconds=x)) for x in chapter_lengths]
+        timestrings = [str(timedelta(seconds=self.absolute_time[x])) for x in self.chapters[:-1]]
 
         to_print = "Chapters:\n"
         for i in range(len(timestrings)):
@@ -288,7 +288,7 @@ class SplitHelper:
 
         audio_offset_pts = 0.0
 
-        with open(outfile, "wb") as outf:
+        with open(outfile, "wb") as outf:  # noqa: PTH123
             start = int(start_pts / AC3_FRAME_LENGTH)
 
             for j, frame in enumerate(nd[start:].frames(close=True)):
@@ -383,10 +383,7 @@ class SplitHelper:
         assert t <= len(vnode)
         assert f <= t
 
-        if f == t:
-            return None
-        else:
-            return vnode[f:t]
+        return None if f == t else vnode[f:t]
 
     @staticmethod
     def _cut_fz_a(title: Title, anode: vs.AudioNode, start: int, end: int) -> vs.AudioNode | None:
@@ -400,7 +397,4 @@ class SplitHelper:
 
         samples_start, samples_end, *_ = [min(round(i * anode.sample_rate), anode.num_samples) for i in timecodes]
 
-        if samples_start == samples_end:
-            return None
-        else:
-            return anode[samples_start:samples_end]
+        return None if samples_start == samples_end else anode[samples_start:samples_end]

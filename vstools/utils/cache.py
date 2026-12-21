@@ -28,7 +28,7 @@ __all__ = [
 class ClipsCache(VSObjectABC, UserDict[vs.VideoNode, vs.VideoNode]):
     def __delitem__(self, key: vs.VideoNode) -> None:
         if key not in self:
-            return
+            return None
 
         return super().__delitem__(key)
 
@@ -44,7 +44,7 @@ class DynamicClipsCache[T](VSObjectABC, UserDict[T, vs.VideoNode]):
 
     def __delitem__(self, key: T) -> None:
         if key not in self:
-            return
+            return None
         return super().__delitem__(key)
 
     def __getitem__(self, key: T) -> vs.VideoNode:
@@ -143,7 +143,7 @@ class NodesPropsCache[NodeT: vs.RawNode](
 ):
     def __delitem__(self, key: tuple[weakref.ReferenceType[NodeT], int]) -> None:
         if key not in self:
-            return
+            return None
 
         return super().__delitem__(key)
 
@@ -158,8 +158,5 @@ def cache_clip[NodeT: vs.RawNode](_clip: NodeT, cache_size: int = 10) -> NodeT:
         from_cache_node = vs.core.std.ModifyFrame(blank, blank, cache.get_frame)
 
         return vs.core.std.FrameEval(blank, lambda n: from_cache_node if n in cache else to_cache_node)  # type: ignore[return-value]
-
-    # elif isinstance(_clip, vs.AudioNode):
-    #     ...
 
     return _clip

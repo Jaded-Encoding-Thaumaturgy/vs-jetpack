@@ -80,7 +80,7 @@ def test_get_prop_func(clip: vs.VideoNode) -> None:
 
 
 @pytest.mark.parametrize(
-    "prop_name, prop_type, expected",
+    ("prop_name", "prop_type", "expected"),
     [
         ("__IntProp", int, 123),
         ("__FloatProp", float, 123),
@@ -93,7 +93,7 @@ def test_get_prop_cast_int_success(clip: vs.VideoNode, prop_name: str, prop_type
 
 
 @pytest.mark.parametrize(
-    "prop_name, prop_type, expected",
+    ("prop_name", "prop_type", "expected"),
     [
         ("__IntProp", int, 123.0),
         ("__FloatProp", float, 123.456),
@@ -106,7 +106,7 @@ def test_get_prop_cast_float_success(clip: vs.VideoNode, prop_name: str, prop_ty
 
 
 @pytest.mark.parametrize(
-    "prop_name, prop_type",
+    ("prop_name", "prop_type"),
     [
         ("__StrProp", str),
         ("__IntProp", int),
@@ -122,7 +122,7 @@ def test_get_prop_cast_bool(clip: vs.VideoNode, prop_name: str, prop_type: type[
 
 
 @pytest.mark.parametrize(
-    "prop_name, prop_type, expected",
+    ("prop_name", "prop_type", "expected"),
     [
         ("__StrProp", str, "test string"),
         ("__IntProp", int, "123"),
@@ -147,7 +147,7 @@ def test_get_prop_cast_str_video_frame(clip: vs.VideoNode, frame: vs.VideoFrame)
 
 
 @pytest.mark.parametrize(
-    "prop_name, prop_type, cast, expected",
+    ("prop_name", "prop_type", "cast", "expected"),
     [
         ("__StrProp", str, lambda x: bytes(x, "utf-8"), b"test string"),
         ("__BytesProp", bytes, bytes, b"test bytes"),

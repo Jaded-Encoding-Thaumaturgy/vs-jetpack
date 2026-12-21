@@ -187,6 +187,4 @@ def stabilize_mask(
     if not 0 <= brz < radius_blur:
         raise CustomValueError(f"brz must be between 0 and {radius_blur - 1}, got {brz}", func)
 
-    binarized = Morpho.binarize_mask(blurred, 1.0 / (radius_blur - brz), planes=planes)
-
-    return binarized
+    return Morpho.binarize_mask(blurred, 1.0 / (radius_blur - brz), planes=planes)

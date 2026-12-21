@@ -18,7 +18,7 @@ class TimeSpan:
 
     # TODO
     frame_u: int
-    # frames: int
+    # frames: int  # noqa: ERA001
 
     def __init__(self, hours: int, minutes: int, seconds: int, frames: int):
         if ((frames >> 6) & 0x01) != 1:

@@ -73,9 +73,10 @@ class DeinterlacerKwargs(UserDict[str, Any]):
         super().__init__()
 
     def __setitem__(self, key: str, value: Any) -> None:
-        if not hasattr(self.deinterlacer, key):
-            return super().__setitem__(key, value)
-        setattr(self.deinterlacer, key, value)
+        if hasattr(self.deinterlacer, key):
+            setattr(self.deinterlacer, key, value)
+        else:
+            super().__setitem__(key, value)
 
 
 @dataclass(kw_only=True)

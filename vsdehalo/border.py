@@ -196,7 +196,8 @@ class FixBorderBrightness(VSObject):
             CustomTypeError: If both row and column are specified or both are `None`.
         """
         if isinstance(key, (SupportsIndex, slice)):
-            return self.__setitem__((key, None, 0), value)
+            self.__setitem__((key, None, 0), value)
+            return
 
         if len(key) == 2:
             (columns, rows), plane = key, 0

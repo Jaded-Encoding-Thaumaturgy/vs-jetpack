@@ -205,7 +205,7 @@ def clip_async_render[T](
         async_requests: Whether to render frames non-consecutively. If int, determines the number of requests.
     """
     if isinstance(outfile, (str, PathLike)) and outfile is not None:
-        with open(outfile, "wb") as f:
+        with open(outfile, "wb") as f:  # noqa: PTH123
             return clip_async_render(clip, f, progress, callback, prefetch, backlog, y4m, async_requests)  # type: ignore[misc,arg-type]
 
     async_conf: AsyncRenderConf | Literal[False]

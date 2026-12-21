@@ -733,9 +733,7 @@ class _Waifu2xCunet(BaseWaifu2x):
         pad = Padder.from_mod(clip, 4, 0)
         padded = pad.mirror(clip)
         scaled = super().inference(padded, **kwargs)
-        cropped = pad.crop(scaled)
-
-        return cropped
+        return pad.crop(scaled)
 
     def postprocess_clip(self, clip: vs.VideoNode, input_clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         # Cunet model also has a tint issue but it is not constant

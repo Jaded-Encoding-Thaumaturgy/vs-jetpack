@@ -106,7 +106,8 @@ async def download(
         dest_folder = get_onnx_folder(global_=global_) / feed.display_name.lower() / release.tag
         if not assumeyes:
             await _confirm_download(dest_folder)
-        return await _download_assets(feed, assets, dest_folder)
+        await _download_assets(feed, assets, dest_folder)
+        return
 
     for spec in provider:
         model_name, pinned_version = _parse_model_spec(spec)
@@ -412,12 +413,9 @@ async def _download_assets(
 ) -> None:
     _display(INFO, "[bold]Downloading %s to:[/bold] [cyan]%s[/cyan]", feed.display_name, dest_folder)
 
-    async with niquests.AsyncSession(
-        pool_connections=MAX_CONCURRENCY,
-        pool_maxsize=MAX_CONCURRENCY,
-        disable_http3=True,
-    ) as session:
-        dest_folder.mkdir(parents=True, exist_ok=True)
+    c = MAX_CONCURRENCY
+    async with niquests.AsyncSession(pool_connections=c, pool_maxsize=c, disable_http3=True) as session:
+        await asyncio.to_thread(dest_folder.mkdir, parents=True, exist_ok=True)
         downloader = _AssetDownloader(feed, dest_folder, session, console=console or app.console)
         await downloader.download(assets)
 
@@ -537,7 +535,7 @@ async def _delete_on_error(dest_path: Path) -> AsyncGenerator[None]:
     try:
         yield
     except Exception:
-        dest_path.unlink(missing_ok=True)
+        await asyncio.to_thread(dest_path.unlink, missing_ok=True)
         raise
 
 

@@ -13,14 +13,14 @@ def test_flatten() -> None:
 def test_normalize_ranges() -> None:
     clip = vs.core.std.BlankClip(length=1000)
 
-    # exclusive=False
+    # When exclusive=False
     assert normalize_ranges(clip, (None, None)) == [(0, 999)]
     assert normalize_ranges(clip, (24, -24)) == [(24, 975)]
     assert normalize_ranges(clip, [(24, 100), (80, 150)]) == [(24, 150)]
     assert normalize_ranges(clip, [100, 500]) == [(100, 100), (500, 500)]
     assert normalize_ranges(clip, (-100, 950)) == [(900, 950)]
 
-    # exclusive=True
+    # When exclusive=True
     assert normalize_ranges(clip, (None, None), True) == [(0, 1000)]
     assert normalize_ranges(clip, (24, -24), True) == [(24, 976)]
     assert normalize_ranges(clip, [(24, 100), (80, 150)], True) == [(24, 150)]
@@ -37,7 +37,7 @@ def test_normalize_ranges_audio() -> None:
     assert normalize_ranges(audio, (None, None)) == [(0, audio.num_frames - 1)]
     assert normalize_ranges(audio, (None, None), True) == [(0, audio.num_frames)]
 
-    # exclusive=False
+    # When exclusive=False
     assert normalize_ranges(audio, (None, None), ref_fps=fps) == [(0, 2002 * 1000 - 1)]
     assert normalize_ranges(audio, (24, -24), ref_fps=fps) == [(24 * 2002, 976 * 2002 - 1)]
     assert normalize_ranges(audio, [(24, 100), (80, 150)], ref_fps=fps) == [(24 * 2002, 151 * 2002 - 1)]
@@ -47,7 +47,7 @@ def test_normalize_ranges_audio() -> None:
     ]
     assert normalize_ranges(audio, (-100, 950), ref_fps=fps) == [(900 * 2002, 951 * 2002 - 1)]
 
-    # exclusive=True
+    # When exclusive=True
     assert normalize_ranges(audio, (None, None), True, ref_fps=fps) == [(0, 2002 * 1000)]
     assert normalize_ranges(audio, (24, -24), True, ref_fps=fps) == [(24 * 2002, 976 * 2002)]
     assert normalize_ranges(audio, [(24, 100), (80, 150)], True, ref_fps=fps) == [(24 * 2002, 150 * 2002)]
@@ -69,9 +69,8 @@ def test_normalize_ranges_audio_partial_frame() -> None:
 
 def test_invert_ranges_ranges() -> None:
     clip_a = vs.core.std.BlankClip(length=1000)
-    # clip_b = vs.core.std.BlankClip(length=500)
 
-    # exclusive=False
+    # When exclusive=False
     assert invert_ranges(clip_a, None, (None, None)) == []
     assert invert_ranges(clip_a, None, (24, -24)) == [(0, 23), (976, 999)]
     assert invert_ranges(clip_a, None, [100, 500]) == [(0, 99), (101, 499), (501, 999)]
@@ -79,7 +78,7 @@ def test_invert_ranges_ranges() -> None:
 
     assert invert_ranges(clip_a, None, (-100, 950)) == [(0, 899), (951, 999)]
 
-    # exclusive=True
+    # When exclusive=True
     assert invert_ranges(clip_a, None, (None, None), True) == []
     assert invert_ranges(clip_a, None, (24, -24), True) == [(0, 24), (976, 1000)]
     assert invert_ranges(clip_a, None, [100, 500], True) == [(0, 100), (101, 500), (501, 1000)]

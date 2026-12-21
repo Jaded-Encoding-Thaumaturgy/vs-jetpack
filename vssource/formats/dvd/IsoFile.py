@@ -229,7 +229,7 @@ class IsoFile:
         if output_chapters[-1] != lastchpt:
             patched_end_chapter = output_chapters[-1]
             output_chapters[-1] = lastchpt
-        #            output_chapters += [lastchpt]
+        #            output_chapters += [lastchpt]  # noqa: ERA001
 
         audios = list[str]()
         for i, ac in enumerate(target_pgc.audio_control):  # pyright: ignore[reportPossiblyUnboundVariable]

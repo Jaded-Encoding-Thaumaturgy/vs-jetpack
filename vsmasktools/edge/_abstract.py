@@ -96,12 +96,12 @@ class MagDirection(IntFlag):
         Returns:
             The subset of matrices for directions enabled in `self`.
         """
-        # In Python <3.11, composite flags are included in MagDirection's
-        # collection and iteration interfaces.
-        primary_flags = [flag for flag in MagDirection if flag != 0 and flag & (flag - 1) == 0]
-        assert len(matrices) == len(primary_flags) and self
+        if len(matrices) != len(MagDirection):
+            raise CustomValueError("Wrong matrices length", self.select_matrices)
+        if not self:
+            raise CustomValueError("No direction selected", self.select_matrices)
 
-        return [matrix for flag, matrix in zip(primary_flags, matrices) if self & flag]
+        return [matrix for flag, matrix in zip(MagDirection, matrices) if self & flag]
 
 
 def _base_from_param[EdgeDetectT: EdgeDetect](

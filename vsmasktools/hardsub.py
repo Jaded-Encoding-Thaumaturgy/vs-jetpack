@@ -321,9 +321,7 @@ class HardsubSign(HardsubMask):
         hsmf = Morpho.binarize_mask(hsmf, self.thr)
         hsmf = Morpho.minimum(hsmf, iterations=self.minimum, func=self.__class__)
         hsmf = Morpho.expand(hsmf, self.expand, mode=self.expand_mode, func=self.__class__)
-        hsmf = Morpho.inflate(hsmf, iterations=self.inflate, func=self.__class__)
-
-        return hsmf
+        return Morpho.inflate(hsmf, iterations=self.inflate, func=self.__class__)
 
 
 class HardsubLine(HardsubMask):
@@ -479,9 +477,7 @@ class HardsubASS(HardsubMask):
 
         mask = Morpho.binarize_mask(mask, 1 / 255)
         mask = iterate(mask, core.std.Maximum, 3)
-        mask = iterate(mask, core.std.Inflate, 3)
-
-        return mask
+        return iterate(mask, core.std.Inflate, 3)
 
 
 def bounded_dehardsub(

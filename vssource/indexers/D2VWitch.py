@@ -36,10 +36,7 @@ class D2VWitch(ExternalIndexer):
 
     @override
     def get_info(self, index_path: SPath, file_idx: int = -1) -> D2VIndexFileInfo:
-        with open(index_path) as f:
-            file_content = f.read()
-
-        lines = file_content.split("\n")
+        lines = index_path.read_lines()
 
         head, lines = lines[:2], lines[2:]
 
@@ -94,7 +91,7 @@ class D2VWitch(ExternalIndexer):
 
                 if ffile_idx < file_idx:
                     continue
-                elif ffile_idx > file_idx:
+                if ffile_idx > file_idx:
                     break
 
                 frame_data.append(
@@ -133,10 +130,7 @@ class D2VWitch(ExternalIndexer):
 
     @override
     def update_video_filenames(self, index_path: SPath, filepaths: list[SPath]) -> None:
-        with open(index_path) as file:
-            file_content = file.read()
-
-        lines = file_content.split("\n")
+        lines = index_path.read_lines()
 
         str_filepaths = list(map(str, filepaths))
 
@@ -153,8 +147,7 @@ class D2VWitch(ExternalIndexer):
 
         lines[2:end_videos] = str_filepaths
 
-        with open(index_path, "w") as file:
-            file.write("\n".join(lines))
+        index_path.write_lines(lines)
 
     @staticmethod
     def _split_lines(buff: list[str]) -> tuple[list[str], list[str]]:
