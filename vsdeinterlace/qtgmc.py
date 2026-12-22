@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 from enum import Flag, auto
 from math import comb, hypot, pi, sqrt
-from typing import Any, Literal, Protocol, Self, TypedDict, cast, overload, override
+from typing import Any, Literal, Protocol, Self, cast, overload, override
 
 from jetpytools import (
     CustomEnum,
@@ -46,6 +47,11 @@ from vstools import (
 
 from .utils import reinterlace, reweave
 
+if sys.version_info >= (3, 15):
+    from typing import TypedDict
+else:
+    from typing_extensions import TypedDict
+
 __all__ = ["QTempGaussMC", "mask_shimmer"]
 
 
@@ -60,19 +66,19 @@ class _DenoiseFuncTr(Protocol):
 class QTGMCArgs:
     """Namespace containing helper TypedDict definitions for various argument groups."""
 
-    class MaskShimmer(TypedDict, total=False):
+    class MaskShimmer(TypedDict, total=False, closed=True):
         """Arguments accepted by [mask_shimmer][vsdeinterlace.mask_shimmer]."""
 
         erosion_distance: int
         over_dilation: int
 
-    class PrefilterToFullRange(TypedDict, total=False):
+    class PrefilterToFullRange(TypedDict, total=False, closed=True):
         """Arguments accepted by [prefilter_to_full_range][vsdenoise.prefilters.prefilter_to_full_range]."""
 
         slope: float
         smooth: float
 
-    class Compensate(TypedDict, total=False):
+    class Compensate(TypedDict, total=False, closed=True):
         """Arguments accepted by [MVTools.compensate][vsdenoise.mvtools.mvtools.MVTools.compensate]."""
 
         thsad: int | None
@@ -80,7 +86,7 @@ class QTGMCArgs:
         thscd1: int | None
         thscd2: float | None
 
-    class Degrain(TypedDict, total=False):
+    class Degrain(TypedDict, total=False, closed=True):
         """Arguments accepted by [MVTools.degrain][vsdenoise.mvtools.mvtools.MVTools.degrain]."""
 
         limit: float | tuple[float, float] | None
@@ -88,14 +94,14 @@ class QTGMCArgs:
         thscd2: float | None
         planes: Planes
 
-    class FlowBlur(TypedDict, total=False):
+    class FlowBlur(TypedDict, total=False, closed=True):
         """Arguments accepted by [MVTools.flow_blur][vsdenoise.mvtools.mvtools.MVTools.flow_blur]."""
 
         prec: int | None
         thscd1: int | None
         thscd2: float | None
 
-    class Mask(TypedDict, total=False):
+    class Mask(TypedDict, total=False, closed=True):
         """Arguments accepted by [MVTools.mask][vsdenoise.mvtools.mvtools.MVTools.mask]."""
 
         ml: float | None

@@ -59,6 +59,10 @@ class SupportsBobDeinterlace(Protocol):
     def bob(self, clip: vs.VideoNode, **kwargs: Any) -> vs.VideoNode: ...
 
 
+class _DeinterlacerFunction(Protocol):
+    def __call__(self, clip: vs.VideoNode, field: int, /, *args: Any, **kwargs: Any) -> vs.VideoNode: ...
+
+
 class DeinterlacerKwargs(UserDict[str, Any]):
     """
     A dict-like wrapper that syncs keys with a `Deinterlacer` instance.
@@ -159,7 +163,7 @@ class Deinterlacer(Bobber, ABC):
 
     @property
     @abstractmethod
-    def _deinterlacer_function(self) -> VSFunctionAllArgs:
+    def _deinterlacer_function(self) -> _DeinterlacerFunction:
         """
         Get the plugin function.
         """
@@ -524,7 +528,7 @@ class NNEDI3(SuperSampler):
         } | kwargs
 
     @property
-    def _deinterlacer_function(self) -> VSFunctionAllArgs:
+    def _deinterlacer_function(self) -> _DeinterlacerFunction:
         return self.backend.NNEDI3
 
     def _interpolate(self, clip: vs.VideoNode, tff: bool, double_rate: bool, dh: bool, **kwargs: Any) -> vs.VideoNode:
@@ -882,11 +886,11 @@ class EEDI3(SuperSampler):
         return super().scale(clip, width, height, shift, chroma_location=chroma_location, **kwargs)
 
     @property
-    def _deinterlacer_function(self) -> VSFunctionAllArgs:
+    def _deinterlacer_function(self) -> _DeinterlacerFunction:
         return self.backend.EEDI3
 
     @property
-    def _deinterlacer_function_h(self) -> VSFunctionAllArgs:
+    def _deinterlacer_function_h(self) -> _DeinterlacerFunction:
         return self.backend.EEDI3H
 
     def _interpolate(
@@ -921,8 +925,8 @@ class SangNom(SuperSampler):
         return {"aa": self.aa} | kwargs
 
     @property
-    def _deinterlacer_function(self) -> VSFunctionAllArgs:
-        return core.sangnom.SangNom
+    def _deinterlacer_function(self) -> _DeinterlacerFunction:
+        return cast(_DeinterlacerFunction, core.sangnom.SangNom)
 
     def _interpolate(self, clip: vs.VideoNode, tff: bool, double_rate: bool, dh: bool, **kwargs: Any) -> vs.VideoNode:
         if double_rate:
@@ -957,8 +961,8 @@ class BWDIF(Deinterlacer):
         return {"edeint": self.edeint} | kwargs
 
     @property
-    def _deinterlacer_function(self) -> VSFunctionAllArgs:
-        return core.bwdif.Bwdif
+    def _deinterlacer_function(self) -> _DeinterlacerFunction:
+        return cast(_DeinterlacerFunction, core.bwdif.Bwdif)
 
     def _interpolate(self, clip: vs.VideoNode, tff: bool, double_rate: bool, dh: bool, **kwargs: Any) -> vs.VideoNode:
         field = tff + double_rate * 2

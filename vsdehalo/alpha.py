@@ -99,7 +99,7 @@ def dehalo_alpha(
     masks_to_prop = list[vs.VideoNode]()
 
     work_clip = util.work_clip
-
+    dehalo = work_clip
     for (
         blur_i,
         lowsens_i,
@@ -172,7 +172,7 @@ def dehalo_alpha(
             brightstr=brightstr_i,
         )
 
-    out = util.return_clip(dehalo)  # pyright: ignore[reportPossiblyUnboundVariable]
+    out = util.return_clip(dehalo)
 
     for i, mask in enumerate(masks_to_prop):
         out = out.std.ClipToProp(mask, f"DehaloAlphaMask_{i}")

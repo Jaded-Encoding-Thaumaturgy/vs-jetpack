@@ -38,7 +38,6 @@ def mc_degrain(
     limit: float | tuple[float, float] | None = None,
     thscd1: int | None = None,
     thscd2: float | None = None,
-    export_globals: Literal[False] = False,
     planes: Planes = None,
 ) -> vs.VideoNode: ...
 
@@ -60,8 +59,9 @@ def mc_degrain(
     limit: float | tuple[float, float] | None = None,
     thscd1: int | None = None,
     thscd2: float | None = None,
-    export_globals: Literal[True] = ...,
     planes: Planes = None,
+    *,
+    export_globals: Literal[True],
 ) -> tuple[vs.VideoNode, MVTools]: ...
 
 
@@ -82,8 +82,8 @@ def mc_degrain(
     limit: float | tuple[float, float] | None = None,
     thscd1: int | None = None,
     thscd2: float | None = None,
-    export_globals: bool = ...,
     planes: Planes = None,
+    export_globals: bool = ...,
 ) -> vs.VideoNode | tuple[vs.VideoNode, MVTools]: ...
 
 
@@ -103,8 +103,8 @@ def mc_degrain(
     limit: float | tuple[float, float] | None = None,
     thscd1: int | None = None,
     thscd2: float | None = None,
-    export_globals: bool = False,
     planes: Planes = None,
+    export_globals: bool = False,
 ) -> vs.VideoNode | tuple[vs.VideoNode, MVTools]:
     """
     Perform temporal denoising using motion compensation.
@@ -273,7 +273,7 @@ def ccd(
     Returns:
         Denoised clip.
     """
-    func = func or ccd  # pyright: ignore[reportDeprecated]
+    func = func or ccd  # pyrefly: ignore[deprecated]
 
     if planes is MISSING:
         planes = [1, 2] if clip.format.color_family == vs.YUV else None
@@ -285,10 +285,10 @@ def ccd(
             full = c
             pscale = 1.0
         else:
-            full = Scaler.ensure_obj(chroma_upscaler, func).scale(c, c.width, c.height)
+            full = Scaler.ensure_obj(chroma_upscaler, func).scale(c, c.width, c.height)  # pyrefly: ignore[deprecated]
 
             if (full.format.subsampling_w, full.format.subsampling_h) != (0, 0):
-                raise CustomRuntimeError("`chroma_upscaler` didn't upscale chroma planes.", func, repr(full))
+                raise CustomRuntimeError("`chroma_upscaler` didn't upscale chroma planes.", func, repr(full))  # pyrefly: ignore[deprecated]
 
         if get_color_family(full) != vs.RGB:
             rgb = vs.core.resize.Point(full, format=full.format.replace(color_family=vs.RGB))
@@ -303,10 +303,10 @@ def ccd(
     processed = vs.core.zsmooth.CCD(rgb, thr, tr, ref_points, scale, rgb_ref)
 
     if clip.format.id != processed.format.id:
-        chroma_downscaler = Kernel.ensure_obj(chroma_downscaler, func)
+        chroma_downscaler = Kernel.ensure_obj(chroma_downscaler, func)  # pyrefly: ignore[deprecated]
         out = chroma_downscaler.resample(processed, clip, clip)
 
-        out = pscale_blend(clip, out, lambda: chroma_downscaler.resample(rgb, clip, clip), pscale, planes, func)
+        out = pscale_blend(clip, out, lambda: chroma_downscaler.resample(rgb, clip, clip), pscale, planes, func)  # pyrefly: ignore[deprecated]
     else:
         out = processed
 

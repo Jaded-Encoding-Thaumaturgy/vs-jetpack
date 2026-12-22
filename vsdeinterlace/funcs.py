@@ -56,7 +56,6 @@ class InterpolateOverlay(CustomEnum):
         overlap: int | tuple[int, int] = 4,
         refine: int = 1,
         thsad_recalc: int | None = None,
-        export_globals: Literal[False] = False,
     ) -> vs.VideoNode: ...
 
     @overload
@@ -70,7 +69,8 @@ class InterpolateOverlay(CustomEnum):
         overlap: int | tuple[int, int] = 4,
         refine: int = 1,
         thsad_recalc: int | None = None,
-        export_globals: Literal[True] = ...,
+        *,
+        export_globals: Literal[True],
     ) -> tuple[vs.VideoNode, MVTools]: ...
 
     @overload
@@ -122,12 +122,9 @@ class InterpolateOverlay(CustomEnum):
         step, lookup = self.value
         offset = lookup[pattern % 5]
         offsets = [(offset + i * step) % 40 for i in range(4)]
+        preset = dict(preset) | {"search_clip": partial(prefilter_to_full_range, slope=1, func=self.__class__)}
 
-        mv = MVTools(
-            clip,
-            vectors=vectors,
-            **{**preset, "search_clip": partial(prefilter_to_full_range, slope=1, func=self.__class__)},
-        )
+        mv = MVTools(clip, vectors=vectors, **preset)
 
         if not vectors:
             mv.analyze(tr=1, blksize=blksize, overlap=overlap)

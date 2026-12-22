@@ -545,6 +545,7 @@ class MVTools(VSObject):
         time: float | None = None,
         thscd1: int | None = None,
         thscd2: float | None = None,
+        *,
         interleave: Literal[True] = True,
         temporal_func: None = None,
     ) -> tuple[vs.VideoNode, tuple[int, int]]: ...
@@ -561,8 +562,9 @@ class MVTools(VSObject):
         time: float | None = None,
         thscd1: int | None = None,
         thscd2: float | None = None,
+        *,
         interleave: Literal[True] = True,
-        temporal_func: VSFunctionNoArgs = ...,
+        temporal_func: VSFunctionNoArgs,
     ) -> vs.VideoNode: ...
 
     @overload
@@ -577,7 +579,8 @@ class MVTools(VSObject):
         time: float | None = None,
         thscd1: int | None = None,
         thscd2: float | None = None,
-        interleave: Literal[False] = ...,
+        *,
+        interleave: Literal[False],
         temporal_func: VSFunctionNoArgs | None = None,
     ) -> tuple[list[vs.VideoNode], list[vs.VideoNode]]: ...
 
@@ -671,6 +674,7 @@ class MVTools(VSObject):
         time: float | None = None,
         thscd1: int | None = None,
         thscd2: float | None = None,
+        *,
         interleave: Literal[True] = True,
         temporal_func: None = None,
     ) -> tuple[vs.VideoNode, tuple[int, int]]: ...
@@ -686,8 +690,9 @@ class MVTools(VSObject):
         time: float | None = None,
         thscd1: int | None = None,
         thscd2: float | None = None,
+        *,
         interleave: Literal[True] = True,
-        temporal_func: VSFunctionNoArgs = ...,
+        temporal_func: VSFunctionNoArgs,
     ) -> vs.VideoNode: ...
 
     @overload
@@ -701,7 +706,8 @@ class MVTools(VSObject):
         time: float | None = None,
         thscd1: int | None = None,
         thscd2: float | None = None,
-        interleave: Literal[False] = ...,
+        *,
+        interleave: Literal[False],
         temporal_func: VSFunctionNoArgs | None = None,
     ) -> tuple[list[vs.VideoNode], list[vs.VideoNode]]: ...
 
