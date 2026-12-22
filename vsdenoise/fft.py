@@ -43,6 +43,9 @@ class _BackendBase(CustomEnum):
     def DFTTest(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
         self = self.resolve()  # noqa: PLW0642
 
+        if self.name == "VSZIP":
+            return core.vszip.DFTTest(clip, *args, **self.kwargs | kwargs)
+
         try:
             import dfttest2
         except ModuleNotFoundError as e:
@@ -732,6 +735,13 @@ class DFTTest:
         CPU backend compiled with GCC.
         """
 
+        VSZIP = "vszip"
+        """
+        Uses `vszip.DFTTest`.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
+        """
+
         @overload
         def __call__(  # type: ignore [misc]
             self: Literal[DFTTest.Backend.NVRTC], *, device_id: int = 0, num_streams: int = 1
@@ -808,6 +818,15 @@ class DFTTest:
         def __call__(self: Literal[DFTTest.Backend.GCC]) -> DFTTest.Backend:  # type: ignore [misc]
             """
             Configures the GCC backend for DFTTest.
+
+            Returns:
+                The configured backend.
+            """
+
+        @overload
+        def __call__(self: Literal[DFTTest.Backend.VSZIP]) -> DFTTest.Backend:  # type: ignore [misc]
+            """
+            Configures the vszip backend for DFTTest.
 
             Returns:
                 The configured backend.
