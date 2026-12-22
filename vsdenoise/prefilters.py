@@ -604,17 +604,16 @@ def prefilter_to_full_range(
 
     UnsupportedColorFamilyError.check(clip, (vs.YUV, vs.GRAY), func)
 
-    if smooth < 0 or not 0 <= slope <= (1 + 2 * smooth) / smooth:
+    if smooth <= 0 or not 0 <= slope <= (1 + 2 * smooth) / smooth:
         raise CustomValueError("Curve parameters out of range", func, (slope, smooth))
 
     curve = (slope - 1) * smooth
-    luma_expr = (
-        "x plane_min - plane_max plane_min - / 0 1 clamp LUMA! "
-        "{k} 1 {c} + dup {c} * LUMA@ {c} + / - * LUMA@ 1 {k} - * + range_max *"
-    )
+    luma_expr = "x plane_min - plane_max plane_min - / 0 1 clamp dup {c} + {a} swap / {b} + * range_max *"
     chroma_expr = (
-        "x neutral - plane_max plane_min - / 0.5 range_min + x._Range not * + "
-        "range_max range_min - * range_min range_max clamp"
+        "x._Range x x neutral - plane_max plane_min - / range_min 0.5 + + range_max range_min - * ? "
+        "range_min range_max clamp"
     )
 
-    return Range.FULL.apply(norm_expr(clip, (luma_expr, chroma_expr), k=curve, c=smooth, func=func))
+    return Range.FULL.apply(
+        norm_expr(clip, (luma_expr, chroma_expr), a=curve * (1 + smooth), b=1 - curve, c=smooth, func=func)
+    )
