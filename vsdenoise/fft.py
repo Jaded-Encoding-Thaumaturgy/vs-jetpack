@@ -46,6 +46,9 @@ class _BackendBase(CustomEnum):
         if self.name == "VSZIP":
             return core.vszip.DFTTest(clip, *args, **self.kwargs | kwargs)
 
+        if self.name == "VSFEEL":
+            return core.vsfeel.DFTTest(clip, *args, **self.kwargs | kwargs)
+
         try:
             import dfttest2
         except ModuleNotFoundError as e:
@@ -60,6 +63,9 @@ class _BackendBase(CustomEnum):
             return self
 
         for member in list(self.__class__.__members__.values())[1:]:
+            if member.name == "VSFEEL":
+                continue
+
             if hasattr(core, member.value):
                 backend = self.__class__(member.value)
                 logger.debug("%s: Auto selecting 'DFTTest.Backend.%s'", _BackendBase.resolve, backend.name)
@@ -742,6 +748,11 @@ class DFTTest:
         Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
         """
 
+        VSFEEL = "vsfeel"
+        """
+        Vulkan GPU implementation using `vsfeel.DFTTest`.
+        """
+
         @overload
         def __call__(  # type: ignore [misc]
             self: Literal[DFTTest.Backend.NVRTC], *, device_id: int = 0, num_streams: int = 1
@@ -827,6 +838,15 @@ class DFTTest:
         def __call__(self: Literal[DFTTest.Backend.VSZIP]) -> DFTTest.Backend:  # type: ignore [misc]
             """
             Configures the vszip backend for DFTTest.
+
+            Returns:
+                The configured backend.
+            """
+
+        @overload
+        def __call__(self: Literal[DFTTest.Backend.VSFEEL]) -> DFTTest.Backend:  # type: ignore [misc]
+            """
+            Configures the vsfeel backend for DFTTest.
 
             Returns:
                 The configured backend.

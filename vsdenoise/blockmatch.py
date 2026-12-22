@@ -228,6 +228,11 @@ class BM3D[**P, R]:
         Use `BM3D.Backend.VULKAN` or `BM3D.Backend.VSZIP` instead.
         """
 
+        VSFEEL = "vsfeel", "BM3D"
+        """
+        Vulkan GPU implementation using `vsfeel.BM3D`.
+        """
+
         _func: str
 
         def __new__(cls, value: str, func: str = "") -> Self:
@@ -684,6 +689,13 @@ def bm3d(
                 bm3d,
                 (fmt, ref.format) if ref else fmt,
             )
+    elif backend == BM3D.Backend.VSFEEL:
+        if profile == BM3D.Profile.VERY_NOISY:
+            raise UnsupportedProfileError(
+                "The VERY_NOISY profile is only supported with BM3D.Backend.OLD and BM3D.Backend.VULKAN.", func
+            )
+        if fmt.bits_per_sample not in (16, 32) or (ref and ref.format.bits_per_sample not in (16, 32)):
+            raise CustomRuntimeError(f"The backend {backend} only supports 16/32 bit input.")
     elif backend != BM3D.Backend.OLD:
         if profile == BM3D.Profile.VERY_NOISY:
             raise UnsupportedProfileError(
@@ -734,6 +746,10 @@ def bm3d(
                 fmt.replace(subsampling_w=0, subsampling_h=0),
                 f"Subsampled YUV formats are not supported with {backend}.",
             )
+
+        # vsfeel.BM3D converts RGB to OPP internally.
+        case BM3D.Backend.VSFEEL, vs.RGB:
+            return _bm3d_new(clip, ref, **plugins_args, backend=backend, chroma=False, **kwargs)
 
         # When input is RGB, BM3D CUDA and others need manual conversion to OPP.
         # Convert back to RGB after processing.

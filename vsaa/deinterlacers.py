@@ -418,6 +418,9 @@ class NNEDI3(SuperSampler):
         CUDA = "vszipcu"
         """Deprecated CUDA implementation (`vszipcu`). Use `NNEDI3.Backend.VULKAN` or `NNEDI3.Backend.VSZIP` instead."""
 
+        VSFEEL = "vsfeel"
+        """Vulkan GPU implementation using `vsfeel.NNEDI3`."""
+
         def NNEDI3(self, clip: vs.VideoNode, field: int, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """Applies the NNEDI3 filter using the plugin associated with the selected backend."""
             if self is NNEDI3.Backend.CPU:
@@ -568,6 +571,9 @@ class EEDI3(SuperSampler):
 
         CUDA = "vszipcu"
         """Deprecated CUDA implementation (`vszipcu`). Use `EEDI3.Backend.VULKAN` or `EEDI3.Backend.VSZIP` instead."""
+
+        VSFEEL = "vsfeel"
+        """Vulkan GPU implementation using `vsfeel.EEDI3` / `vsfeel.EEDI3H`."""
 
         @property
         def supports_mclip(self) -> bool:
