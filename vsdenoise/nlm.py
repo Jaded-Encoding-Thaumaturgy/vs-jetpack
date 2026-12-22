@@ -11,7 +11,7 @@ from typing import Any
 
 from jetpytools import CustomIntEnum, CustomStrEnum, normalize_seq, to_arr
 
-from vstools import Planes, core, join, normalize_planes, vs
+from vstools import Planes, core, gpu_upload, join, normalize_planes, vs
 
 __all__ = ["nl_means"]
 
@@ -41,22 +41,31 @@ class NLMeans[**P, R]:
         """
         Automatically selects the best available backend.
 
-        Priority: "gpu" -> "cuda" -> "cpu".
+        Prioritizes Vulkan GPU (`vszip.NLMeans`, uploading to GPU if needed) and falls back to CPU if GPU upload fails.
         """
 
         GPU = "gpu"
         """
-        An OpenCL device that is a GPU.
+        Vulkan GPU implementation using `vszip.NLMeans`.
+
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
         """
 
         CUDA = "cuda"
         """
-        A CUDA device that is a GPU.
+        Deprecated CUDA implementation (`vszipcu`). Use `NLMeans.Backend.GPU` or `NLMeans.Backend.VSZIP` instead.
+        """
+
+        VSZIP = "vszip"
+        """
+        Uses `vszip.NLMeans` without automatic upload/download.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip(s) were uploaded via `std.GPUUpload()`.
         """
 
         CPU = "cpu"
         """
-        CPU-based implementation.
+        CPU-based implementation (`vszip.NLMeans`).
         """
 
         def NLMeans(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
@@ -75,25 +84,32 @@ class NLMeans[**P, R]:
                 Denoised clip.
             """
             if self == NLMeans.Backend.GPU:
-                return clip.vszipcl.NLMeans(*args, **{"num_streams": 2} | kwargs)
+                clip = gpu_upload(clip)
+
+                if isinstance(rclip := kwargs.get("rclip"), vs.VideoNode):
+                    kwargs["rclip"] = gpu_upload(rclip)
+
+                return core.vszip.NLMeans(clip, *args, **kwargs)
 
             if self == NLMeans.Backend.CUDA:
-                return clip.vszipcu.NLMeans(*args, **{"num_streams": 2} | kwargs)
+                warnings.warn(
+                    "NLMeans.Backend.CUDA (vszipcu) is deprecated; use NLMeans.Backend.GPU (vszip.NLMeans) instead.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
+                return core.vszipcu.NLMeans(clip, *args, **{"num_streams": 2} | kwargs)
 
-            if self == NLMeans.Backend.CPU:
-                return clip.vszip.NLMeans(*args, **kwargs)
+            if self in (NLMeans.Backend.CPU, NLMeans.Backend.VSZIP):
+                return core.vszip.NLMeans(clip, *args, **kwargs)
 
-            # Fallback selection based on available plugins
-            if hasattr(core, "vszipcl"):
-                logger.debug("%s: Auto selecting 'NLMeans.Backend.GPU'", NLMeans.Backend.NLMeans)
+            # AUTO: GPU-first via vszip Vulkan, falling back to CPU if GPU upload is unavailable
+            try:
                 return NLMeans.Backend.GPU.NLMeans(clip, *args, **kwargs)
-
-            if hasattr(core, "vszipcu"):
-                logger.debug("%s: Auto selecting 'NLMeans.Backend.CUDA'", NLMeans.Backend.NLMeans)
-                return NLMeans.Backend.CUDA.NLMeans(clip, *args, **kwargs)
-
-            logger.debug("%s: Auto selecting 'NLMeans.Backend.CPU", NLMeans.Backend.NLMeans)
-            return NLMeans.Backend.CPU.NLMeans(clip, *args, **kwargs)
+            except vs.Error:
+                logger.debug(
+                    "%s: GPU upload unavailable; falling back to 'NLMeans.Backend.CPU'", NLMeans.Backend.NLMeans
+                )
+                return NLMeans.Backend.CPU.NLMeans(clip, *args, **kwargs)
 
     class WeightMode(CustomIntEnum):
         """
@@ -168,7 +184,7 @@ def nl_means(
 
     Example:
         ```py
-        denoised = nl_means(clip, 0.4, backend=nl_means.Backend.CUDA, ...)
+        denoised = nl_means(clip, 0.4, backend=nl_means.Backend.GPU, ...)
         ```
 
     Args:
@@ -194,6 +210,16 @@ def nl_means(
 
     if not planes:
         return clip
+
+    if backend == NLMeans.Backend.AUTO:
+        try:
+            clip, ref = gpu_upload(clip), gpu_upload(ref)
+            backend = NLMeans.Backend.GPU
+        except vs.Error:
+            logger.debug("%s: GPU upload unavailable; falling back to 'NLMeans.Backend.CPU'", nl_means)
+            backend = NLMeans.Backend.CPU
+    elif backend == NLMeans.Backend.GPU:
+        clip, ref = gpu_upload(clip), gpu_upload(ref)
 
     params = dict[str, list[float] | list[int]](h=to_arr(h), d=to_arr(tr), a=to_arr(a), s=to_arr(s))
 
