@@ -281,7 +281,7 @@ def f3k_deband(
 
     logger.debug("vszip.Deband params: thr=%s, grain=%s %s", thr, grain, kwargs)
 
-    return core.vszip.Deband(
+    return core.vszip.DebandF3K(
         clip,
         radius,
         thr,
