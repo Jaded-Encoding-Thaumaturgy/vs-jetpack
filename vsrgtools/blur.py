@@ -105,7 +105,10 @@ def box_blur(
         0 if mode == ConvMode.HORIZONTAL else passes,
     )
 
-    return clip.vszip.BoxBlur(*box_args)
+    if clip.gpu_resident:
+        return core.std.BoxBlur(clip, *box_args)
+
+    return core.vszip.BoxBlur(clip, *box_args)
 
 
 def side_box_blur(clip: vs.VideoNode, radius: int = 1, planes: Planes = None) -> vs.VideoNode:
