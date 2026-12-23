@@ -77,10 +77,11 @@ def luma_mask(clip: vs.VideoNode, thr_lo: float, thr_hi: float, invert: bool = T
 
     thr_lo = scale_value(thr_lo, 32, clip)
     thr_hi = scale_value(thr_hi, 32, clip)
+    thr_range = thr_hi - thr_lo
 
     return norm_expr(
         get_y(clip),
-        f"x {thr_lo} < {lo} x {thr_hi} > {hi} {inv_pre} x {thr_lo} - {thr_hi} {thr_lo} - / {peak} * {inv_post} ? ?",
+        f"x {thr_lo} < {lo} x {thr_hi} > {hi} {inv_pre} x {thr_lo} - {thr_range} / {peak} * {inv_post} ? ?",
         func=luma_mask,
     )
 
