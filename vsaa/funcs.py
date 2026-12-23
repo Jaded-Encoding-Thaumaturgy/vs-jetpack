@@ -5,7 +5,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any, Literal
 
-from jetpytools import CustomTypeError, CustomValueError
+from jetpytools import CustomTypeError, CustomValueError, mod2
 
 from vsjetpack import TypeIs
 from vskernels import Box, Catrom, NoScale, Scaler, ScalerLike, is_noscale_like
@@ -178,7 +178,7 @@ def based_aa(
         supersampler = downscaler = NoScale[Catrom]()
         rfactor = pscale = 1.0
 
-    aaw, aah = [round(dimension * rfactor) for dimension in (clip.width, clip.height)]
+    aaw, aah = [mod2(dimension * rfactor) for dimension in (clip.width, clip.height)]
 
     if downscaler is None:
         downscaler = (
