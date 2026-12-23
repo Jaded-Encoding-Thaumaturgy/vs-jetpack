@@ -204,10 +204,9 @@ def deblock_qed(
     )
 
     mask = norm_expr(
-        clip[0],
+        clip.std.BlankClip(format=clip.format.replace(sample_type=vs.SampleType.INTEGER, bits_per_sample=8), length=1),
         "X 8 % 7 % Y 8 % 7 % and 0 255 ?",
         planes_pp,
-        clip.format.replace(sample_type=vs.SampleType.INTEGER, bits_per_sample=8),
         func=deblock_qed,
     )
 
