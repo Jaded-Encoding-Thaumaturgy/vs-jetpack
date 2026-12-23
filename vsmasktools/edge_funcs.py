@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, Literal, cast, overload
 
-from jetpytools import CustomEnum, CustomNotImplementedError
+from jetpytools import CustomEnum, CustomNotImplementedError, CustomValueError
 
 from vsexprtools import ExprOp, ExprToken, combine, norm_expr
 from vsrgtools import BlurMatrix, gauss_blur
@@ -67,6 +67,22 @@ def ringing_mask(
 
 
 def luma_mask(clip: vs.VideoNode, thr_lo: float, thr_hi: float, invert: bool = True) -> vs.VideoNode:
+    """
+    Create a luma mask with a linear transition between `thr_lo` and `thr_hi`.
+
+    Args:
+        clip: Clip to process. Only the luma plane is used.
+        thr_lo: Lower luma threshold in 32-bit float scale.
+        thr_hi: Upper luma threshold in 32-bit float scale. Must be greater than `thr_lo`.
+        invert: If True, map values below `thr_lo` to peak and above `thr_hi` to 0.
+            If False, map values below `thr_lo` to 0 and above `thr_hi` to peak.
+
+    Returns:
+        Luma mask clip.
+
+    Raises:
+        CustomValueError: If `thr_lo` is greater than or equal to `thr_hi`.
+    """
     if thr_lo >= thr_hi:
         raise CustomValueError(f"`thr_lo` must be less than `thr_hi`, got {thr_lo} and {thr_hi}", luma_mask)
 
