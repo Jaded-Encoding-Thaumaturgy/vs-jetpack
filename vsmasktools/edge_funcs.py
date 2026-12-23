@@ -67,6 +67,9 @@ def ringing_mask(
 
 
 def luma_mask(clip: vs.VideoNode, thr_lo: float, thr_hi: float, invert: bool = True) -> vs.VideoNode:
+    if thr_lo >= thr_hi:
+        raise CustomValueError(f"`thr_lo` must be less than `thr_hi`, got {thr_lo} and {thr_hi}", luma_mask)
+
     peak = get_peak_value(clip)
 
     lo, hi = (peak, 0) if invert else (0, peak)
