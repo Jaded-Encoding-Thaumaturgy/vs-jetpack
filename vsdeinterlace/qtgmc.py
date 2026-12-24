@@ -1061,12 +1061,12 @@ class QTGMCGraph(VSObject):
         limited = norm_expr(
             [blurred, smoothed, search],
             "z y - -{anchor} {anchor} clamp dup x y - {opacity} * - 2 / dup dup sgn {plateau} * - "
-            "dup1 abs {knee} / {offset} + 0 1 clamp dup dup -2 * 3 + * * * + - y +",
+            "dup1 abs {shift} + {knee} / 0 1 clamp dup dup -2 * 3 + * * * + - y +",
             opacity=opacity,
             anchor=scale_delta(self.builder.prefilter_anchor, 8, self.clip),
             plateau=scale_delta(self.builder.prefilter_plateau, 8, self.clip),
+            shift=scale_delta((knee - self.builder.prefilter_tolerance) / 2, 8, self.clip),
             knee=scale_delta(knee, 8, self.clip),
-            offset=(knee - self.builder.prefilter_tolerance) / (2 * knee),
             func=self.func,
         )
 
@@ -1192,7 +1192,7 @@ class QTGMCGraph(VSObject):
 
             noise = norm_expr(
                 [noise, *noise_comp],
-                "x y + 2 / dup x neutral - abs y neutral - abs > x y ? swap - {weight} * +",
+                "x y + 2 / x neutral - abs y neutral - abs > x y ? dup1 - {weight} * +",
                 weight=pi / (hypot(pi, 2) + 2),  # Weight which preserves noise variance.
                 func=self.func,
             )
@@ -1378,7 +1378,7 @@ class QTGMCGraph(VSObject):
 
             cleaned_diff = norm_expr(
                 [median_blur(fields_diff, mode=ConvMode.VERTICAL, func=self.func), fields_diff],
-                "x neutral - X! y neutral - Y! X@ Y@ xor neutral X@ abs Y@ abs < x y ? ?",
+                "neutral x y min x y max clamp",
                 func=self.func,
             )
             cleaned_diff = repair.Mode.MINMAX_SQUARE1(cleaned_diff, remove_grain.Mode.MINMAX_AROUND2(cleaned_diff))
@@ -1396,7 +1396,7 @@ class QTGMCGraph(VSObject):
 
                 resharp = norm_expr(
                     [clip, source_min, source_max],
-                    "y z + 2 / AVG! x AVG@ {dampen} - AVG@ {dampen} + clamp",
+                    "x y z + 2 / dup {dampen} - swap {dampen} + clamp",
                     dampen=scale_delta(self.builder.sharpen_dampen, 8, self.clip),
                     func=self.func,
                 )
@@ -1414,7 +1414,7 @@ class QTGMCGraph(VSObject):
 
             resharp = norm_expr(
                 [resharp, BlurMatrix.BINOMIAL()(blurred_diff, func=self.func), blurred_diff],
-                "y neutral - dup abs z neutral - abs > swap {thin} * x + x ?",
+                "x y neutral - dup abs z neutral - abs > * {thin} * +",
                 thin=self.builder.sharpen_thin,
                 func=self.func,
             )
