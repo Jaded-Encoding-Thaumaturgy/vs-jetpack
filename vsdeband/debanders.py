@@ -231,7 +231,7 @@ def f3k_deband(
     **kwargs: Any,
 ) -> vs.VideoNode:
     """
-    Debanding filter wrapper using the `vszip.Deband` plugin.
+    Debanding filter wrapper using the `vszip.DebandF3K` plugin.
 
     More information:
         <https://github.com/dnjulek/vapoursynth-zip/wiki/Deband>
@@ -252,7 +252,7 @@ def f3k_deband(
         seed: Random seed for grain generation.
         random: Random number generation strategy. Can be a single value for both reference and grain, or a tuple
             specifying separate algorithms. See [RandomAlgo][vsdeband.debanders.F3KDeband.RandomAlgo].
-        **kwargs: Additional keyword arguments passed directly to the `vszip.Deband` plugin.
+        **kwargs: Additional keyword arguments passed directly to the `vszip.DebandF3K` plugin.
 
     Returns:
         Debanded and optionally grained clip.
@@ -279,9 +279,9 @@ def f3k_deband(
         | kwargs
     )
 
-    logger.debug("vszip.Deband params: thr=%s, grain=%s %s", thr, grain, kwargs)
+    logger.debug("vszip.DebandF3K params: thr=%s, grain=%s %s", thr, grain, kwargs)
 
-    return core.vszip.Deband(
+    return core.vszip.DebandF3K(
         clip,
         radius,
         thr,
