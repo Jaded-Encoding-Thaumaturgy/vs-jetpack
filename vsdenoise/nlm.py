@@ -68,11 +68,6 @@ class NLMeans[**P, R]:
         CPU-based implementation (`vszip.NLMeans`).
         """
 
-        VSFEEL = "vsfeel"
-        """
-        Vulkan GPU implementation using `vsfeel.NLMeans`.
-        """
-
         def NLMeans(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """
             Applies the Non-Local Means denoising filter using the plugin associated with the selected backend.
@@ -103,9 +98,6 @@ class NLMeans[**P, R]:
                     stacklevel=2,
                 )
                 return core.vszipcu.NLMeans(clip, *args, **{"num_streams": 2} | kwargs)
-
-            if self == NLMeans.Backend.VSFEEL:
-                return core.vsfeel.NLMeans(clip, *args, **kwargs)
 
             if self in (NLMeans.Backend.CPU, NLMeans.Backend.VSZIP):
                 return core.vszip.NLMeans(clip, *args, **kwargs)
@@ -226,7 +218,7 @@ def nl_means(
         except vs.Error:
             logger.debug("%s: GPU upload unavailable; falling back to 'NLMeans.Backend.CPU'", nl_means)
             backend = NLMeans.Backend.CPU
-    elif backend in (NLMeans.Backend.GPU, NLMeans.Backend.VSFEEL):
+    elif backend == NLMeans.Backend.GPU:
         clip, ref = gpu_upload(clip), gpu_upload(ref)
 
     params = dict[str, list[float] | list[int]](h=to_arr(h), d=to_arr(tr), a=to_arr(a), s=to_arr(s))

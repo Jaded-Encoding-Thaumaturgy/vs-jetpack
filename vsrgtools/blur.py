@@ -147,9 +147,7 @@ class GaussBlur[**P, R]:
     It is not meant to be used directly.
     """
 
-    type ConcreteBackend = Literal[
-        GaussBlur.Backend.CPU, GaussBlur.Backend.GPU, GaussBlur.Backend.CUDA, GaussBlur.Backend.VSFEEL
-    ]
+    type ConcreteBackend = Literal[GaussBlur.Backend.CPU, GaussBlur.Backend.GPU, GaussBlur.Backend.CUDA]
 
     def __init__(self, gauss_blur: Callable[P, R]) -> None:
         self._func = gauss_blur
@@ -174,9 +172,6 @@ class GaussBlur[**P, R]:
 
         CUDA = "vszipcu"
         """Deprecated CUDA implementation (`vszipcu`). Use `GaussBlur.Backend.GPU` instead."""
-
-        VSFEEL = "vsfeel"
-        """Vulkan GPU implementation using `vsfeel.GaussBlur`."""
 
         @contextmanager
         def __call__(self) -> Generator[None]:
@@ -311,9 +306,6 @@ def gauss_blur(
                 stacklevel=2,
             )
             return core.vszipcu.GaussBlur(clip, nsigma, **{"num_streams": 4} | kwargs)
-
-        if backend == gauss_blur.Backend.VSFEEL:
-            return core.vsfeel.GaussBlur(clip, nsigma, **kwargs)
 
         return core.vszip.GaussBlur(clip, nsigma, **kwargs)
 
@@ -591,9 +583,7 @@ class Bilateral[**P, R]:
     It is not meant to be used directly.
     """
 
-    type ConcreteBackend = Literal[
-        Bilateral.Backend.CPU, Bilateral.Backend.GPU, Bilateral.Backend.DIRECT, Bilateral.Backend.VSFEEL
-    ]
+    type ConcreteBackend = Literal[Bilateral.Backend.CPU, Bilateral.Backend.GPU, Bilateral.Backend.DIRECT]
 
     def __init__(self, bilateral_func: Callable[P, R]) -> None:
         self._func = bilateral_func
@@ -637,13 +627,6 @@ class Bilateral[**P, R]:
         Note: Produces different output than `CPU` (`BilateralRecursive`).
         """
 
-        VSFEEL = "vsfeel"
-        """
-        Vulkan GPU implementation using `vsfeel.Bilateral` (direct 2D kernel, based on `BilateralGPU`).
-
-        Note: Produces different output than `CPU` (`BilateralRecursive`).
-        """
-
         @contextmanager
         def __call__(self) -> Generator[None]:
             """Set this backend for the duration of the context manager."""
@@ -671,9 +654,6 @@ class Bilateral[**P, R]:
             """
             if self is Bilateral.Backend.CPU:
                 return core.vszip.BilateralRecursive(clip, *args, **kwargs)
-
-            if self is Bilateral.Backend.VSFEEL:
-                return core.vsfeel.Bilateral(clip, *args, **kwargs)
 
             if self is Bilateral.Backend.GPU:
                 clip = gpu_upload(clip)
@@ -745,17 +725,15 @@ def bilateral(
     backend = backend.resolve()
     logger.debug("bilateral(): Selecting backend %r", backend)
 
-    bilateral_args: dict[str, Any] = {"ref": ref}
+    nplanes = normalize_planes(clip, planes)
+    bilateral_args: dict[str, Any] = {"ref": ref, "planes": nplanes}
 
     if backend == Bilateral.Backend.CPU:
-        bilateral_args |= {"sigmaS": sigmaS, "sigmaR": sigmaR, "planes": normalize_planes(clip, planes)}
+        bilateral_args |= {"sigmaS": sigmaS, "sigmaR": sigmaR}
     else:
         sigmaS = normalize_param_planes(clip, sigmaS, planes, 0) if sigmaS is not None else sigmaS
         sigmaR = normalize_param_planes(clip, sigmaR, planes, 0) if sigmaR is not None else sigmaR
         bilateral_args |= {"sigma_spatial": sigmaS, "sigma_color": sigmaR}
-
-        if backend != Bilateral.Backend.VSFEEL:
-            bilateral_args["planes"] = normalize_planes(clip, planes)
 
     return backend.Bilateral(clip, **bilateral_args | kwargs)
 
