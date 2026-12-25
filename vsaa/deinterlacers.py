@@ -403,18 +403,33 @@ class NNEDI3(SuperSampler):
         """Enum representing available backends on which to run the plugin."""
 
         CPU = "znedi3"
-        """Pure CPU implementation"""
+        """Pure CPU implementation (`znedi3`)."""
+
+        VSZIP = "vszip"
+        """
+        Uses `vszip.NNEDI3`.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
+        """
 
         VULKAN = "nnedi3vk"
-        """A Vulkan device"""
+        """A Vulkan device (`nnedi3vk`)."""
 
         CUDA = "vszipcu"
-        """A CUDA device"""
+        """Deprecated CUDA implementation (`vszipcu`). Use `NNEDI3.Backend.VULKAN` or `NNEDI3.Backend.VSZIP` instead."""
 
         def NNEDI3(self, clip: vs.VideoNode, field: int, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """Applies the NNEDI3 filter using the plugin associated with the selected backend."""
             if self is NNEDI3.Backend.CPU:
                 return core.znedi3.nnedi3(clip, field, *args, **kwargs)
+
+            if self is NNEDI3.Backend.CUDA:
+                warnings.warn(
+                    "NNEDI3.Backend.CUDA (vszipcu) is deprecated; "
+                    "use NNEDI3.Backend.VULKAN or NNEDI3.Backend.VSZIP instead.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
 
             return getattr(core, self.value).NNEDI3(clip, field, *args, **kwargs)
 
@@ -536,16 +551,23 @@ class EEDI3(SuperSampler):
         """Enum representing available backends on which to run the plugin."""
 
         CPU = "vszip"
-        """Pure CPU implementation"""
+        """
+        Uses `vszip.EEDI3` / `vszip.EEDI3H`.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip(s) were uploaded via `std.GPUUpload()`.
+        """
+
+        VSZIP = CPU
+        """Alias for `CPU` (`vszip.EEDI3` / `vszip.EEDI3H`)."""
 
         OPENCL = "vszipcl"
-        """An OpenCL device"""
+        """Deprecated OpenCL implementation (`vszipcl`). Use `EEDI3.Backend.VULKAN` or `EEDI3.Backend.VSZIP` instead."""
 
         VULKAN = "eedi3vk2"
-        """A Vulkan device"""
+        """A Vulkan device (`eedi3vk2`)."""
 
         CUDA = "vszipcu"
-        """A CUDA device"""
+        """Deprecated CUDA implementation (`vszipcu`). Use `EEDI3.Backend.VULKAN` or `EEDI3.Backend.VSZIP` instead."""
 
         @property
         def supports_mclip(self) -> bool:
@@ -562,6 +584,15 @@ class EEDI3(SuperSampler):
             """Whether the backend should run columns interpolating."""
             return self.supports_h and self != EEDI3.Backend.CPU
 
+        def _warn_if_deprecated(self) -> None:
+            if self in (EEDI3.Backend.OPENCL, EEDI3.Backend.CUDA):
+                warnings.warn(
+                    f"EEDI3.Backend.{self.name} ({self.value}) is deprecated; "
+                    "use EEDI3.Backend.VULKAN or EEDI3.Backend.VSZIP instead.",
+                    DeprecationWarning,
+                    stacklevel=3,
+                )
+
         def EEDI3(  # noqa: N802
             self,
             clip: vs.VideoNode,
@@ -572,6 +603,8 @@ class EEDI3(SuperSampler):
             **kwargs: Any,
         ) -> vs.VideoNode:
             """Applies the EEDI3 filter using the plugin associated with the selected backend."""
+            self._warn_if_deprecated()
+
             if self.supports_mclip:
                 kwargs.update(sclip=sclip, mclip=mclip)
             else:
@@ -589,7 +622,11 @@ class EEDI3(SuperSampler):
             **kwargs: Any,
         ) -> vs.VideoNode:
             """Applies the EEDI3H filter using the plugin associated with the selected backend."""
-            if self.should_h:
+            self._warn_if_deprecated()
+
+            use_h = self.should_h or (self is EEDI3.Backend.VSZIP and self.supports_h and clip.gpu_resident)
+
+            if use_h:
                 attr = "EEDI3H"
                 tclips = {"sclip": sclip, "mclip": mclip}
             else:
@@ -602,7 +639,7 @@ class EEDI3(SuperSampler):
                 kwargs.update(sclip=tclips["sclip"])
 
             result = attrgetter(f"{self.value}.{attr}")(core)(clip, field, *args, **kwargs)
-            return result if self.should_h else result.std.Transpose()
+            return result if use_h else result.std.Transpose()
 
         @staticmethod
         def transpose(
