@@ -272,8 +272,7 @@ def mpeg2stinx(
             bobbed_max = Morpho.expand(bobbed, sw, sh, func=mpeg2stinx)
             repaired = ExprOp.CLAMP(clip, bobbed_min, bobbed_max, func=mpeg2stinx)
 
-        fields = repaired.std.SeparateFields(tff.is_tff).std.SelectEvery(4, (2, 1))
-        return weave(fields, tff.field)
+        return weave(repaired.std.SeparateFields(tff.is_tff).std.SelectEvery(4, (2, 1)), tff.field)
 
     def temporal_limit(
         clip: vs.VideoNode, flt: vs.VideoNode, ref: vs.VideoNode, adj: vs.VideoNode, tff: FieldBased, limit: float
@@ -282,7 +281,7 @@ def mpeg2stinx(
         diff = MeanMode.MINIMUM([diff.std.SelectEvery(4, (0, 1)), diff.std.SelectEvery(4, (2, 3))], func=mpeg2stinx)
         diff = weave(Morpho.expand(diff, sw=2, sh=1), tff.field)
 
-        return norm_expr([flt, clip, diff], "z {limit} * LIM! x y LIM@ - y LIM@ + clamp", limit=limit, func=mpeg2stinx)
+        return norm_expr([flt, clip, diff], "x y z {limit} * dup1 dup1 - swap2 + clamp", limit=limit, func=mpeg2stinx)
 
     bobber = Bobber.ensure_obj(bobber, mpeg2stinx)
     tff = FieldBased.from_param(tff, mpeg2stinx)
@@ -305,6 +304,5 @@ def mpeg2stinx(
 
         return temporal_limit(clip, repaired, ref, adj, tff, limit)
 
-    pass1 = process(clip)
-    pass2 = process(pass1)
-    return FieldBased.PROGRESSIVE.apply(pass1.std.Merge(pass2))
+    processed = core.std.Merge(pass1 := process(clip), process(pass1))
+    return FieldBased.PROGRESSIVE.apply(processed)
