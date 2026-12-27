@@ -195,18 +195,14 @@ class Padder(Sequence[int]):
         """
         width, height, *_ = self._get_values(clip)
 
-        return (
-            clip.std.RemoveFrameProps()
-            .resize.Point(
-                width,
-                height,
-                src_top=-self.top,
-                src_left=-self.left,
-                src_width=width,
-                src_height=height,
-            )
-            .std.CopyFrameProps(clip)
-        )
+        return clip.resize.Point(
+            width,
+            height,
+            src_top=-self.top,
+            src_left=-self.left,
+            src_width=width,
+            src_height=height,
+        ).std.CopyFrameProps(clip, ("_SARNum", "_SARDen"))
 
     def repeat(self, clip: vs.VideoNode) -> vs.VideoNode:
         """
