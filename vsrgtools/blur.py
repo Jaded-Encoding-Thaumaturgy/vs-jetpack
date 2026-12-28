@@ -441,12 +441,7 @@ def sbr(
     diff = clip.std.MakeDiff(blurred, planes=planes)
     blurred_diff = _apply_blur(diff, blur_diff)
 
-    return norm_expr(
-        [clip, diff, blurred_diff],
-        "y z - D1! y neutral - D2! D1@ D2@ xor x x D1@ abs D2@ abs < D1@ D2@ ? - ?",
-        planes=planes,
-        func=func,
-    )
+    return norm_expr([clip, diff, blurred_diff], "x y - neutral y z min y z max clamp +", planes=planes, func=func)
 
 
 @overload
