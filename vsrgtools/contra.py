@@ -66,7 +66,7 @@ def contrasharpening(
 
 
 def contrasharpening_dehalo(
-    flt: vs.VideoNode, src: vs.VideoNode, level: float = 1.4, alpha: float = 2.49, planes: Planes = 0
+    flt: vs.VideoNode, src: vs.VideoNode, level: float = 3.5, planes: Planes = 0
 ) -> vs.VideoNode:
     """
     Contrasharpening for dehalo.
@@ -82,14 +82,12 @@ def contrasharpening_dehalo(
     check_ref_clip(src, flt, contrasharpening_dehalo)
 
     blur = BlurMatrix.BINOMIAL()(flt, planes)
-    blur2 = median_blur(blur, 2, planes=planes)
-    blur2 = repair(blur, repair(blur, blur2, repair.Mode.MINMAX_SQUARE1, planes), repair.Mode.MINMAX_SQUARE1, planes)
+    blur2 = repair.Mode.MINMAX_SQUARE1(blur, repair.Mode.MINMAX_SQUARE1(blur, median_blur(blur, 2, planes=planes)))
 
     return norm_expr(
         [flt, src, blur, blur2],
-        "z a - {alpha} * {level} * D1! y x - D2! D1@ D2@ xor x x D1@ abs D2@ abs < D1@ D2@ ? + ?",
+        "x z a - {level} * + x y min x y max clamp",
         planes,
-        alpha=alpha,
         level=level,
         func=contrasharpening_dehalo,
     )
