@@ -1,17 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-
-from jetpytools import CustomValueError
-
 from vsexprtools import norm_expr
-from vstools import GenericVSFunction, Planes, check_ref_clip, core, normalize_planes, vs
+from vstools import GenericVSFunction, Planes, check_ref_clip, core, vs
 
-from .blur import box_blur, median_blur, min_blur
+from .blur import median_blur, min_blur
 from .enum import BlurMatrix
-from .rgtools import RemoveGrain, Repair, remove_grain, repair
+from .rgtools import Repair, repair
 
-__all__ = ["contrasharpening", "contrasharpening_dehalo", "contrasharpening_median"]
+__all__ = ["contrasharpening", "contrasharpening_dehalo"]
 
 
 def contrasharpening(
@@ -91,35 +87,3 @@ def contrasharpening_dehalo(
         level=level,
         func=contrasharpening_dehalo,
     )
-
-
-def contrasharpening_median(
-    flt: vs.VideoNode,
-    src: vs.VideoNode,
-    mode: int | Sequence[int] | RemoveGrain.Mode | Callable[..., vs.VideoNode] = box_blur,
-    planes: Planes = 0,
-) -> vs.VideoNode:
-    """
-    Contrasharpening median.
-
-    Args:
-        flt: Filtered clip
-        src: Source clip
-        mode: Function or the RemoveGrain mode used to blur/repair the filtered clip.
-        planes: Planes to process, defaults to None
-
-    Returns:
-        Contrasharpened clip
-    """
-    check_ref_clip(src, flt, contrasharpening_median)
-
-    planes = normalize_planes(flt, planes)
-
-    if isinstance(mode, (int, Sequence)):
-        repaired = remove_grain(flt, mode, planes)
-    elif callable(mode):
-        repaired = mode(flt, planes=planes)
-    else:
-        raise CustomValueError("Invalid mode or function passed!", contrasharpening_median)
-
-    return norm_expr([flt, src, repaired], "x dup + z - x y min x y max clamp", planes, func=contrasharpening_median)
