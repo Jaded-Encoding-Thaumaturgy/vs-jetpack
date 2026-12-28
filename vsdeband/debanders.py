@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 from vsexprtools import norm_expr
 from vsrgtools import gauss_blur
-from vstools import Planes, core, normalize_param_planes, vs
+from vstools import Planes, core, normalize_param_planes, normalize_planes, vs
 
 __all__ = ["f3k_deband", "mdb_bilateral", "pfdeband", "placebo_deband"]
 
@@ -231,10 +231,10 @@ def f3k_deband(
     **kwargs: Any,
 ) -> vs.VideoNode:
     """
-    Debanding filter wrapper using the `vszip.Deband` plugin.
+    Debanding filter wrapper using the `vszip.DebandF3K` plugin.
 
     More information:
-        <https://github.com/dnjulek/vapoursynth-zip/wiki/Deband>
+        <https://github.com/dnjulek/vapoursynth-zip/wiki/DebandF3K>
         <https://github.com/HomeOfAviSynthPlusEvolution/neo_f3kdb>
 
     Args:
@@ -252,7 +252,7 @@ def f3k_deband(
         seed: Random seed for grain generation.
         random: Random number generation strategy. Can be a single value for both reference and grain, or a tuple
             specifying separate algorithms. See [RandomAlgo][vsdeband.debanders.F3KDeband.RandomAlgo].
-        **kwargs: Additional keyword arguments passed directly to the `vszip.Deband` plugin.
+        **kwargs: Additional keyword arguments passed directly to the `vszip.DebandF3K` plugin.
 
     Returns:
         Debanded and optionally grained clip.
@@ -279,9 +279,9 @@ def f3k_deband(
         | kwargs
     )
 
-    logger.debug("vszip.Deband params: thr=%s, grain=%s %s", thr, grain, kwargs)
+    logger.debug("vszip.DebandF3K params: thr=%s, grain=%s %s", thr, grain, kwargs)
 
-    return core.vszip.Deband(
+    return core.vszip.DebandF3K(
         clip,
         radius,
         thr,
@@ -296,24 +296,27 @@ def f3k_deband(
 
 def placebo_deband(
     clip: vs.VideoNode,
-    radius: float = 16.0,
+    radius: float | Sequence[float] = 16.0,
     thr: float | Sequence[float] = 3.0,
     grain: float | Sequence[float] = 0.0,
     planes: Planes = None,
     *,
-    iterations: int = 4,
+    iterations: int | Sequence[int] = 4,
     **kwargs: Any,
 ) -> vs.VideoNode:
     """
-    Debanding wrapper around the `placebo.Deband` filter from the VapourSynth `vs-placebo` plugin.
+    Debanding wrapper around the `vszip.DebandPlacebo` filter.
+
+    Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
 
     For full plugin documentation, see:
-    <https://github.com/Lypheo/vs-placebo?tab=readme-ov-file#deband>
+    <https://github.com/dnjulek/vapoursynth-zip/wiki/DebandPlacebo>
 
     Args:
         clip: Input clip.
         radius: Initial debanding radius. The radius increases linearly with each iteration. A higher radius will find
-            more gradients, but a lower radius will smooth more aggressively.
+            more gradients, but a lower radius will smooth more aggressively. Accepts a single float or a sequence per
+            plane.
         thr: Cut-off threshold(s) for each plane. Higher values increase debanding strength but may remove fine details.
             Accepts a single float or a sequence per plane.
         grain: Amount of grain/noise to add after debanding. Helps mask residual artifacts. Accepts a float or a
@@ -321,51 +324,37 @@ def placebo_deband(
             disabling.
         planes: Which planes to process. Defaults to all planes.
         iterations: Number of debanding steps to perform per sample. More iterations yield stronger effect but quickly
-            lose efficiency beyond 4.
+            lose efficiency beyond 4. Accepts an int or a sequence per plane.
+        **kwargs: Additional keyword arguments passed directly to `vszip.DebandPlacebo`.
 
     Returns:
         Debanded and optionally grained clip.
     """
-    thr = normalize_param_planes(clip, thr, planes, 0)
+    nthr = normalize_param_planes(clip, thr, planes, 0)
     ngrain = normalize_param_planes(clip, grain, planes, 0)
+    active_planes = [p for p in normalize_planes(clip, planes) if nthr[p] != 0 or ngrain[p] != 0]
 
-    def _placebo(clip: vs.VideoNode, threshold: float, grain_val: float, planes: Sequence[int]) -> vs.VideoNode:
-        plane = 0
+    if not active_planes:
+        return clip
 
-        if threshold == grain_val == 0:
-            return clip
-
-        for p in planes:
-            plane |= pow(2, p)
-
-        logger.debug(
-            "placebo.Deband params: plane=%d, iterations=%d, threshold=%f, radius=%f, grain=%f, %s",
-            plane,
-            iterations,
-            threshold,
-            radius,
-            grain_val,
-            kwargs,
-        )
-        return clip.placebo.Deband(plane, iterations, threshold, radius, grain_val, **kwargs)
-
-    set_grn = set(ngrain)
-    set_thr = set(thr)
-
-    if clip.format.num_planes == 1 or (len(set_thr) == 1 and len(set_grn) == 1):
-        return _placebo(clip, thr[0], ngrain[0], range(clip.format.num_planes))
-
-    plane_map = {tuple(i for i in range(clip.format.num_planes) if ngrain[i] == x): x for x in set_grn}
-
-    debanded = clip
-    for all_planes, grain_val in plane_map.items():
-        if len({thr[p] for p in all_planes}) == 1:
-            debanded = _placebo(debanded, thr[all_planes[0]], grain_val, all_planes)
-        else:
-            for p in all_planes:
-                debanded = _placebo(debanded, thr[p], grain_val, [p])
-
-    return debanded
+    logger.debug(
+        "vszip.DebandPlacebo params: planes=%s, iterations=%s, threshold=%s, radius=%s, grain=%s, %s",
+        active_planes,
+        iterations,
+        nthr,
+        radius,
+        ngrain,
+        kwargs,
+    )
+    return core.vszip.DebandPlacebo(
+        clip,
+        iterations=iterations,
+        threshold=nthr,
+        radius=radius,
+        grain=ngrain,
+        planes=active_planes,
+        **kwargs,
+    )
 
 
 class _DebanderFunc[Nb: (float, int)](Protocol):

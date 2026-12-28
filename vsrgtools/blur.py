@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from functools import partial, reduce
@@ -32,6 +33,7 @@ from vstools import (
     check_ref_clip,
     core,
     get_plane_sizes,
+    gpu_upload,
     join,
     normalize_param_planes,
     normalize_planes,
@@ -103,7 +105,10 @@ def box_blur(
         0 if mode == ConvMode.HORIZONTAL else passes,
     )
 
-    return clip.vszip.BoxBlur(*box_args)
+    if clip.gpu_resident:
+        return core.std.BoxBlur(clip, *box_args)
+
+    return core.vszip.BoxBlur(clip, *box_args)
 
 
 def side_box_blur(clip: vs.VideoNode, radius: int = 1, planes: Planes = None) -> vs.VideoNode:
@@ -162,11 +167,11 @@ class GaussBlur[**P, R]:
         CPU = "zimg"
         """Zimg-based Gaussian resizer."""
 
-        GPU = "vszipcl"
-        """OpenCL CL implementation."""
+        GPU = "vszip"
+        """Vulkan GPU implementation using `vszip.GaussBlur`. Auto-uploads CPU clips and returns a GPU-resident clip."""
 
         CUDA = "vszipcu"
-        """CUDA implementation."""
+        """Deprecated CUDA implementation (`vszipcu`). Use `GaussBlur.Backend.GPU` instead."""
 
         @contextmanager
         def __call__(self) -> Generator[None]:
@@ -292,11 +297,17 @@ def gauss_blur(
         if mode != ConvMode.HV:
             raise CustomNotImplementedError(f"GPU-based backends don't support the mode {mode}", gauss_blur)
 
-        return getattr(core, backend.value).GaussBlur(
-            clip,
-            normalize_param_planes(clip, sigma, planes, 0),
-            **{"num_streams": 4} | kwargs,
-        )
+        nsigma = normalize_param_planes(clip, sigma, planes, 0)
+
+        if backend == gauss_blur.Backend.CUDA:
+            warnings.warn(
+                "GaussBlur.Backend.CUDA (vszipcu) is deprecated; use GaussBlur.Backend.GPU (vszip.GaussBlur) instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            return core.vszipcu.GaussBlur(clip, nsigma, **{"num_streams": 4} | kwargs)
+
+        return core.vszip.GaussBlur(clip, nsigma, **kwargs)
 
     if isinstance(sigma, Sequence):
         return normalize_radius(clip, gauss_blur, {"sigma": sigma}, planes, radius=radius, mode=mode)
@@ -572,7 +583,7 @@ class Bilateral[**P, R]:
     It is not meant to be used directly.
     """
 
-    type ConcreteBackend = Literal[Bilateral.Backend.CPU, Bilateral.Backend.GPU]
+    type ConcreteBackend = Literal[Bilateral.Backend.CPU, Bilateral.Backend.GPU, Bilateral.Backend.DIRECT]
 
     def __init__(self, bilateral_func: Callable[P, R]) -> None:
         self._func = bilateral_func
@@ -593,12 +604,27 @@ class Bilateral[**P, R]:
 
         CPU = "vszip"
         """
-        Uses `vszip.Bilateral` — a fast, CPU-based implementation written in Zig.
+        Uses `vszip.BilateralRecursive` (formerly `vszip.Bilateral`, based on `bilateral.Bilateral`) — a fast,
+        CPU-based recursive bilateral approximation written in Zig.
+
+        Note: Produces different output than `GPU` / `DIRECT`, which use a direct 2D kernel.
         """
 
-        GPU = "vszipcl"
+        GPU = "gpu"
         """
-        Uses vszipcl.Bilateral — a fast OpenCL-based implementation written in Zig.
+        Uses `vszip.BilateralDirect` (formerly `vszipcl.Bilateral`, based on `BilateralGPU`) — a direct 2D kernel
+        running on Vulkan GPU.
+
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
+        Note: Produces different output than `CPU` (`BilateralRecursive`).
+        """
+
+        DIRECT = "direct"
+        """
+        Uses `vszip.BilateralDirect` (based on `BilateralGPU`) — a direct 2D kernel without automatic upload/download.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip(s) were uploaded via `std.GPUUpload()`.
+        Note: Produces different output than `CPU` (`BilateralRecursive`).
         """
 
         @contextmanager
@@ -626,7 +652,16 @@ class Bilateral[**P, R]:
             Returns:
                 Bilaterally filtered clip.
             """
-            return getattr(clip, self.value).Bilateral(*args, **kwargs)
+            if self is Bilateral.Backend.CPU:
+                return core.vszip.BilateralRecursive(clip, *args, **kwargs)
+
+            if self is Bilateral.Backend.GPU:
+                clip = gpu_upload(clip)
+
+                if isinstance(ref := kwargs.get("ref"), vs.VideoNode):
+                    kwargs["ref"] = gpu_upload(ref)
+
+            return core.vszip.BilateralDirect(clip, *args, **kwargs)
 
     @property
     def backend(self) -> Bilateral.ConcreteBackend:
@@ -667,8 +702,8 @@ def bilateral(
 
     For more details, see:
 
-      - <https://github.com/dnjulek/vapoursynth-zip/wiki/Bilateral>
-      - <https://github.com/dnjulek/vapoursynth-zipcl/wiki/Bilateral>
+      - <https://github.com/dnjulek/vapoursynth-zip/wiki/BilateralRecursive>
+      - <https://github.com/dnjulek/vapoursynth-zip/wiki/BilateralDirect>
       - <https://github.com/WolframRhodium/VapourSynth-BilateralGPU>
 
     Args:
@@ -690,17 +725,15 @@ def bilateral(
     backend = backend.resolve()
     logger.debug("bilateral(): Selecting backend %r", backend)
 
-    bilateral_args: dict[str, Any] = {"ref": ref}
+    nplanes = normalize_planes(clip, planes)
+    bilateral_args: dict[str, Any] = {"ref": ref, "planes": nplanes}
 
     if backend == Bilateral.Backend.CPU:
-        bilateral_args |= {"sigmaS": sigmaS, "sigmaR": sigmaR, "planes": normalize_planes(clip, planes)}
+        bilateral_args |= {"sigmaS": sigmaS, "sigmaR": sigmaR}
     else:
         sigmaS = normalize_param_planes(clip, sigmaS, planes, 0) if sigmaS is not None else sigmaS
         sigmaR = normalize_param_planes(clip, sigmaR, planes, 0) if sigmaR is not None else sigmaR
         bilateral_args |= {"sigma_spatial": sigmaS, "sigma_color": sigmaR}
-
-        if backend == Bilateral.Backend.GPU:
-            bilateral_args["num_streams"] = 2
 
     return backend.Bilateral(clip, **bilateral_args | kwargs)
 

@@ -38,6 +38,62 @@ __all__ = ["combine", "combine_expr", "expr_func", "norm_expr"]
 
 _log = getLogger(__name__)
 
+STD_EXPR_OPS = frozenset(
+    {
+        "+",
+        "-",
+        "*",
+        "/",
+        "max",
+        "min",
+        "sqrt",
+        "abs",
+        "exp",
+        "log",
+        "pow",
+        "sin",
+        "cos",
+        ">",
+        "<",
+        "=",
+        ">=",
+        "<=",
+        "and",
+        "or",
+        "xor",
+        "not",
+        "?",
+        "dup",
+        "swap",
+    }
+)
+STD_EXPR_STACK_RE = re.compile(r"^(?:dup(?:0|[1-9]\d*)|swap[1-9]\d*)$")
+STD_EXPR_NUM_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+
+
+def _is_std_expr_compatible(exprs: Sequence[str], num_clips: int) -> bool:
+    if num_clips > len(EXPR_VARS):
+        return False
+
+    valid_vars = frozenset(EXPR_VARS[:num_clips])
+
+    for plane_expr in exprs:
+        if not plane_expr:
+            continue
+
+        for token in plane_expr.split():
+            if (
+                token in valid_vars
+                or token in STD_EXPR_OPS
+                or STD_EXPR_NUM_RE.match(token)
+                or STD_EXPR_STACK_RE.match(token)
+            ):
+                continue
+
+            return False
+
+    return True
+
 
 class _LazyLogExpr:
     __slots__ = ("expr",)
@@ -58,7 +114,8 @@ def expr_func(
     func: FuncExcept | None = None,
 ) -> vs.VideoNode:
     """
-    Calls `akarin.Expr` plugin.
+    Calls `akarin.Expr` plugin, or `std.Expr` when all input clips are GPU-resident,
+    `opt` is `False`, and the expression only uses `std.Expr`-compatible syntax.
 
     For a higher-level function, see [norm_expr][vsexprtools.norm_expr].
 
@@ -89,7 +146,20 @@ def expr_func(
 
     fmt = get_video_format(format) if format is not None else None
 
-    _log.debug("expr_func (%s): %s", func, _LazyLogExpr(expr))
+    use_std = not opt and all(c.gpu_resident for c in clips) and _is_std_expr_compatible(to_arr(expr), len(clips))
+
+    _log.debug("expr_func (%s) [%s]: %s", func, "std.Expr" if use_std else "akarin.Expr", _LazyLogExpr(expr))
+
+    if use_std:
+        fmt_id = fmt.id if fmt is not None else None
+
+        try:
+            return core.std.Expr(clips, expr, fmt_id)
+        except vs.Error as e:
+            if len(clips) == 1 and 0 in (clips[0].width, clips[0].height):
+                return ProcessVariableResClip.from_func(clips[0], lambda clip: core.std.Expr(clip, expr, fmt_id))
+
+            raise CustomExprError(e, func, clips, expr, fmt, opt, boundary) from e
 
     try:
         return core.akarin.Expr(clips, expr, fmt, opt, boundary)

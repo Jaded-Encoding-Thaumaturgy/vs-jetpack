@@ -40,6 +40,7 @@ __all__ = [
     "get_u",
     "get_v",
     "get_y",
+    "gpu_upload",
     "insert_clip",
     "join",
     "limiter",
@@ -1021,3 +1022,27 @@ def limiter[**P](
         max_val = normalize_seq(max_val or get_peak_values(clip, range_in, mask=mask), clip.format.num_planes)
 
     return clip.vszip.Limiter(min_val, max_val, tv_range, mask, planes)
+
+
+@overload
+def gpu_upload(clip: vs.VideoNode) -> vs.VideoNode: ...
+
+
+@overload
+def gpu_upload(clip: None) -> None: ...
+
+
+def gpu_upload(clip: vs.VideoNode | None) -> vs.VideoNode | None:
+    """
+    Uploads a clip to GPU memory via `std.GPUUpload()` if it is not already GPU-resident.
+
+    Args:
+        clip: Clip to upload, or `None`.
+
+    Returns:
+        GPU-resident clip, or `None` if `None` was passed.
+    """
+    if clip is None or clip.gpu_resident:
+        return clip
+
+    return clip.std.GPUUpload()

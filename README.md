@@ -39,8 +39,8 @@ Most extras are hierarchical. For example, `denoise` includes all plugins from `
 | **`full`**        | All CPU-based extras   | All of the above                                                                         |
 | **`gpu`**         | Generic GPU            | `ort`                                                                                    |
 | **`cl`**          | OpenCL                 | `vszipcl`                                                                                |
-| **`vulkan`**      | Vulkan devices         | `eedi3vk2`, `ncnn`, `nnedi3vk`                                                           |
-| **`nvidia`**      | NVIDIA GPU             | `dfttest2[cufft,nvrtc]`, `ort-cuda`, `trt{-rtx}`, `vszipcu` (+ `cl`, `vulkan`)           |
+| **`vulkan`**      | Vulkan devices         | `bm3dvk2`, `eedi3vk2`, `ncnn`, `nnedi3vk`                                                |
+| **`nvidia`**      | NVIDIA GPU             | `dfttest2[cufft,nvrtc]`, `ort-cuda`, `trt{-rtx}` (+ `cl`, `vulkan`)                      |
 | **`amd`**         | AMD GPU                | `dfttest2[hiprtc,hipfft]`, Linux-only `mlrt-migx` (+ `gpu`, `cl`, `vulkan`)              |
 
 > [!IMPORTANT]
