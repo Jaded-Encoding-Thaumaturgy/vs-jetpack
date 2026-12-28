@@ -40,11 +40,11 @@ def contrasharpening(
     check_ref_clip(src, flt, contrasharpening)
 
     # Damp down remaining spots of the denoised clip
-    # Difference of a simple kernel blur
     if sharp:
         sharp = sharp(flt) if callable(sharp) else sharp
         diff_blur = core.std.MakeDiff(sharp, flt, planes)
     else:
+        # Difference of a simple kernel blur
         damp = min_blur(flt, radius, planes=planes)
         blurred = BlurMatrix.BINOMIAL(radius)(damp, planes=planes)
         diff_blur = core.std.MakeDiff(damp, blurred, planes)
@@ -57,9 +57,12 @@ def contrasharpening(
 
     # abs(diff) after limiting may not be bigger than before
     # Apply the limited difference (sharpening is just inverse blurring)
-    expr = "y neutral - Y! z neutral - Z! Y@ abs Z@ abs < Y@ Z@ ? x +"
-
-    return norm_expr([flt, limit, diff_blur], expr, planes, func=contrasharpening)
+    return norm_expr(
+        [flt, limit, diff_blur],
+        "x y neutral - z neutral - dup1 abs dup1 abs > swap2 ? +",
+        planes,
+        func=contrasharpening,
+    )
 
 
 def contrasharpening_dehalo(
