@@ -208,14 +208,9 @@ class FixInterlacedFades(CustomStrEnum):
         )
         expr_clips.insert(0, props_clip)
 
-        expr = (
-            "Y 2 % x.fbAvg{i} x.ftAvg{i} ? AVG! "
-            "AVG@ x {color} - x.ftAvg{i} x.fbAvg{i} {expr_mode} AVG@ / * {color} + x ?"
-        )
-
         return norm_expr(
             expr_clips,
-            expr,
+            "Y 2 % x.fbAvg{i} x.ftAvg{i} ? x {color} - x.ftAvg{i} x.fbAvg{i} {expr_mode} dup2 / * {color} + x ?",
             planes,
             i=planes,
             color=expr_color,
