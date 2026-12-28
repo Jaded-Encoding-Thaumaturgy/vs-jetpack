@@ -235,7 +235,7 @@ def soothe(
     temporal_strength: float = 0.75,
     spatial_radius: int = 1,
     temporal_radius: int = 1,
-    scenechange: bool = False,
+    scenechange: bool = True,
     planes: Planes = None,
 ) -> vs.VideoNode:
     """
@@ -256,21 +256,18 @@ def soothe(
     Returns:
         Soothed clip.
     """
+
     sharp_diff = src.std.MakeDiff(flt, planes)
 
-    expr = (
-        "x neutral - X! y neutral - Y! X@ Y@ xor X@ {strength} * neutral + X@ abs Y@ abs > x y - {strength} * y + x ? ?"
-    )
+    expr = "x neutral x y min x y max clamp x - {strength} * +"
 
     if spatial_strength:
         blurred = box_blur(sharp_diff, spatial_radius, planes=planes)
-        sharp_diff = norm_expr([sharp_diff, blurred], expr, strength=1.0 - spatial_strength, planes=planes, func=soothe)
+        sharp_diff = norm_expr([sharp_diff, blurred], expr, strength=spatial_strength, planes=planes, func=soothe)
 
     if temporal_strength:
         blurred = box_blur(sharp_diff, temporal_radius, 1, ConvMode.TEMPORAL, planes, scenechange=scenechange)
-        sharp_diff = norm_expr(
-            [sharp_diff, blurred], expr, strength=1.0 - temporal_strength, planes=planes, func=soothe
-        )
+        sharp_diff = norm_expr([sharp_diff, blurred], expr, strength=temporal_strength, planes=planes, func=soothe)
 
     return src.std.MakeDiff(sharp_diff, planes)
 
