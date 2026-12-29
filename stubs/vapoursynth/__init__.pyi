@@ -1792,6 +1792,10 @@ class VideoNode(RawNode):
     eedi3vk2: Final[_eedi3vk2._VideoNode_bound.Plugin]
     """Enhanced Edge Directed Interpolation 3, using Vulkan compute"""
 # </attribute/VideoNode_bound/eedi3vk2>
+# <attribute/VideoNode_bound/fb>
+    fb: Final[_fb._VideoNode_bound.Plugin]
+    """FillBorders plugin for VapourSynth"""
+# </attribute/VideoNode_bound/fb>
 # <attribute/VideoNode_bound/fmtc>
     fmtc: Final[_fmtc._VideoNode_bound.Plugin]
     """Format converter"""
@@ -2084,6 +2088,10 @@ class Core:
     eedi3vk2: Final[_eedi3vk2._Core_bound.Plugin]
     """Enhanced Edge Directed Interpolation 3, using Vulkan compute"""
 # </attribute/Core_bound/eedi3vk2>
+# <attribute/Core_bound/fb>
+    fb: Final[_fb._Core_bound.Plugin]
+    """FillBorders plugin for VapourSynth"""
+# </attribute/Core_bound/fb>
 # <attribute/Core_bound/ffms2>
     ffms2: Final[_ffms2._Core_bound.Plugin]
     """FFmpegSource 2 for VapourSynth"""
@@ -2670,6 +2678,20 @@ class _eedi3vk2:
             def EEDI3(self, /, field: _IntLike, dh: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, alpha: _FloatLike | None = None, beta: _FloatLike | None = None, gamma: _FloatLike | None = None, nrad: _IntLike | None = None, mdis: _IntLike | None = None, hp: _IntLike | None = None, vcheck: _IntLike | None = None, vthresh0: _FloatLike | None = None, vthresh1: _FloatLike | None = None, vthresh2: _FloatLike | None = None, sclip: VideoNode | None = None, mclip: VideoNode | None = None, device_index: _IntLike | None = None, list_device: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
 
 # </implementation/eedi3vk2>
+
+# <implementation/fb>
+class _fb:
+    class _Core_bound:
+        class Plugin(_VSPlugin):
+            @_Wrapper.Function
+            def FillBorders(self, /, clip: VideoNode, left: _IntLike | None = None, right: _IntLike | None = None, top: _IntLike | None = None, bottom: _IntLike | None = None, mode: _AnyStr | None = None, interlaced: _IntLike | None = None) -> VideoNode: ...
+
+    class _VideoNode_bound:
+        class Plugin(_VSPlugin):
+            @_Wrapper.Function
+            def FillBorders(self, /, left: _IntLike | None = None, right: _IntLike | None = None, top: _IntLike | None = None, bottom: _IntLike | None = None, mode: _AnyStr | None = None, interlaced: _IntLike | None = None) -> VideoNode: ...
+
+# </implementation/fb>
 
 # <implementation/ffms2>
 class _ffms2:

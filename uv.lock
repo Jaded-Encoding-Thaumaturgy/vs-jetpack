@@ -2592,6 +2592,24 @@ wheels = [
 ]
 
 [[package]]
+name = "vapoursynth-fillborders"
+version = "5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "vapoursynth" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/30/51/e1e8c07ebc02df429f409526b2002b1a8d28360743381e68aeca5eb28b67/vapoursynth_fillborders-5.0.tar.gz", hash = "sha256:1953aa87fdf8c540b7dbd2c4cf39ecb7de0454e950f9cd8b162ee3cdfa4b2fd1", size = 11051, upload-time = "2026-11-20T10:07:12.136Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/8a/d5c578693aeb5c23185c03849192ada5532f7ded4af2149277e6973f303c/vapoursynth_fillborders-5.0-py3-none-macosx_10_15_x86_64.whl", hash = "sha256:66e715076fc4a1c172ff84e98b3a77eb8c7eb3b7c340ad2248a29889c26e447a", size = 29806, upload-time = "2026-11-20T10:07:03.795Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/82/82e896767073429928f4c47e3e25f74e984c8baa1c59308eecb949ff1a3d/vapoursynth_fillborders-5.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:b30000926270fa4d6e957aabfb5ddfcfdcc3bb46b91e0b773a40a8c4f48aa236", size = 26687, upload-time = "2026-11-20T10:07:04.779Z" },
+    { url = "https://files.pythonhosted.org/packages/07/63/759d800aa78a75c26b2ccd9c2138967607520bbb984721964389ad324d86/vapoursynth_fillborders-5.0-py3-none-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5cb87f79de77943801d0f51ef45614ebf2394c72f8ef9fba27d711d6ae451c60", size = 38585, upload-time = "2026-11-20T10:07:05.881Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/aa/617b5a8ffd2c768ea3d7e4b45bc0d66580a40f286af51c5311f755e8255e/vapoursynth_fillborders-5.0-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:72288b7c32d1dab7f9983e908b18d4ee92ad9ac5692c07ad58407912de944376", size = 33737, upload-time = "2026-11-20T10:07:06.845Z" },
+    { url = "https://files.pythonhosted.org/packages/28/f7/589e11c89dbdd25ee8fce024028ad412b891275b1a362ae362cf74b181e3/vapoursynth_fillborders-5.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:126c5c87d8ce42773110589f08e7c1f7875583b74e7080de43a704d9439254de", size = 1018142, upload-time = "2026-11-20T10:07:07.944Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/c5/64a87f604ca2d378e129b5d8ac52c2ab3e0fd03d99669a5b94e32602255f/vapoursynth_fillborders-5.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:8257f02831a09d6c4652cc2a1cc7b1652bbe5a28b1811c2f98874220cec8e007", size = 1065791, upload-time = "2026-11-20T10:07:09.657Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/a2/bce68b5fb83ff0839f89fbcab869773cdd8ea77a92e6de2e131fb184e09a/vapoursynth_fillborders-5.0-py3-none-win_amd64.whl", hash = "sha256:9fa7d4a7123f00814e516b44878b0d3aab7ab52c9899f103617380e48757ee3c", size = 128588, upload-time = "2026-11-20T10:07:11.086Z" },
+]
+
+[[package]]
 name = "vapoursynth-fmtconv"
 version = "31.1"
 source = { registry = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" }
@@ -2979,6 +2997,7 @@ dependencies = [
     { name = "typing-extensions", marker = "python_full_version < '3.15'" },
     { name = "vapoursynth" },
     { name = "vapoursynth-akarin" },
+    { name = "vapoursynth-fillborders" },
     { name = "vapoursynth-vszip" },
 ]
 
@@ -3523,6 +3542,7 @@ requires-dist = [
     { name = "vapoursynth-ffms2", marker = "extra == 'mask'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
     { name = "vapoursynth-ffms2", marker = "extra == 'scale'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
     { name = "vapoursynth-ffms2", marker = "extra == 'source'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
+    { name = "vapoursynth-fillborders", specifier = ">=5.0" },
     { name = "vapoursynth-fmtconv", marker = "extra == 'deband'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
     { name = "vapoursynth-fmtconv", marker = "extra == 'dehalo'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
     { name = "vapoursynth-fmtconv", marker = "extra == 'deinterlace'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },

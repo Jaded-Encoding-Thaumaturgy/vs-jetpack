@@ -55,6 +55,7 @@ dependencies = [
     # VapourSynth plugins
     "vapoursynth-akarin>=1.4.1",
     "vapoursynth-vszip>=24.0.0",
+    "vapoursynth-fillborders>=5.0",
 ]
 
 [project.urls]
