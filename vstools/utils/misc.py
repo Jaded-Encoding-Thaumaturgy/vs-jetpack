@@ -221,45 +221,9 @@ class Padder(Sequence[int]):
         Returns:
             Padded clip with repeated borders.
         """
-        *_, fmt, w_sub, h_sub = self._get_values(clip)
 
         padded = clip.std.AddBorders(self.left, self.right, self.top, self.bottom)
-
-        right_idx, bottom_idx = clip.width + self.left, clip.height + self.top
-
-        pads = [
-            (self.left, right_idx, self.top, bottom_idx),
-            (self.left // w_sub, right_idx // w_sub, self.top // h_sub, bottom_idx // h_sub),
-        ][: fmt.num_planes]
-
-        return padded.akarin.Expr(
-            [
-                """
-                X {left} < L! Y {top} < T! X {right} > R! Y {bottom} > B!
-
-                T@ B@ or L@ R@ or and
-                    L@
-                        T@ {left} {top}  x[] {left} {bottom} x[] ?
-                        T@ {right} {top} x[] {right} {bottom} x[] ?
-                    ?
-                    L@
-                        {left} Y x[]
-                        R@
-                            {right} Y x[]
-                            T@
-                                X {top} x[]
-                                B@
-                                    X {bottom} x[]
-                                    x
-                                ?
-                            ?
-                        ?
-                    ?
-                ?
-            """.format(left=l_, right=r_ - 1, top=t_, bottom=b_ - 1)
-                for l_, r_, t_, b_ in pads
-            ]
-        )
+        return padded.fb.FillBorders(self.left, self.right, self.top, self.bottom, interlaced=-1)
 
     def color(
         self,
