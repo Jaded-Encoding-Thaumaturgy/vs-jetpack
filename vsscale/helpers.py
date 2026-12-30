@@ -130,13 +130,28 @@ class CropAbs(NamedTuple):
 
 @dataclass(unsafe_hash=True)
 class ScalingArgs:
+    """Arguments mapped directly 1:1 to `zimg` / `descale` scaling functions."""
+
     width: int
+    """Output width of the target clip, passed directly to `zimg`/`descale`."""
     height: int
+    """Output height of the target clip, passed directly to `zimg`/`descale`."""
     src_width: float
+    """Width of the source region to (de)scale, passed directly to `zimg`/`descale`."""
     src_height: float
+    """Height of the source region to (de)scale, passed directly to `zimg`/`descale`."""
     src_top: float
+    """Vertical offset of the source region in pixels, passed directly to `zimg`/`descale`."""
     src_left: float
+    """Horizontal offset of the source region in pixels, passed directly to `zimg`/`descale`."""
     mode: str = "hw"
+    """
+    Scaling axes to include when generating keyword arguments via [kwargs][vsscale.ScalingArgs.kwargs]:
+
+    - `"w"`: only width (`src_width`, `src_left`).
+    - `"h"`: only height (`src_height`, `src_top`).
+    - `"hw"` or `"wh"`: both width and height.
+    """
 
     def _do(self) -> tuple[bool, bool]:
         return "h" in self.mode.lower(), "w" in self.mode.lower()
