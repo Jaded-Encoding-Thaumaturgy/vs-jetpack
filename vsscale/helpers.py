@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache, partial
@@ -11,7 +12,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, Self, overload
 from jetpytools import CustomTypeError, CustomValueError, FuncExcept, mod2, mod_x
 
 from vsexprtools import norm_expr
-from vskernels import MixedScalerProcess, SampleGridModel, Scaler, ScalerLike, is_scaler_like
+from vskernels import LeftShift, MixedScalerProcess, SampleGridModel, Scaler, ScalerLike, TopShift, is_scaler_like
 from vstools import FunctionUtil, Planes, VSFunctionNoArgs, get_w, vs
 
 if TYPE_CHECKING:
@@ -174,8 +175,7 @@ class ScalingArgs:
         height: int,
         width: int | None = None,
         *,
-        src_top: float = ...,
-        src_left: float = ...,
+        shift: tuple[TopShift, LeftShift] = ...,
         sample_grid_model: int = SampleGridModel.MATCH_EDGES,
         mode: str = "hw",
     ) -> Self: ...
@@ -189,8 +189,7 @@ class ScalingArgs:
         width: float | None = ...,
         base_height: int | None = ...,
         base_width: int | None = ...,
-        src_top: float = ...,
-        src_left: float = ...,
+        shift: tuple[TopShift, LeftShift] = ...,
         crop: tuple[LeftCrop, RightCrop, TopCrop, BottomCrop] | CropRel | CropAbs | None = ...,
         sample_grid_model: int = SampleGridModel.MATCH_EDGES,
         mode: str = "hw",
@@ -204,36 +203,59 @@ class ScalingArgs:
         width: int | float | None = None,  # noqa: PYI041
         base_height: int | None = None,
         base_width: int | None = None,
-        src_top: float = 0,
-        src_left: float = 0,
+        shift: tuple[TopShift, LeftShift] = (0, 0),
         crop: tuple[LeftCrop, RightCrop, TopCrop, BottomCrop] | CropRel | CropAbs | None = None,
         sample_grid_model: int = SampleGridModel.MATCH_EDGES,
         mode: str = "hw",
+        **kwargs: Any,
     ) -> Self:
         """
-        Get (de)scaling arguments for integer scaling.
+        Compute (de)scaling arguments, centering fractional dimensions within an integer container.
+
+        When fractional dimensions or cropping are used, the target region (`width` x `height`)
+        is centered inside `base_width` x `base_height`.
+
+        The resulting `src_top` and `src_left` on the returned `ScalingArgs` start from that centered fractional margin,
+        and `shift` is applied as a **relative** offset on top of it (not absolute coordinates).
 
         Args:
             base_clip: Source clip.
             height: Target (de)scaling height. Casting to float will ensure fractional calculations.
             width: Target (de)scaling width. Casting to float will ensure fractional calculations. If None, it will be
                 calculated from the height and the aspect ratio of the base_clip.
-            base_height: The height from which to contain the clip. If None, it will be calculated from the height.
-            base_width: The width from which to contain the clip. If None, it will be calculated from the width.
-            src_top: Vertical offset.
-            src_left: Horizontal offset.
+            base_height: Integer container height to fit the clip within. If None, defaults to `mod2(ceil(height))`.
+            base_width: Integer container width to fit the clip within. If None, defaults to `mod2(ceil(width))`.
+            shift: Relative `(top, left)` pixel shift added to the centered fractional margins
+                (`margin - floor(margin)`). Values can be negative to shift upward or leftward from center.
             crop: Tuple of cropping values, or relative/absolute crop specification.
+            sample_grid_model: Model used to align sampling grid.
             mode: Scaling mode:
 
                    - "w" means only the width is calculated.
                    - "h" means only the height is calculated.
                    - "hw" or "wh" mean both width and height are calculated.
 
-            sample_grid_model: Model used to align sampling grid.
-
         Returns:
             ScalingArgs object suitable for scaling functions.
         """
+        src_top = kwargs.pop("src_top", None)
+        src_left = kwargs.pop("src_left", None)
+
+        if src_top is not None or src_left is not None:
+            warnings.warn(
+                "`src_top` and `src_left` are deprecated and will be removed in a future version. "
+                "Use `shift=(src_top, src_left)` instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            shift = (
+                shift[0] if src_top is None else src_top,
+                shift[1] if src_left is None else src_left,
+            )
+
+        if kwargs:
+            raise TypeError(f"{cls.__name__}.from_args() got an unexpected keyword argument {next(iter(kwargs))!r}")
+
         if crop:
             if isinstance(crop, CropAbs):
                 crop = crop.to_rel(base_clip)
@@ -261,13 +283,15 @@ class ScalingArgs:
                 not sample_grid_model,
             ]
         ):
-            return cls(int(width), int(height), int(width), int(height), src_top, src_left, mode)
+            return cls(int(width), int(height), int(width), int(height), *shift, mode)
 
         if base_height is None:
             base_height = mod2(ceil(height))
 
         if base_width is None:
             base_width = mod2(ceil(width))
+
+        y_shift, x_shift = shift
 
         # half of (container - target), plus cropped portion
         margin_left = (base_width - width) / 2 + ratio_width * crop.left
@@ -289,14 +313,14 @@ class ScalingArgs:
             cropped_src_width = ratio_width * (base_clip.width - crop.left - crop.right)
 
         # Horizontal source offset: fractional remainder + user offset
-        cropped_src_left = margin_left - floor(margin_left) + src_left
+        cropped_src_left = margin_left - floor(margin_left) + x_shift
 
         if isinstance(height, int) and crop.top == crop.bottom == 0:
             cropped_src_height = float(cropped_height)
         else:
             cropped_src_height = ratio_height * (base_clip.height - crop.top - crop.bottom)
 
-        cropped_src_top = margin_top - floor(margin_top) + src_top
+        cropped_src_top = margin_top - floor(margin_top) + y_shift
 
         if sample_grid_model:
             sgm = SampleGridModel.from_param(sample_grid_model, cls.from_args)
