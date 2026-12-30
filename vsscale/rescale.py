@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from functools import wraps
-from typing import Any
+from typing import Any, overload
 
 from jetpytools import CustomValueError, cachedproperty
 
@@ -272,11 +272,45 @@ class Rescale(RescaleBase):
         ```
     """
 
+    @overload
     def __init__(
         self,
         clip: vs.VideoNode,
         /,
         height: int | float,  # noqa: PYI041
+        kernel: ComplexKernelLike,
+        upscaler: ScalerLike = ArtCNN,
+        downscaler: ScalerLike | None = None,
+        width: int | float | None = None,  # noqa: PYI041
+        base_height: int | None = None,
+        base_width: int | None = None,
+        crop: tuple[LeftCrop, RightCrop, TopCrop, BottomCrop] | None = None,
+        shift: tuple[TopShift, LeftShift] = (0, 0),
+        field_based: FieldBasedLike | bool | None = None,
+        border_handling: int = BorderHandling.MIRROR,
+        sample_grid_model: int = SampleGridModel.MATCH_EDGES,
+        **kwargs: Any,
+    ) -> None: ...
+    @overload
+    def __init__(
+        self,
+        clip: vs.VideoNode,
+        /,
+        height: ScalingArgs,
+        kernel: ComplexKernelLike,
+        upscaler: ScalerLike = ArtCNN,
+        downscaler: ScalerLike | None = None,
+        *,
+        crop: tuple[LeftCrop, RightCrop, TopCrop, BottomCrop] | None = None,
+        field_based: FieldBasedLike | bool | None = None,
+        border_handling: int = BorderHandling.MIRROR,
+        **kwargs: Any,
+    ) -> None: ...
+    def __init__(
+        self,
+        clip: vs.VideoNode,
+        /,
+        height: int | float | ScalingArgs,  # noqa: PYI041
         kernel: ComplexKernelLike,
         upscaler: ScalerLike = ArtCNN,
         downscaler: ScalerLike | None = None,
@@ -296,6 +330,8 @@ class Rescale(RescaleBase):
         Args:
             clip: Clip to be rescaled.
             height: Height to be descaled to. If passed as a float, a fractional descale is performed.
+                Can also be a pre-built [ScalingArgs][vsscale.ScalingArgs] instance, in which case
+                ``width``, ``base_height``, ``base_width``, ``shift``, and ``sample_grid_model`` are ignored.
             kernel: Kernel used for descaling.
             upscaler: Scaler that supports doubling. Defaults to ``ArtCNN``.
             downscaler: Scaler used to downscale the upscaled clip back to input resolution.
@@ -320,30 +356,28 @@ class Rescale(RescaleBase):
                 Defaults to ``0``.
             sample_grid_model: Model used to align sampling grid.
         """
+        if isinstance(height, ScalingArgs):
+            descale_args = height
+            check_sgm = False
+        else:
+            descale_args = ScalingArgs.from_args(
+                clip, height, width, base_height, base_width, shift, crop, sample_grid_model, mode="hw"
+            )
+            check_sgm = True
+
         self._line_mask: vs.VideoNode | None = None
         self._credit_mask: vs.VideoNode | None = None
         self._ignore_mask: vs.VideoNode | None = None
         self._crop = crop or CropRel()
         self._pre = clip
+        self.descale_args = descale_args
 
-        self.descale_args = ScalingArgs.from_args(
-            clip, height, width, base_height, base_width, shift[0], shift[1], crop, sample_grid_model, mode="hw"
-        )
-
-        super().__init__(
-            clip,
-            kernel,
-            upscaler,
-            downscaler,
-            field_based,
-            border_handling,
-            **kwargs,
-        )
+        super().__init__(clip, kernel, upscaler, downscaler, field_based, border_handling, **kwargs)
 
         if self._crop > (0, 0, 0, 0):
             self._clipy = self._clipy.std.Crop(*self._crop)
 
-        if "sample_grid_model" in self._kernel.kwargs:
+        if check_sgm and "sample_grid_model" in self._kernel.kwargs:
             raise CustomValueError(
                 "`sample_grid_model` cannot be passed to a kernel instance. "  # no fmt
                 "Pass it to the `Rescale` constructor instead."
