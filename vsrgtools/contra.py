@@ -62,7 +62,7 @@ def contrasharpening(
 
 
 def contrasharpening_dehalo(
-    flt: vs.VideoNode, src: vs.VideoNode, level: float = 3.5, planes: Planes = 0
+    flt: vs.VideoNode, src: vs.VideoNode, level: float = 1.4, planes: Planes = 0
 ) -> vs.VideoNode:
     """
     Contrasharpening for dehalo.
@@ -84,6 +84,6 @@ def contrasharpening_dehalo(
         [flt, src, blur, blur2],
         "x z a - {level} * + x y min x y max clamp",
         planes,
-        level=level,
+        level=level * 2.5,
         func=contrasharpening_dehalo,
     )
