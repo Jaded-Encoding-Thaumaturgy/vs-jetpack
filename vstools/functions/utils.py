@@ -829,7 +829,7 @@ def stack_planes(
             case False:
                 planes = split(clip)
             case _:
-                planes = split(core.std.Expr(clip, ["", f"x {offset_chroma} +"]))
+                planes = split(core.zexpr.Expr(clip, ["", f"x {offset_chroma} +"]))
     else:
         planes = split(clip)
 
