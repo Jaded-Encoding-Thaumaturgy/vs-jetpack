@@ -1396,8 +1396,8 @@ class QTGMCGraph(VSObject):
 
                 resharp = norm_expr(
                     [clip, source_min, source_max],
-                    "x y z + 2 / dup {dampen} - swap {dampen} + clamp",
-                    dampen=scale_delta(self.builder.sharpen_dampen, 8, self.clip),
+                    "{dampen} scale_delta:8 D! x y z + 2 / dup D@ - swap D@ + clamp",
+                    dampen=self.builder.sharpen_dampen,
                     func=self.func,
                 )
 
@@ -1444,9 +1444,9 @@ class QTGMCGraph(VSObject):
 
                 clip = norm_expr(
                     [clip, source_min, source_max],
-                    "x y {undershoot} - z {overshoot} + clamp",
-                    undershoot=scale_delta(undershoot, 8, self.clip),
-                    overshoot=scale_delta(overshoot, 8, self.clip),
+                    "x y {undershoot} scale_delta:8 - z {overshoot} scale_delta:8 + clamp",
+                    undershoot=undershoot,
+                    overshoot=overshoot,
                     func=self.func,
                 )
         elif self.builder.sharpen_limit_mode.is_temporal:
