@@ -1752,30 +1752,6 @@ class VideoNode(RawNode):
     descale: Final[_descale._VideoNode_bound.Plugin]
     """Undo linear interpolation"""
 # </attribute/VideoNode_bound/descale>
-# <attribute/VideoNode_bound/dfttest2_cpu>
-    dfttest2_cpu: Final[_dfttest2_cpu._VideoNode_bound.Plugin]
-    """DFTTest2 (CPU)"""
-# </attribute/VideoNode_bound/dfttest2_cpu>
-# <attribute/VideoNode_bound/dfttest2_cuda>
-    dfttest2_cuda: Final[_dfttest2_cuda._VideoNode_bound.Plugin]
-    """DFTTest2 (CUDA)"""
-# </attribute/VideoNode_bound/dfttest2_cuda>
-# <attribute/VideoNode_bound/dfttest2_gcc>
-    dfttest2_gcc: Final[_dfttest2_gcc._VideoNode_bound.Plugin]
-    """DFTTest2 (GCC vector extension)"""
-# </attribute/VideoNode_bound/dfttest2_gcc>
-# <attribute/VideoNode_bound/dfttest2_hip>
-    dfttest2_hip: Final[_dfttest2_hip._VideoNode_bound.Plugin]
-    """DFTTest2 (hipFFT)"""
-# </attribute/VideoNode_bound/dfttest2_hip>
-# <attribute/VideoNode_bound/dfttest2_hiprtc>
-    dfttest2_hiprtc: Final[_dfttest2_hiprtc._VideoNode_bound.Plugin]
-    """DFTTest2 (HIPRTC)"""
-# </attribute/VideoNode_bound/dfttest2_hiprtc>
-# <attribute/VideoNode_bound/dfttest2_nvrtc>
-    dfttest2_nvrtc: Final[_dfttest2_nvrtc._VideoNode_bound.Plugin]
-    """DFTTest2 (NVRTC)"""
-# </attribute/VideoNode_bound/dfttest2_nvrtc>
 # <attribute/VideoNode_bound/dmetrics>
     dmetrics: Final[_dmetrics._VideoNode_bound.Plugin]
     """Decomb Metrics"""
@@ -2044,30 +2020,6 @@ class Core:
     descale: Final[_descale._Core_bound.Plugin]
     """Undo linear interpolation"""
 # </attribute/Core_bound/descale>
-# <attribute/Core_bound/dfttest2_cpu>
-    dfttest2_cpu: Final[_dfttest2_cpu._Core_bound.Plugin]
-    """DFTTest2 (CPU)"""
-# </attribute/Core_bound/dfttest2_cpu>
-# <attribute/Core_bound/dfttest2_cuda>
-    dfttest2_cuda: Final[_dfttest2_cuda._Core_bound.Plugin]
-    """DFTTest2 (CUDA)"""
-# </attribute/Core_bound/dfttest2_cuda>
-# <attribute/Core_bound/dfttest2_gcc>
-    dfttest2_gcc: Final[_dfttest2_gcc._Core_bound.Plugin]
-    """DFTTest2 (GCC vector extension)"""
-# </attribute/Core_bound/dfttest2_gcc>
-# <attribute/Core_bound/dfttest2_hip>
-    dfttest2_hip: Final[_dfttest2_hip._Core_bound.Plugin]
-    """DFTTest2 (hipFFT)"""
-# </attribute/Core_bound/dfttest2_hip>
-# <attribute/Core_bound/dfttest2_hiprtc>
-    dfttest2_hiprtc: Final[_dfttest2_hiprtc._Core_bound.Plugin]
-    """DFTTest2 (HIPRTC)"""
-# </attribute/Core_bound/dfttest2_hiprtc>
-# <attribute/Core_bound/dfttest2_nvrtc>
-    dfttest2_nvrtc: Final[_dfttest2_nvrtc._Core_bound.Plugin]
-    """DFTTest2 (NVRTC)"""
-# </attribute/Core_bound/dfttest2_nvrtc>
 # <attribute/Core_bound/dmetrics>
     dmetrics: Final[_dmetrics._Core_bound.Plugin]
     """Decomb Metrics"""
@@ -2409,114 +2361,6 @@ class _descale:
             def Spline64(self, /, width: _IntLike, height: _IntLike, blur: _FloatLike | None = None, post_conv: _FloatLike | _SequenceLike[_FloatLike] | None = None, src_left: _FloatLike | None = None, src_top: _FloatLike | None = None, src_width: _FloatLike | None = None, src_height: _FloatLike | None = None, border_handling: _IntLike | None = None, ignore_mask: VideoNode | None = None, force: _IntLike | None = None, force_h: _IntLike | None = None, force_v: _IntLike | None = None, opt: _IntLike | None = None) -> VideoNode: ...
 
 # </implementation/descale>
-
-# <implementation/dfttest2_cpu>
-class _dfttest2_cpu:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, clip: VideoNode, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, opt: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def RDFT(self, /, data: _FloatLike | _SequenceLike[_FloatLike], shape: _IntLike | _SequenceLike[_IntLike]) -> float | list[float]: ...
-            @_Wrapper.Function
-            def Version(self, /) -> Any: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, opt: _IntLike | None = None) -> VideoNode: ...
-
-# </implementation/dfttest2_cpu>
-
-# <implementation/dfttest2_cuda>
-class _dfttest2_cuda:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, clip: VideoNode, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, in_place: _IntLike | None = None, device_id: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def RDFT(self, /, data: _FloatLike | _SequenceLike[_FloatLike], shape: _IntLike | _SequenceLike[_IntLike]) -> float | list[float]: ...
-            @_Wrapper.Function
-            def Version(self, /) -> Any: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, in_place: _IntLike | None = None, device_id: _IntLike | None = None) -> VideoNode: ...
-
-# </implementation/dfttest2_cuda>
-
-# <implementation/dfttest2_gcc>
-class _dfttest2_gcc:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, clip: VideoNode, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def RDFT(self, /, data: _FloatLike | _SequenceLike[_FloatLike], shape: _IntLike | _SequenceLike[_IntLike]) -> float | list[float]: ...
-            @_Wrapper.Function
-            def Version(self, /) -> Any: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None) -> VideoNode: ...
-
-# </implementation/dfttest2_gcc>
-
-# <implementation/dfttest2_hip>
-class _dfttest2_hip:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, clip: VideoNode, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, in_place: _IntLike | None = None, device_id: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def RDFT(self, /, data: _FloatLike | _SequenceLike[_FloatLike], shape: _IntLike | _SequenceLike[_IntLike]) -> float | list[float]: ...
-            @_Wrapper.Function
-            def Version(self, /) -> Any: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, in_place: _IntLike | None = None, device_id: _IntLike | None = None) -> VideoNode: ...
-
-# </implementation/dfttest2_hip>
-
-# <implementation/dfttest2_hiprtc>
-class _dfttest2_hiprtc:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, clip: VideoNode, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, device_id: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def RDFT(self, /, data: _FloatLike | _SequenceLike[_FloatLike], shape: _IntLike | _SequenceLike[_IntLike]) -> float | list[float]: ...
-            @_Wrapper.Function
-            def Version(self, /) -> Any: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, device_id: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
-
-# </implementation/dfttest2_hiprtc>
-
-# <implementation/dfttest2_nvrtc>
-class _dfttest2_nvrtc:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, clip: VideoNode, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, device_id: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def RDFT(self, /, data: _FloatLike | _SequenceLike[_FloatLike], shape: _IntLike | _SequenceLike[_IntLike]) -> float | list[float]: ...
-            @_Wrapper.Function
-            def Version(self, /) -> Any: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def DFTTest(self, /, window: _FloatLike | _SequenceLike[_FloatLike], sigma: _FloatLike | _SequenceLike[_FloatLike], sigma2: _FloatLike, pmin: _FloatLike, pmax: _FloatLike, filter_type: _IntLike, radius: _IntLike | None = None, block_size: _IntLike | None = None, block_step: _IntLike | None = None, zero_mean: _IntLike | None = None, window_freq: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, device_id: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
-
-# </implementation/dfttest2_nvrtc>
 
 # <implementation/dmetrics>
 class _dmetrics:
@@ -3581,7 +3425,7 @@ class _vszip:
             @_Wrapper.Function
             def AdaptiveGrainMask(self, /, clip: VideoNode, luma_scaling: _FloatLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
-            def BM3D(self, /, clip: VideoNode, ref: VideoNode | None = None, sigma: _FloatLike | _SequenceLike[_FloatLike] | None = None, block_step: _IntLike | _SequenceLike[_IntLike] | None = None, bm_range: _IntLike | _SequenceLike[_IntLike] | None = None, radius: _IntLike | None = None, ps_num: _IntLike | _SequenceLike[_IntLike] | None = None, ps_range: _IntLike | _SequenceLike[_IntLike] | None = None, chroma: _IntLike | None = None, bm_error_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_2d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_1d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None) -> VideoNode: ...
+            def BM3D(self, /, clip: VideoNode, ref: VideoNode | None = None, sigma: _FloatLike | _SequenceLike[_FloatLike] | None = None, block_step: _IntLike | _SequenceLike[_IntLike] | None = None, bm_range: _IntLike | _SequenceLike[_IntLike] | None = None, radius: _IntLike | None = None, ps_num: _IntLike | _SequenceLike[_IntLike] | None = None, ps_range: _IntLike | _SequenceLike[_IntLike] | None = None, chroma: _IntLike | None = None, bm_error_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_2d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_1d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, extractor_exp: _IntLike | None = None, zero_init: _IntLike | None = None, fast_fused: _IntLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
             def BilateralDirect(self, /, clip: VideoNode, sigma_spatial: _FloatLike | _SequenceLike[_FloatLike] | None = None, sigma_color: _FloatLike | _SequenceLike[_FloatLike] | None = None, radius: _IntLike | _SequenceLike[_IntLike] | None = None, ref: VideoNode | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, use_shared_memory: _IntLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
@@ -3617,6 +3461,8 @@ class _vszip:
             @_Wrapper.Function
             def EEDI3H(self, /, clip: VideoNode, field: _IntLike, dh: _IntLike | None = None, alpha: _FloatLike | None = None, beta: _FloatLike | None = None, gamma: _FloatLike | None = None, nrad: _IntLike | None = None, mdis: _IntLike | None = None, hp: _IntLike | None = None, vcheck: _IntLike | None = None, vthresh0: _FloatLike | None = None, vthresh1: _FloatLike | None = None, vthresh2: _FloatLike | None = None, sclip: VideoNode | None = None, mclip: VideoNode | None = None) -> VideoNode: ...
             @_Wrapper.Function
+            def FGrain(self, /, clip: VideoNode, num_iterations: _IntLike | None = None, grain_radius_mean: _FloatLike | None = None, grain_radius_std: _FloatLike | None = None, sigma: _FloatLike | None = None, seed: _IntLike | None = None, mode: _IntLike | None = None) -> VideoNode: ...
+            @_Wrapper.Function
             def GaussBlur(self, /, clip: VideoNode, sigma: _FloatLike | _SequenceLike[_FloatLike] | None = None) -> VideoNode: ...
             @_Wrapper.Function
             def ImageRead(self, /, path: _AnyStr | _SequenceLike[_AnyStr], validate: _IntLike | None = None) -> VideoNode: ...
@@ -3639,6 +3485,8 @@ class _vszip:
             @_Wrapper.Function
             def RFS(self, /, clipa: VideoNode, clipb: VideoNode, frames: _IntLike | _SequenceLike[_IntLike], mismatch: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None) -> VideoNode: ...
             @_Wrapper.Function
+            def Resample(self, /, clip: VideoNode, width: _IntLike, height: _IntLike, filter: _AnyStr | None = None, clamp: _FloatLike | None = None, blur: _FloatLike | None = None, taper: _FloatLike | None = None, radius: _FloatLike | None = None, param1: _FloatLike | None = None, param2: _FloatLike | None = None, src_width: _FloatLike | None = None, src_height: _FloatLike | None = None, sx: _FloatLike | None = None, sy: _FloatLike | None = None, antiring: _FloatLike | None = None, sigmoidize: _IntLike | None = None, sigmoid_center: _FloatLike | None = None, sigmoid_slope: _FloatLike | None = None, linearize: _IntLike | None = None, trc: _IntLike | None = None, min_luma: _FloatLike | None = None) -> VideoNode: ...
+            @_Wrapper.Function
             def SSIMULACRA2(self, /, reference: VideoNode, distorted: VideoNode) -> VideoNode: ...
             @_Wrapper.Function
             def Tonemap(self, /, clip: VideoNode, src_csp: _IntLike | None = None, dst_csp: _IntLike | None = None, dst_prim: _IntLike | None = None, src_max: _FloatLike | None = None, src_min: _FloatLike | None = None, dst_max: _FloatLike | None = None, dst_min: _FloatLike | None = None, dynamic_peak_detection: _IntLike | None = None, smoothing_period: _FloatLike | None = None, scene_threshold_low: _FloatLike | None = None, scene_threshold_high: _FloatLike | None = None, percentile: _FloatLike | None = None, black_cutoff: _FloatLike | None = None, gamut_mapping: _IntLike | None = None, tone_mapping_function: _IntLike | None = None, tone_mapping_function_s: _AnyStr | None = None, tone_mapping_param: _FloatLike | None = None, metadata: _IntLike | None = None, use_dovi: _IntLike | None = None, dovi_el: VideoNode | None = None, show_clipping: _IntLike | None = None, contrast_recovery: _FloatLike | None = None, contrast_smoothness: _FloatLike | None = None, lut_size: _IntLike | None = None, mastering_clip: _FloatLike | None = None, film_strength: _FloatLike | None = None, inverse_tone_mapping: _IntLike | None = None, knee_adaptation: _FloatLike | None = None, knee_minimum: _FloatLike | None = None, knee_maximum: _FloatLike | None = None, knee_default: _FloatLike | None = None, knee_offset: _FloatLike | None = None, slope_tuning: _FloatLike | None = None, slope_offset: _FloatLike | None = None, spline_contrast: _FloatLike | None = None, reinhard_contrast: _FloatLike | None = None, linear_knee: _FloatLike | None = None, exposure: _FloatLike | None = None, gamut_expansion: _IntLike | None = None, lut3d_size: _IntLike | _SequenceLike[_IntLike] | None = None, lut3d_tricubic: _IntLike | None = None, perceptual_deadzone: _FloatLike | None = None, perceptual_strength: _FloatLike | None = None, colorimetric_gamma: _FloatLike | None = None, softclip_knee: _FloatLike | None = None, softclip_desat: _FloatLike | None = None, cache_frame: _IntLike | None = None) -> VideoNode: ...
@@ -3654,7 +3502,7 @@ class _vszip:
             @_Wrapper.Function
             def AdaptiveGrainMask(self, /, luma_scaling: _FloatLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
-            def BM3D(self, /, ref: VideoNode | None = None, sigma: _FloatLike | _SequenceLike[_FloatLike] | None = None, block_step: _IntLike | _SequenceLike[_IntLike] | None = None, bm_range: _IntLike | _SequenceLike[_IntLike] | None = None, radius: _IntLike | None = None, ps_num: _IntLike | _SequenceLike[_IntLike] | None = None, ps_range: _IntLike | _SequenceLike[_IntLike] | None = None, chroma: _IntLike | None = None, bm_error_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_2d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_1d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None) -> VideoNode: ...
+            def BM3D(self, /, ref: VideoNode | None = None, sigma: _FloatLike | _SequenceLike[_FloatLike] | None = None, block_step: _IntLike | _SequenceLike[_IntLike] | None = None, bm_range: _IntLike | _SequenceLike[_IntLike] | None = None, radius: _IntLike | None = None, ps_num: _IntLike | _SequenceLike[_IntLike] | None = None, ps_range: _IntLike | _SequenceLike[_IntLike] | None = None, chroma: _IntLike | None = None, bm_error_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_2d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, transform_1d_s: _AnyStr | _SequenceLike[_AnyStr] | None = None, extractor_exp: _IntLike | None = None, zero_init: _IntLike | None = None, fast_fused: _IntLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
             def BilateralDirect(self, /, sigma_spatial: _FloatLike | _SequenceLike[_FloatLike] | None = None, sigma_color: _FloatLike | _SequenceLike[_FloatLike] | None = None, radius: _IntLike | _SequenceLike[_IntLike] | None = None, ref: VideoNode | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, use_shared_memory: _IntLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
@@ -3690,6 +3538,8 @@ class _vszip:
             @_Wrapper.Function
             def EEDI3H(self, /, field: _IntLike, dh: _IntLike | None = None, alpha: _FloatLike | None = None, beta: _FloatLike | None = None, gamma: _FloatLike | None = None, nrad: _IntLike | None = None, mdis: _IntLike | None = None, hp: _IntLike | None = None, vcheck: _IntLike | None = None, vthresh0: _FloatLike | None = None, vthresh1: _FloatLike | None = None, vthresh2: _FloatLike | None = None, sclip: VideoNode | None = None, mclip: VideoNode | None = None) -> VideoNode: ...
             @_Wrapper.Function
+            def FGrain(self, /, num_iterations: _IntLike | None = None, grain_radius_mean: _FloatLike | None = None, grain_radius_std: _FloatLike | None = None, sigma: _FloatLike | None = None, seed: _IntLike | None = None, mode: _IntLike | None = None) -> VideoNode: ...
+            @_Wrapper.Function
             def GaussBlur(self, /, sigma: _FloatLike | _SequenceLike[_FloatLike] | None = None) -> VideoNode: ...
             @_Wrapper.Function
             def LimitFilter(self, /, src: VideoNode, ref: VideoNode | None = None, dark_thr: _FloatLike | _SequenceLike[_FloatLike] | None = None, bright_thr: _FloatLike | _SequenceLike[_FloatLike] | None = None, elast: _FloatLike | _SequenceLike[_FloatLike] | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None) -> VideoNode: ...
@@ -3709,6 +3559,8 @@ class _vszip:
             def PlaneMinMax(self, /, minthr: _FloatLike | None = None, maxthr: _FloatLike | None = None, clipb: VideoNode | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, prop: _AnyStr | None = None) -> VideoNode: ...
             @_Wrapper.Function
             def RFS(self, /, clipb: VideoNode, frames: _IntLike | _SequenceLike[_IntLike], mismatch: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None) -> VideoNode: ...
+            @_Wrapper.Function
+            def Resample(self, /, width: _IntLike, height: _IntLike, filter: _AnyStr | None = None, clamp: _FloatLike | None = None, blur: _FloatLike | None = None, taper: _FloatLike | None = None, radius: _FloatLike | None = None, param1: _FloatLike | None = None, param2: _FloatLike | None = None, src_width: _FloatLike | None = None, src_height: _FloatLike | None = None, sx: _FloatLike | None = None, sy: _FloatLike | None = None, antiring: _FloatLike | None = None, sigmoidize: _IntLike | None = None, sigmoid_center: _FloatLike | None = None, sigmoid_slope: _FloatLike | None = None, linearize: _IntLike | None = None, trc: _IntLike | None = None, min_luma: _FloatLike | None = None) -> VideoNode: ...
             @_Wrapper.Function
             def SSIMULACRA2(self, /, distorted: VideoNode) -> VideoNode: ...
             @_Wrapper.Function

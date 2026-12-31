@@ -477,38 +477,6 @@ wheels = [
 ]
 
 [[package]]
-name = "dfttest2"
-version = "11.1.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/71/811f132feebbfff708ca2c5e0f982e08819a83d39ac4a20947cdf8d97ac3/dfttest2-11.1.1.tar.gz", hash = "sha256:bc54347323f7227bd4062b65b28d579beb776d0f3ceee6d038f4e6e8d25c361e", size = 364973, upload-time = "2026-11-06T22:29:48.683Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/fb/d3f82eb02bf372890596156381c2b03bce17abe329508ad5231b34d18a8e/dfttest2-11.1.1-py3-none-any.whl", hash = "sha256:e89f40a20a32ad439e7ecee5aa314f2b3c996695c8d2482eb450524b1fb1dcf2", size = 21261, upload-time = "2026-11-06T22:29:47.288Z" },
-]
-
-[package.optional-dependencies]
-cpu = [
-    { name = "vapoursynth-dfttest2-cpu" },
-]
-cufft = [
-    { name = "vapoursynth-dfttest2-cuda" },
-]
-gcc = [
-    { name = "vapoursynth-dfttest2-gcc" },
-]
-hipfft = [
-    { name = "vapoursynth-dfttest2-hip" },
-]
-hiprtc = [
-    { name = "vapoursynth-dfttest2-hiprtc" },
-]
-nvrtc = [
-    { name = "vapoursynth-dfttest2-nvrtc" },
-]
-
-[[package]]
 name = "docstring-parser"
 version = "0.18.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1344,20 +1312,6 @@ wheels = [
 ]
 
 [[package]]
-name = "nvidia-cufft"
-version = "12.5.0.14"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "nvidia-nvjitlink" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1d/64/a71dc77eaca1623d1ff61f84045f2d21fb50a77796551e062bb8a989326d/nvidia_cufft-12.5.0.14-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:091cde103312d6e09366122fe3f67092dcfd94cc9785029d695d6bcffaa76fdf", size = 165074034, upload-time = "2026-11-04T23:27:54.684Z" },
-    { url = "https://files.pythonhosted.org/packages/c6/8f/f909edaadf9a7acf1b92f805a384b6984193bd595b45005f8e320d4170cf/nvidia_cufft-12.5.0.14-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b8be26837a5abad2b5b74f3e92dd29f622a42934b355be0961a48712cbba23ad", size = 165072555, upload-time = "2026-11-04T23:28:25.686Z" },
-    { url = "https://files.pythonhosted.org/packages/94/79/8f2a7125f560b86571c0be3dbf10e33041187bc4a8cf66107541fe8e5cce/nvidia_cufft-12.5.0.14-py3-none-win_amd64.whl", hash = "sha256:78e7585159ecf37d73af1ce43a5dea7fd3360e1af71cde08f070c07966a336bc", size = 164476208, upload-time = "2026-11-04T23:36:37.446Z" },
-    { url = "https://files.pythonhosted.org/packages/9c/78/ec6cff1d3ba1d743acd7d6889db148fa00b97038bce8b169e49edb7c5a1b/nvidia_cufft-12.5.0.14-py3-none-win_arm64.whl", hash = "sha256:77eaacecf83758e8e20458a199d56359d46596e3a2814af741f27d1f483381e9", size = 165385033, upload-time = "2026-11-04T23:41:34.766Z" },
-]
-
-[[package]]
 name = "nvidia-curand"
 version = "10.4.5.25"
 source = { registry = "https://pypi.org/simple" }
@@ -1366,17 +1320,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/12/63/636e5dc9afb2959bfc0042a357d5567358df829b66c96d9fc36d77dc0596/nvidia_curand-10.4.5.25-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:22bb226a857e5888fe6b54ae465fc4371296bcff13a35f79e19691bcf454f529", size = 77113015, upload-time = "2026-11-04T23:29:04.942Z" },
     { url = "https://files.pythonhosted.org/packages/ee/b6/5b38490991b6875ae60c4f41e190ac91cadd1e6a1324b152999cc4a3f580/nvidia_curand-10.4.5.25-py3-none-win_amd64.whl", hash = "sha256:f6a02a70f5b9715235df31a164a4bf3237a45be1600a5f435f5e4a0d8682eb22", size = 77330709, upload-time = "2026-11-04T23:36:49.798Z" },
     { url = "https://files.pythonhosted.org/packages/c7/1c/4806430849d745b8133481fe9c6ac0d47d2ca5c54f2ae34c4f64b7cb7032/nvidia_curand-10.4.5.25-py3-none-win_arm64.whl", hash = "sha256:c998546b8bd1c746f2872cc11ec4c79b006dfed2a5b0acd25e7b710522b2d7f4", size = 77108234, upload-time = "2026-11-04T23:41:50.279Z" },
-]
-
-[[package]]
-name = "nvidia-nvjitlink"
-version = "13.5.37"
-source = { registry = "https://pypi.org/simple" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/1f/2321702b8d60b4b4dd18b957f61612dbac9cb1c07e940cf6582106b7c8b8/nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:280d7cb9649704145f074b8dbde500de04ce02d0872e066e20a83c17bcaa93eb", size = 46642491, upload-time = "2026-11-04T23:33:31.696Z" },
-    { url = "https://files.pythonhosted.org/packages/24/15/dd228f798cd01d7aeaf19d872b2b20f9aeafc1a7d8b6bfaa878b30b8d6f7/nvidia_nvjitlink-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:893f6f9a55b2720ed94913b5ba3332e972da8c78dfa2863d0244403dbd528ffc", size = 45253761, upload-time = "2026-11-04T23:33:22.854Z" },
-    { url = "https://files.pythonhosted.org/packages/a7/53/c43398492e8374880d5e01c23c4dac33ba0c3bd03515d6ecc574254c0967/nvidia_nvjitlink-13.5.37-py3-none-win_amd64.whl", hash = "sha256:4465d4e8f2212118220b580c82523c5654f93a62906bd51d29d79bdfc12376c1", size = 41467665, upload-time = "2026-11-04T23:38:44.689Z" },
-    { url = "https://files.pythonhosted.org/packages/d7/4a/1ff9ab7d0c961a1b5539f8291c881bea82adbbf8ba40a9e81f9c9b3a8d5d/nvidia_nvjitlink-13.5.37-py3-none-win_arm64.whl", hash = "sha256:eb30348ae64c525180a280025dd12a089c3e2e1dc4e19cdd58f68c6edc622404", size = 38552904, upload-time = "2026-11-04T23:43:27.658Z" },
 ]
 
 [[package]]
@@ -2398,94 +2341,6 @@ wheels = [
 ]
 
 [[package]]
-name = "vapoursynth-dfttest2-cpu"
-version = "11.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/26/951dfe9ccc9d892d669f2ba28470fe34e3fe0a1a92ba58c5f06d46ed9eb0/vapoursynth_dfttest2_cpu-11.2.0.tar.gz", hash = "sha256:642f7012eb5c2595efcb0a97016495bfff965ba65cbedaecce212346e8f80927", size = 364903, upload-time = "2026-11-29T00:40:23.314Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/53/18d011ddc5b95edfa8cf83a13567ce2ab320c694a626d9de694e5433ee1a/vapoursynth_dfttest2_cpu-11.2.0-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:fb7e6f3a860fcc35dd8ab1f803a2800f34904c4483ccc5e9e2e5750011f23c79", size = 162877, upload-time = "2026-11-29T00:40:18.104Z" },
-    { url = "https://files.pythonhosted.org/packages/fb/c5/e0eee6a0cba4bad977d649c3fce2d70ce9c613f84e6c5da4837b849e4ca8/vapoursynth_dfttest2_cpu-11.2.0-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8f2aa831c0ad35a32f9ba953100277e415bc89f458bb4b97e730120f16cc5ca5", size = 164154, upload-time = "2026-11-29T00:40:19.519Z" },
-    { url = "https://files.pythonhosted.org/packages/48/1f/45b9c31409ca989bbdda28de635a9e30545786c2ea804508f3b9e1dd85d2/vapoursynth_dfttest2_cpu-11.2.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:66146f4b70fc10e75d7934bad9de600762a64386c5dd9c79ae06d5b4e75afada", size = 1196115, upload-time = "2026-11-29T00:40:20.677Z" },
-    { url = "https://files.pythonhosted.org/packages/a9/70/e1d8a086f3e3824200c295d0c54b5204a65a53e578c170dba140eec22079/vapoursynth_dfttest2_cpu-11.2.0-py3-none-win_amd64.whl", hash = "sha256:8852ffbac9956e6aa1596d7a04c8c354a5a1729bd5499ebebb19cc91ff030b67", size = 230202, upload-time = "2026-11-29T00:40:22.1Z" },
-]
-
-[[package]]
-name = "vapoursynth-dfttest2-cuda"
-version = "11.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "nvidia-cufft" },
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/71/5a/de8181410931941c7b9e5a2829763df2039d2934ee211c0b11854986017d/vapoursynth_dfttest2_cuda-11.2.0.tar.gz", hash = "sha256:d226134ef341a07e099d8cead739998a85a04633ff47f38475f1f6b4548774ab", size = 365123, upload-time = "2026-11-29T00:49:34.389Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/c2/f1e5ebba487291a91ff2a493addde2838111c392b86bcd9b3d8ec20b9dfb/vapoursynth_dfttest2_cuda-11.2.0-py3-none-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7720af359c61267e01e2c56ed50a9e7cc9931027e6633d1107a90f5adb6c6d9d", size = 168744, upload-time = "2026-11-29T00:49:29.381Z" },
-    { url = "https://files.pythonhosted.org/packages/f4/b5/f4193762fb774846c2468d2429f18733b4b1cbc4aad16c0af0939773ab2c/vapoursynth_dfttest2_cuda-11.2.0-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:1a41818a149e6f78bdd86b20b886fa0bb60479f1bacdf110481fa72c8ae28206", size = 185922, upload-time = "2026-11-29T00:49:30.869Z" },
-    { url = "https://files.pythonhosted.org/packages/0a/4d/d4ce4f07e2d5ed3e7665e35e149525ecb31809b763c369bef0a28868abef/vapoursynth_dfttest2_cuda-11.2.0-py3-none-win_amd64.whl", hash = "sha256:9cb726c4a0660bfe9b29469f58ec4bd0964ffe5597a1f07c32d0bae926702712", size = 352272, upload-time = "2026-11-29T00:49:32.673Z" },
-]
-
-[[package]]
-name = "vapoursynth-dfttest2-gcc"
-version = "11.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/94/42/05bf4a329c70bcfee6bcd9c5f4e17349f3d85758f99af72f93169c117b3c/vapoursynth_dfttest2_gcc-11.2.0.tar.gz", hash = "sha256:f63e5624139a1b2d3a4659d8c1bdbc983f9c06473fbdf69dbc9ea1a68625673a", size = 364233, upload-time = "2026-11-29T00:44:18.77Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/4c/e0c687e383023de3a5eca6ce62f03ddaa416bfa61c870c60364b459a0d25/vapoursynth_dfttest2_gcc-11.2.0-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:d14f27b89250600ae347cdc94b7e012d0d0cb482b7cb4168d1e6021212c9565a", size = 97954, upload-time = "2026-11-29T00:44:10.685Z" },
-    { url = "https://files.pythonhosted.org/packages/88/d3/47fc08d9c704baa67b69e7f37958eacf104ae34bf06364c2971139728ef7/vapoursynth_dfttest2_gcc-11.2.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:ad79e421144d945b0a7163d2b50ad3db20ad5251c02a8f1e8dc244a3b24c4eb2", size = 134107, upload-time = "2026-11-29T00:44:11.814Z" },
-    { url = "https://files.pythonhosted.org/packages/d1/f6/8b56af4cad5d1cf55e0e85de577aad2a18c25855daddb2490b189b9a65cb/vapoursynth_dfttest2_gcc-11.2.0-py3-none-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:50ff33c7e4fc71f1f5b0067be5b0481d2e81e575d1c31a52c6fc4c2229486f1b", size = 146520, upload-time = "2026-11-29T00:44:13.093Z" },
-    { url = "https://files.pythonhosted.org/packages/a0/a3/288355be530eb4a155dc40370c73a7bcef8689f8928e1bbbb2c300f52a7f/vapoursynth_dfttest2_gcc-11.2.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:e2d0ac748c158220421b16d6afbb9a67a373fdd6bd04a20b9a49d23f7dc2628a", size = 100244, upload-time = "2026-11-29T00:44:14.137Z" },
-    { url = "https://files.pythonhosted.org/packages/26/92/bc1cda91bc7986bfa7358da26774685ef3493aca818489109b2c45289c75/vapoursynth_dfttest2_gcc-11.2.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:67a55a37c87787094ef90cc80df4e62edacbc04d74fde1cf227f5d90128a9c09", size = 1131113, upload-time = "2026-11-29T00:44:15.15Z" },
-    { url = "https://files.pythonhosted.org/packages/81/c6/e7ee3ea60bba49d58546f029aa944551d4aef6ef6caf2873221e63e0fee8/vapoursynth_dfttest2_gcc-11.2.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:e015c1f6712357002aad652c72d623513e9eeb12e941a24bfdfd3056a58268aa", size = 1132082, upload-time = "2026-11-29T00:44:16.547Z" },
-    { url = "https://files.pythonhosted.org/packages/42/97/83dfea34729281df7334aecbbeff3ea0784a86658b779cd7b5e04145f390/vapoursynth_dfttest2_gcc-11.2.0-py3-none-win_amd64.whl", hash = "sha256:ad332b1fc102114549f2642a1e48d5e6a23d90f7ace99eac5a53d0540143c308", size = 165305, upload-time = "2026-11-29T00:44:17.667Z" },
-]
-
-[[package]]
-name = "vapoursynth-dfttest2-hip"
-version = "11.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/fd/20/b21c253416649ee18ea08c24322ad47ccd7825f65601af5e0e1d72c1ad74/vapoursynth_dfttest2_hip-11.2.0.tar.gz", hash = "sha256:5d77d92626b9ee172fdd4aae142cf25f3c1bfd955651ab5695278b05d127ac10", size = 364409, upload-time = "2026-11-29T00:45:27.545Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/24/d9/2e7f195042a2acad0d43ec0e9cc52d0883eb96f0fc477216e27fd6bbb961/vapoursynth_dfttest2_hip-11.2.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:a9f50a77af43ab10e72361daf123d185301fe2fe49b244472a84545079ca2690", size = 92252101, upload-time = "2026-11-29T00:45:21.826Z" },
-    { url = "https://files.pythonhosted.org/packages/9d/63/bc2c4678635fe741b565dd19a3f29c2d2752e54fc7cd1dd4baf7d8200e7d/vapoursynth_dfttest2_hip-11.2.0-py3-none-win_amd64.whl", hash = "sha256:54113556f1056d0604e543a28365899d28c2116139fabb4931249c668bf06bbe", size = 54994955, upload-time = "2026-11-29T00:45:25.207Z" },
-]
-
-[[package]]
-name = "vapoursynth-dfttest2-hiprtc"
-version = "11.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/9b/39/b49dc7f5c16a60992222d237ec0feffe972cb681a20f035b3f8e9843489b/vapoursynth_dfttest2_hiprtc-11.2.0.tar.gz", hash = "sha256:15a0b03e0af65aaa4ed5bd40ada862860848cea059a30e48a63689fcd77d08b4", size = 364459, upload-time = "2026-11-29T00:45:27.171Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d9/b6/207e7e5306629c09a658a49977840e2a49f801eb60ceb4b4ddea2f9fc797/vapoursynth_dfttest2_hiprtc-11.2.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:cabb7d5bcae59ccc9cd81f1ba477bf8a9a7dbc71b446515242cdbdf341af3793", size = 88451214, upload-time = "2026-11-29T00:45:21.795Z" },
-    { url = "https://files.pythonhosted.org/packages/bb/89/2fe0a45f0adde3ee7ed992edaa299117781b8ea84b0c97f53ece351b0141/vapoursynth_dfttest2_hiprtc-11.2.0-py3-none-win_amd64.whl", hash = "sha256:9c1ee5a449f332e8edff01ebbc581162d9c04642ff10e63783f096843026313c", size = 7882653, upload-time = "2026-11-29T00:45:25.753Z" },
-]
-
-[[package]]
-name = "vapoursynth-dfttest2-nvrtc"
-version = "11.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/ca/26/ee97ff0e030d042459e0e38f35a6b2dc59c3e532492a0a3f450a865e7925/vapoursynth_dfttest2_nvrtc-11.2.0.tar.gz", hash = "sha256:a04ead6d73de4630bdb7455c2252f456d48aab27561116ce0e2221f179b2bc2e", size = 365078, upload-time = "2026-11-29T00:55:43.255Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/c0/ef11fb70dc1cba0f54d4ea08529379199019331a245f83d75257d4c26e99/vapoursynth_dfttest2_nvrtc-11.2.0-py3-none-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:38e37b86aed82920d29da90eb7e689f6af0be973c14cfec1acdf88a1840fb98e", size = 6505296, upload-time = "2026-11-29T00:55:37.434Z" },
-    { url = "https://files.pythonhosted.org/packages/43/29/27b0e12c2ff2ce0fbd0ce5a311796ed488ea46d476916f4999ab8df75b65/vapoursynth_dfttest2_nvrtc-11.2.0-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:dbe269b0e8675804ed5d0643b23a65de0db18b83cd8834aecacb8fd0c157884c", size = 6523862, upload-time = "2026-11-29T00:55:39.345Z" },
-    { url = "https://files.pythonhosted.org/packages/1e/74/6ea24f0b6a6d0f8e299f6256999812586bbdff13ad09789f0b053a89d5bc/vapoursynth_dfttest2_nvrtc-11.2.0-py3-none-win_amd64.whl", hash = "sha256:6ec17ed64131bb5c39a72322befa829836b6b53e5ad541f831b96e80762de012", size = 6648836, upload-time = "2026-11-29T00:55:41.477Z" },
-]
-
-[[package]]
 name = "vapoursynth-dmetrics"
 version = "2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2857,20 +2712,20 @@ wheels = [
 
 [[package]]
 name = "vapoursynth-vszip"
-version = "24.0.0"
+version = "25.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "vapoursynth" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/73/15/da43c2789c6381fb98897617a7a9d9415b5fa4be198089e12900f7ee7d31/vapoursynth_vszip-24.0.0.tar.gz", hash = "sha256:b2d6157228d0e786a19ac9055814e6141841ffc2c7b42ac1858b0600fc4a69cb", size = 461434, upload-time = "2026-10-30T23:08:12.026Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/93/6d/300c235696442d78bf7a646b265992474f09c7011fbd151fb00902c348e5/vapoursynth_vszip-25.0.0.tar.gz", hash = "sha256:3137f34211adcce91845a92d54f84249adad2e668e9366d9fb382b267242114a", size = 13473177, upload-time = "2026-12-21T04:20:49.838Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/17/2a2230a06ef94b2523ba0de863cbbf7a2e0acdcd8938245e1c9fb5bd2fd8/vapoursynth_vszip-24.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:caa5cd40677cdff14d593cf694fbec817f5aa8a1d7e819494bf978f647c7fb8d", size = 1446981, upload-time = "2026-10-30T23:07:59.487Z" },
-    { url = "https://files.pythonhosted.org/packages/4a/53/73805bc0ed33d23fc23e5886c71312e7d80d851e184e27869167c91c2985/vapoursynth_vszip-24.0.0-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:305adcc3dcab336c04356f98ab4cf313866a290e3d4994ae42eab1ca36f28f45", size = 1832179, upload-time = "2026-10-30T23:08:01.62Z" },
-    { url = "https://files.pythonhosted.org/packages/4c/f5/25e2e739c48f149018fc1f6fd13748516725ef1da7d8415bb83b1cd0d96f/vapoursynth_vszip-24.0.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:8f2a87cd1cbb0a6b5392b6f43c9dd22bb531c7d2021c4c2b66fe6856c8dc7f92", size = 1538386, upload-time = "2026-10-30T23:08:03.108Z" },
-    { url = "https://files.pythonhosted.org/packages/e5/e5/3213ac70eb8796b55f97c5cd7e454d9e6a6edd7dcd0c5300f349b1ffe51d/vapoursynth_vszip-24.0.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:abf1be51f3b4733500eca04f7179236f8383e09b298ac4ca2c8e8959a93a92da", size = 6082465, upload-time = "2026-10-30T23:08:04.58Z" },
-    { url = "https://files.pythonhosted.org/packages/30/49/214ab101069fbf8d118f8c5926f99d84a95ad40de3cf7ca1b1905952424c/vapoursynth_vszip-24.0.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:57caf1100942a8fd5ddbcd4c30bd0652f8abfc9e757c7fec6eaa85e944f5083b", size = 1542869, upload-time = "2026-10-30T23:08:06.068Z" },
-    { url = "https://files.pythonhosted.org/packages/49/cc/9c9c24b0cffd68a8d2ec47107d39aa0e31bb0cd80ee7eee6196e6eb2ee9c/vapoursynth_vszip-24.0.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:e953ad8e8b59ea74d387304f357e1179a8d71d8a0ee167b7933d52d467b9518b", size = 6102074, upload-time = "2026-10-30T23:08:07.936Z" },
-    { url = "https://files.pythonhosted.org/packages/90/83/1ab8d644ee63a60a5b8b714d58445fe26cae8b85dfb628018b2b22aa4912/vapoursynth_vszip-24.0.0-py3-none-win_amd64.whl", hash = "sha256:95c635d0f1fdd870dd0f08583fa2d9842a7d9bbee36a70158527f9935f0b0761", size = 6404392, upload-time = "2026-10-30T23:08:09.848Z" },
+    { url = "https://files.pythonhosted.org/packages/89/2a/bd62483f3a72fa19d4454928903fd30ada5dbe088ef568b6aa27f5f6d16c/vapoursynth_vszip-25.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:6c00a79d6b5ef66469d16b20d0e207e38c696fa80f8f0ae3d7bf711f18c4b431", size = 20206434, upload-time = "2026-12-21T04:20:31.405Z" },
+    { url = "https://files.pythonhosted.org/packages/14/ef/833f869f4ad4dc78b7bf8f1cc754a9749fda83869b5f37fdccafbb4b29c8/vapoursynth_vszip-25.0.0-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:e917c208cd261f37d7083ccccdb52dbc2a86c3845c1be5800c11b167267e6564", size = 20721817, upload-time = "2026-12-21T04:20:33.705Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/97/7b233bcb59e9d2ccc2a80a01b9c9c4385422e35325c10b4ec1b7568c7680/vapoursynth_vszip-25.0.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:2cc26cf46804c27ac3794099f992f325187c2ff6f6c60573997e31a2abc5185d", size = 20343811, upload-time = "2026-12-21T04:20:35.991Z" },
+    { url = "https://files.pythonhosted.org/packages/79/07/52c1553b1a4adae519bc325fb030665c60873e4c955f03aa9c939cc47d50/vapoursynth_vszip-25.0.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:713e31a5020fc7a5d5f69051ddc3a6352a0bf35d263d17beb70219c9e09ab827", size = 37589315, upload-time = "2026-12-21T04:20:38.787Z" },
+    { url = "https://files.pythonhosted.org/packages/06/ea/e8d226d81c3c76315008444027b45882b7b2b42cbbaa86fe3a4006592961/vapoursynth_vszip-25.0.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:00ebac89dfb804b2ee30f4f923f166f8d27595b5e9c875079f9e4683ffe9f1b4", size = 20348545, upload-time = "2026-12-21T04:20:41.869Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/bf/fe1551a9a22921b683ee35bc1419e1eb2e8919adc6403f24c99223cbea9d/vapoursynth_vszip-25.0.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:62d2e8551c6850a2842b5b79450d99cfd3702e21d531d4d91380c63632650621", size = 37606985, upload-time = "2026-12-21T04:20:44.785Z" },
+    { url = "https://files.pythonhosted.org/packages/81/8e/8da37039d7cf264fb2baabdbde0704ebbd57bebc5c0e1e68ea25a38ecc2e/vapoursynth_vszip-25.0.0-py3-none-win_amd64.whl", hash = "sha256:1e30bc703ee7ec7d6ddb9bffa2121726be832737293815312d5112072960a5d6", size = 37966179, upload-time = "2026-12-21T04:20:47.429Z" },
 ]
 
 [[package]]
@@ -3031,7 +2886,6 @@ aa = [
     { name = "vs-placebo" },
 ]
 amd = [
-    { name = "dfttest2", extra = ["hipfft", "hiprtc"] },
     { name = "vapoursynth-bm3dvk2" },
     { name = "vapoursynth-eedi3vk2" },
     { name = "vapoursynth-mlrt-migx", marker = "sys_platform == 'linux'" },
@@ -3045,9 +2899,6 @@ cl = [
 ]
 deband = [
     { name = "cyclopts" },
-    { name = "dfttest2" },
-    { name = "dfttest2", extra = ["cpu"], marker = "platform_machine == 'AMD64' or platform_machine == 'x86_64'" },
-    { name = "dfttest2", extra = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64'" },
     { name = "humanize" },
     { name = "niquests" },
     { name = "packaging" },
@@ -3082,9 +2933,6 @@ deband = [
 ]
 dehalo = [
     { name = "cyclopts" },
-    { name = "dfttest2" },
-    { name = "dfttest2", extra = ["cpu"], marker = "platform_machine == 'AMD64' or platform_machine == 'x86_64'" },
-    { name = "dfttest2", extra = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64'" },
     { name = "humanize" },
     { name = "niquests" },
     { name = "packaging" },
@@ -3118,9 +2966,6 @@ dehalo = [
 ]
 deinterlace = [
     { name = "cyclopts" },
-    { name = "dfttest2" },
-    { name = "dfttest2", extra = ["cpu"], marker = "platform_machine == 'AMD64' or platform_machine == 'x86_64'" },
-    { name = "dfttest2", extra = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64'" },
     { name = "humanize" },
     { name = "niquests" },
     { name = "packaging" },
@@ -3156,9 +3001,6 @@ deinterlace = [
 ]
 denoise = [
     { name = "cyclopts" },
-    { name = "dfttest2" },
-    { name = "dfttest2", extra = ["cpu"], marker = "platform_machine == 'AMD64' or platform_machine == 'x86_64'" },
-    { name = "dfttest2", extra = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64'" },
     { name = "humanize" },
     { name = "niquests" },
     { name = "packaging" },
@@ -3192,9 +3034,6 @@ denoise = [
 ]
 full = [
     { name = "cyclopts" },
-    { name = "dfttest2" },
-    { name = "dfttest2", extra = ["cpu"], marker = "platform_machine == 'AMD64' or platform_machine == 'x86_64'" },
-    { name = "dfttest2", extra = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64'" },
     { name = "humanize" },
     { name = "niquests" },
     { name = "packaging" },
@@ -3255,7 +3094,6 @@ mask = [
 ]
 nvidia = [
     { name = "cuda-python" },
-    { name = "dfttest2", extra = ["cufft", "nvrtc"] },
     { name = "ml-dtypes" },
     { name = "onnx" },
     { name = "onnxconverter-common" },
@@ -3368,18 +3206,6 @@ requires-dist = [
     { name = "cyclopts", marker = "extra == 'denoise'", specifier = ">=5.0.0" },
     { name = "cyclopts", marker = "extra == 'full'", specifier = ">=5.0.0" },
     { name = "cyclopts", marker = "extra == 'scale'", specifier = ">=5.0.0" },
-    { name = "dfttest2", extras = ["cpu"], marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and extra == 'deband'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["cpu"], marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and extra == 'dehalo'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["cpu"], marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and extra == 'deinterlace'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["cpu"], marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and extra == 'denoise'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["cpu"], marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and extra == 'full'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["cufft", "nvrtc"], marker = "extra == 'nvidia'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64' and extra == 'deband'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64' and extra == 'dehalo'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64' and extra == 'deinterlace'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64' and extra == 'denoise'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["gcc"], marker = "platform_machine != 'AMD64' and platform_machine != 'x86_64' and extra == 'full'", specifier = ">=11.0.0" },
-    { name = "dfttest2", extras = ["hipfft", "hiprtc"], marker = "extra == 'amd'", specifier = ">=11.0.0" },
     { name = "humanize", marker = "extra == 'aa'", specifier = ">=4.15.0" },
     { name = "humanize", marker = "extra == 'deband'", specifier = ">=4.15.0" },
     { name = "humanize", marker = "extra == 'dehalo'", specifier = ">=4.15.0" },
@@ -3448,7 +3274,7 @@ requires-dist = [
     { name = "tomlkit", marker = "extra == 'full'", specifier = ">=0.15.1" },
     { name = "tomlkit", marker = "extra == 'scale'", specifier = ">=0.15.1" },
     { name = "typing-extensions", marker = "python_full_version < '3.15'", specifier = ">=4.15.0" },
-    { name = "vapoursynth", specifier = ">=78" },
+    { name = "vapoursynth", specifier = ">=82" },
     { name = "vapoursynth-awarp", marker = "extra == 'aa'", specifier = ">=3.0" },
     { name = "vapoursynth-awarp", marker = "extra == 'deband'", specifier = ">=3.0" },
     { name = "vapoursynth-awarp", marker = "extra == 'dehalo'", specifier = ">=3.0" },
@@ -3615,7 +3441,7 @@ requires-dist = [
     { name = "vapoursynth-subtext", marker = "extra == 'scale'", specifier = ">=6.0" },
     { name = "vapoursynth-vivtc", marker = "extra == 'deinterlace'", specifier = ">=2.0" },
     { name = "vapoursynth-vivtc", marker = "extra == 'full'", specifier = ">=2.0" },
-    { name = "vapoursynth-vszip", specifier = ">=24.0.0" },
+    { name = "vapoursynth-vszip", specifier = ">=25.0.0" },
     { name = "vapoursynth-vszipcl", marker = "extra == 'amd'", specifier = ">=1.2.0" },
     { name = "vapoursynth-vszipcl", marker = "extra == 'cl'", specifier = ">=1.2.0" },
     { name = "vapoursynth-vszipcl", marker = "extra == 'nvidia'", specifier = ">=1.2.0" },
