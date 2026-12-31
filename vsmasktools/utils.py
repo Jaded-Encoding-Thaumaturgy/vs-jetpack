@@ -516,9 +516,9 @@ def rekt_partial(
             None,
             [
                 ("X {left} >= " if left else None),
-                ("X {right} < " if right else None),
+                ("X width {right} - < " if right else None),
                 ("Y {top} >= " if top else None),
-                ("Y {bottom} < " if bottom else None),
+                ("Y height {bottom} - < " if bottom else None),
             ],
         )
     )
@@ -527,8 +527,8 @@ def rekt_partial(
         [clip, filtered],
         [*vals, ["and"] * (len(vals) - 1), "y x ?"],
         left=[left, left / ratio_w],
-        right=[clip.width - right, (clip.width - right) / ratio_w],
+        right=[right, right / ratio_w],
         top=[top, top / ratio_h],
-        bottom=[clip.height - bottom, (clip.height - bottom) / ratio_h],
+        bottom=[bottom, bottom / ratio_h],
         func=rekt_partial._func,
     )
