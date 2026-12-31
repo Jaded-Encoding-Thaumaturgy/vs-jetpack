@@ -67,23 +67,23 @@ Most extras are hierarchical. For example, `denoise` includes all plugins from `
 
 Not all extras have prebuilt wheels on every platform:
 
-| Extra         | Windows x64 | Linux (glibc 2.35+) | Linux (musl 1.2+) | macOS (x64/ARM) 15.0+ |
-| :------------ | :---------: | :-----------------: | :---------------: | :-------------------: |
-| `source`      |     ✅      |         ✅          |        ✅         |          ✅           |
-| `kernels`     |     ✅      |         ✅          |        ✅         |          ✅           |
-| `rg`          |     ✅      |         ✅          |        ✅         |          ✅           |
-| `mask`        |     ✅      |         ✅          |        ✅         |          ✅           |
-| `scale`       |     ✅      |         ✅          |        ❌         |          ✅           |
-| `aa`          |     ✅      |         ✅          |        ❌         |          ✅           |
-| `denoise`     |     ✅      |         ✅          |        ❌         |          ✅           |
-| `deband`      |     ✅      |         ✅          |        ❌         |          ✅           |
-| `deinterlace` |     ✅      |         ✅          |        ❌         |          ✅           |
-| `full`        |     ✅      |         ✅          |        ❌         |          ✅           |
-| `gpu`         |     ✅      |         ✅          |        ❌         |          ✅           |
-| `cl`          |     ✅      |         ✅          |        ❌         |          ✅           |
-| `vulkan`      |     ✅      |         ✅          |        ❌         |          ✅           |
-| `nvidia`      |     ✅      |         ✅          |        ❌         |          ❌           |
-| `amd`         |     ✅      |         ✅          |        ❌         |          ❌           |
+| Extra         | Windows x64 | Linux (glibc 2.35+) | Linux (musl 1.2+) | macOS 15.0+ |
+| :------------ | :---------: | :-----------------: | :---------------: | :---------: |
+| `source`      |     ✅      |         ✅          |        ✅         |     ✅      |
+| `kernels`     |     ✅      |         ✅          |        ✅         |     ✅      |
+| `rg`          |     ✅      |         ✅          |        ✅         |     ✅      |
+| `mask`        |     ✅      |         ✅          |        ✅         |     ✅      |
+| `scale`       |     ✅      |         ✅          |        ❌         |     ✅      |
+| `aa`          |     ✅      |         ✅          |        ❌         |     ✅      |
+| `denoise`     |     ✅      |         ✅          |        ❌         |     ✅      |
+| `deband`      |     ✅      |         ✅          |        ❌         |     ✅      |
+| `deinterlace` |     ✅      |         ✅          |        ❌         |     ✅      |
+| `full`        |     ✅      |         ✅          |        ❌         |     ✅      |
+| `gpu`         |     ✅      |         ✅          |        ❌         |     ✅      |
+| `cl`          |     ✅      |         ✅          |        ❌         |     ✅      |
+| `vulkan`      |     ✅      |         ✅          |        ❌         |     ✅      |
+| `nvidia`      |     ✅      |         ✅          |        ❌         |     ❌      |
+| `amd`         |     ✅      |         ✅          |        ❌         |     ❌      |
 
 > [!TIP]
 > If a plugin is unavailable for your platform, you may need to build it manually.
