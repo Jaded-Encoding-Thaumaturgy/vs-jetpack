@@ -608,10 +608,11 @@ def prefilter_to_full_range(
         raise CustomValueError("Curve parameters out of range", func, (slope, smooth))
 
     curve = (slope - 1) * smooth
-    luma_expr = "x plane_min - plane_max plane_min - / 0 1 clamp dup {c} + {a} swap / {b} + * range_max *"
+    luma_expr = "plane_min plane_max x linstep dup {c} + {a} swap / {b} + * range_max *"
     chroma_expr = (
-        "x._Range x x neutral - plane_max plane_min - / range_min 0.5 + + range_max range_min - * ? "
-        "range_min range_max clamp"
+        "plane_min plane_max x linstep range_max *"
+        if clip.format.sample_type is vs.INTEGER
+        else "x range_min range_max clamp"
     )
 
     return Range.FULL.apply(
