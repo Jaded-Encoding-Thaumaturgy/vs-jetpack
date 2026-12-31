@@ -14,7 +14,7 @@ from vsexprtools import ExprOp, norm_expr
 from vskernels import Lanczos, Mitchell, Scaler
 from vsmasktools import Morpho
 from vsrgtools import gauss_blur, repair
-from vstools import FunctionUtil, Planes, VSFunctionPlanesArgs, core, limiter, scale_mask, vs
+from vstools import FunctionUtil, Planes, VSFunctionPlanesArgs, core, limiter, vs
 
 __all__ = ["dehalo_alpha"]
 
@@ -124,10 +124,11 @@ def dehalo_alpha(
                     Morpho.gradient(work_clip, planes=planes, func=util.func),
                     Morpho.gradient(dehalo, planes=planes, func=util.func),
                 ],
-                "x 0 = 0 x y - x / ? mask_max * {lowsens} - x range_size + range_size 2 * / {highsens} + *",
+                "x 0 = 0 x y - x / ? mask_max * {lowsens} scale_mask:8 - "
+                "x range_size + range_size 2 * / {highsens} + *",
                 planes,
                 func=util.func,
-                lowsens=(scale_mask(x, 8, clip) for x in lowsens_i),
+                lowsens=lowsens_i,
                 highsens=(x / 100 for x in highsens_i),
             )
 
@@ -165,7 +166,7 @@ def dehalo_alpha(
         # Limiting the dehalo clip to control the bright and dark halos
         work_clip = dehalo = norm_expr(
             [work_clip, dehalo],
-            "x x y - dup {brightstr} * dup1 {darkstr} * ? -",
+            "x y x y > {brightstr} {darkstr} ? lerp",
             planes,
             func=util.func,
             darkstr=darkstr_i,
