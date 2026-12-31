@@ -30,7 +30,7 @@ def descale_detail_mask(
     Returns:
         Mask containing all the native FHD detail.
     """
-    mask = norm_expr([get_y(clip), get_y(rescaled)], "x y - abs", func=descale_detail_mask)
+    mask = norm_expr([get_y(clip), get_y(rescaled)], "x y absdiff", func=descale_detail_mask)
 
     mask = Morpho.binarize_mask(mask, thr)
 
@@ -72,10 +72,10 @@ def descale_error_mask(
     """
     y, *chroma = split(clip)
 
-    error = norm_expr([y, rescaled], "x y - abs", func=descale_error_mask)
+    error = norm_expr([y, rescaled], "x y absdiff", func=descale_error_mask)
 
     if bwbias > 1 and chroma:
-        chroma_abs = norm_expr(chroma, "x neutral - abs y neutral - abs max", func=descale_error_mask)
+        chroma_abs = norm_expr(chroma, "x neutral absdiff y neutral absdiff max", func=descale_error_mask)
         chroma_abs = core.resize.Bicubic(chroma_abs, y.width, y.height)
 
         bias = norm_expr(
