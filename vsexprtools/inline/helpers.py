@@ -115,6 +115,18 @@ class Operators(metaclass=SingletonMeta):
         """Negation (multiply by -1) of x."""
         return ComputedVar([x, ExprOp.NEG])
 
+    def scale_delta(self, x: ExprVarLike, src: SupportsString, dst: SupportsString | None = None) -> ComputedVar:
+        """Bit-depth/range delta scaling (`scale_delta:<src>[:<dst>]`)."""
+        return ComputedVar([x, ExprOp.SCALE_DELTA(src, dst)])
+
+    def scale_value(self, x: ExprVarLike, src: SupportsString, dst: SupportsString | None = None) -> ComputedVar:
+        """Bit-depth/range offset-aware value scaling (`scale_value:<src>[:<dst>]`)."""
+        return ComputedVar([x, ExprOp.SCALE_VALUE(src, dst)])
+
+    def scale_mask(self, x: ExprVarLike, src: SupportsString, dst: SupportsString | None = None) -> ComputedVar:
+        """Full-range mask scaling (`scale_mask:<src>[:<dst>]`)."""
+        return ComputedVar([x, ExprOp.SCALE_MASK(src, dst)])
+
     # 2 Arguments
     def max(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
         """Calculates the maximum of x and y."""
