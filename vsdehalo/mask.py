@@ -35,7 +35,6 @@ from vstools import (
     join,
     limiter,
     normalize_planes,
-    scale_mask,
     split,
     vs,
 )
@@ -155,10 +154,9 @@ class FineDehalo[**P, R]:
 
             UnsupportedColorFamilyError.check(clip, (vs.GRAY, vs.YUV), func)
 
-            thmif, thmaf, thlimif, thlimaf = [
-                [scale_mask(x, 8, clip) for x in th]
-                for th in [normalize_seq(th, clip.format.num_planes) for th in (thmi, thma, thlimi, thlima)]
-            ]
+            thmi, thma, thlimi, thlima = (
+                normalize_seq(th, clip.format.num_planes) for th in (thmi, thma, thlimi, thlima)
+            )
             exclude = normalize_seq(exclude, clip.format.num_planes)
             edgeproc = normalize_seq(edgeproc, clip.format.num_planes)
             planes = normalize_planes(clip, planes)
@@ -171,11 +169,11 @@ class FineDehalo[**P, R]:
             # Keeps only the sharpest edges (line edges)
             strong = norm_expr(
                 edges,
-                "x {thmif} - {thmaf} {thmif} - / mask_max * 0 mask_max clamp",
+                "{thmi} scale_mask:8 {thma} scale_mask:8 x linstep mask_max *",
                 planes,
                 func=func,
-                thmif=thmif,
-                thmaf=thmaf,
+                thmi=thmi,
+                thma=thma,
             )
 
             # Extends them to include the potential halos
@@ -191,11 +189,11 @@ class FineDehalo[**P, R]:
             # Includes more edges than previously, but ignores simple details
             light = norm_expr(
                 edges,
-                "x {thlimif} - {thlimaf} {thlimif} - / mask_max * 0 mask_max clamp",
+                "{thlimi} scale_mask:8 {thlima} scale_mask:8 x linstep mask_max *",
                 planes,
                 func=func,
-                thlimif=thlimif,
-                thlimaf=thlimaf,
+                thlimi=thlimi,
+                thlima=thlima,
             )
 
             # To build the exclusion zone, we make grow the edge mask, then shrink
@@ -514,7 +512,7 @@ def fine_dehalo2(
     if darkstr != 1.0 or brightstr != 1.0:
         dehaloed = norm_expr(
             [work_clip, dehaloed],
-            "x x y - dup {brightstr} * dup1 {darkstr} * ? -",
+            "x y x y > {brightstr} {darkstr} ? lerp",
             func=func,
             darkstr=darkstr,
             brightstr=brightstr,
