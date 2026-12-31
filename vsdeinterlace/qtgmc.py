@@ -1414,7 +1414,7 @@ class QTGMCGraph(VSObject):
 
             resharp = norm_expr(
                 [resharp, BlurMatrix.BINOMIAL()(blurred_diff, func=self.func), blurred_diff],
-                "x y neutral - dup abs z neutral - abs > * {thin} * +",
+                "x y neutral - dup abs z neutral absdiff > * {thin} * +",
                 thin=self.builder.sharpen_thin,
                 func=self.func,
             )
