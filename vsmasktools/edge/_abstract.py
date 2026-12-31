@@ -205,7 +205,7 @@ class EdgeDetect(ABC):
         fmt = get_video_format(bitdepth)
 
         if fmt.sample_type == vs.INTEGER:
-            return norm_expr([clip, bitdepth], "x mask_max_y *", format=fmt, func=cls)
+            return norm_expr(clip, "x dst:mask_max *", format=fmt, func=cls)
         return clip
 
     @classmethod

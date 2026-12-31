@@ -2243,23 +2243,6 @@ wheels = [
 ]
 
 [[package]]
-name = "vapoursynth-akarin"
-version = "1.5.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "vapoursynth" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/8b/d6/575de29784daf717ccb026e33d35e82ccb6e4d328e9c977379899c839e91/vapoursynth_akarin-1.5.0.tar.gz", hash = "sha256:68720c5163163fa59624eb72054564fef3375438ca266efe455a7882f1a07849", size = 538666, upload-time = "2026-08-27T00:27:28.387Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ff/61/9bcb383dc8fdfefe4444801130f40015490227e880873b8d233cd1d4c1cb/vapoursynth_akarin-1.5.0-py3-none-macosx_14_0_arm64.whl", hash = "sha256:bc5ab5c6629734ebe18d51a3ced79cde8b8ed9a0360506febd060bbb79136d84", size = 22108555, upload-time = "2026-08-27T00:27:05.417Z" },
-    { url = "https://files.pythonhosted.org/packages/37/bf/96fc6582ee058f64643eebf814992b9f6c861b8e2e70ccb80231cf737a17/vapoursynth_akarin-1.5.0-py3-none-macosx_14_0_x86_64.whl", hash = "sha256:6d5fc86474ea77e69063ab9319efb5860911b88f3fe55375660e54216a4ee096", size = 24670337, upload-time = "2026-08-27T00:27:09.404Z" },
-    { url = "https://files.pythonhosted.org/packages/9b/50/b586b7b54229814ec6e45ad1f3de813937f353052b5bd10c0b7816862497/vapoursynth_akarin-1.5.0-py3-none-manylinux_2_35_aarch64.whl", hash = "sha256:d07965fa5d64eb246fad6a3fefd69712e5923eda5b91f6471128a48635231ec0", size = 21224625, upload-time = "2026-08-27T00:27:13.077Z" },
-    { url = "https://files.pythonhosted.org/packages/88/82/656755adce60bdf2758c0b03eb3ed7b9622c114bed1d5a1c6c7e13fb5e77/vapoursynth_akarin-1.5.0-py3-none-manylinux_2_35_x86_64.whl", hash = "sha256:3e4473096d4fce9426e40ef7451e87bc96724c24982c82c7f9a268c3f1f875b8", size = 22594778, upload-time = "2026-08-27T00:27:17.111Z" },
-    { url = "https://files.pythonhosted.org/packages/69/ea/640cbce28eddfdd68f129e48868d887e2eca144acc03f721b94666220507/vapoursynth_akarin-1.5.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:162db3febcc225ff21153a430cf3c4461ff44df12c8539a4ac41897bd14e9653", size = 37418998, upload-time = "2026-08-27T00:27:22.054Z" },
-    { url = "https://files.pythonhosted.org/packages/0d/31/95658c029a7ee3bbfc1359f9fa623a13f0a3ff0d940ba9e204421dd7a0ca/vapoursynth_akarin-1.5.0-py3-none-win_amd64.whl", hash = "sha256:66ba011c36f2c0a630c6a6662a40ca62d992b266ea36a0c1bf3c988e1738d7ae", size = 25910614, upload-time = "2026-08-27T00:27:26.133Z" },
-]
-
-[[package]]
 name = "vapoursynth-awarp"
 version = "3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2921,6 +2904,24 @@ wheels = [
 ]
 
 [[package]]
+name = "vapoursynth-zexpr"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "vapoursynth" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/70/3b/e0f845e93f067dcd47e3c67afedfbe636941b3c96470b06a9d6225ccfd05/vapoursynth_zexpr-0.3.0.tar.gz", hash = "sha256:d30a2b7843b9fec5aa939c1b38f2e5c922aa1771db2c917d40b4c6de38fe829c", size = 277912, upload-time = "2026-12-28T19:51:22.741Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/79/c3/2ca48fe80826391500580b0912cfd3f963ade2c15a4d520788d3d6ac968e/vapoursynth_zexpr-0.3.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:50d4268bf5b0d457a367087ba5898a78b55e761d03bfa4f12fa2d82378f082b7", size = 593317, upload-time = "2026-12-28T19:51:14.245Z" },
+    { url = "https://files.pythonhosted.org/packages/45/7b/82cae2a920b94f4c3adb07f8a0026de9d95fe5a8c68bb754d259fbbb7d1d/vapoursynth_zexpr-0.3.0-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:8717a2ff71cf12550efc58ce3c372d8ed575aa35355c7bd6dc335fc94efe8144", size = 544158, upload-time = "2026-12-28T19:51:15.614Z" },
+    { url = "https://files.pythonhosted.org/packages/43/42/70863b9d4d9c3e51abc17058c35aed861aac49ba551df3d32a435172fd68/vapoursynth_zexpr-0.3.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:de348b719d19f18f5e4087bb7d746e7e74c6169fc8fb6c6a8c58ec8539930b39", size = 638665, upload-time = "2026-12-28T19:51:16.662Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/07/1a3d13aa095454f5124ead434056fb692fe3b6c1f83d4c3dd9725ab2c98b/vapoursynth_zexpr-0.3.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:75e2a44a68ee4698976b9fe3b0f07183b941ec1fc0bfcacad664036b53cd80bf", size = 727350, upload-time = "2026-12-28T19:51:17.809Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/5a/c714b570549f6c4b8a25307d0410e93e429ee3511c208ee23f7579330d64/vapoursynth_zexpr-0.3.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:287473f91afaf5f7c67d7e3b7cbdea9afb2a59142321918f86ad3bfec9366a1a", size = 647487, upload-time = "2026-12-28T19:51:19.202Z" },
+    { url = "https://files.pythonhosted.org/packages/69/a2/5549a945fd88249a2141611a157c79a23f4589a4a6a6aeb356c0b71ef8d6/vapoursynth_zexpr-0.3.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:6a0844c9068ecc0b8ff57e532b39ff0f3797a790b5bc52651b80b0ee4b490303", size = 737812, upload-time = "2026-12-28T19:51:20.383Z" },
+    { url = "https://files.pythonhosted.org/packages/36/63/bcd639d233bb4eff69e297502a3038772b57ede7e96931bc2a51f8b8fe9a/vapoursynth_zexpr-0.3.0-py3-none-win_amd64.whl", hash = "sha256:fdfd8e387eb4359044fe15246edf3326b5ef39e7d5c655e766e7068e514968e2", size = 747847, upload-time = "2026-12-28T19:51:21.644Z" },
+]
+
+[[package]]
 name = "vapoursynth-znedi3"
 version = "3.3"
 source = { registry = "https://pypi.org/simple" }
@@ -2995,9 +2996,9 @@ dependencies = [
     { name = "rich" },
     { name = "typing-extensions", marker = "python_full_version < '3.15'" },
     { name = "vapoursynth" },
-    { name = "vapoursynth-akarin" },
     { name = "vapoursynth-fillborders" },
     { name = "vapoursynth-vszip" },
+    { name = "vapoursynth-zexpr" },
 ]
 
 [package.optional-dependencies]
@@ -3448,7 +3449,6 @@ requires-dist = [
     { name = "tomlkit", marker = "extra == 'scale'", specifier = ">=0.15.1" },
     { name = "typing-extensions", marker = "python_full_version < '3.15'", specifier = ">=4.15.0" },
     { name = "vapoursynth", specifier = ">=78" },
-    { name = "vapoursynth-akarin", specifier = ">=1.4.1" },
     { name = "vapoursynth-awarp", marker = "extra == 'aa'", specifier = ">=3.0" },
     { name = "vapoursynth-awarp", marker = "extra == 'deband'", specifier = ">=3.0" },
     { name = "vapoursynth-awarp", marker = "extra == 'dehalo'", specifier = ">=3.0" },
@@ -3620,6 +3620,7 @@ requires-dist = [
     { name = "vapoursynth-vszipcl", marker = "extra == 'cl'", specifier = ">=1.2.0" },
     { name = "vapoursynth-vszipcl", marker = "extra == 'nvidia'", specifier = ">=1.2.0" },
     { name = "vapoursynth-vszipcu", marker = "extra == 'nvidia'", specifier = ">=1.2.0" },
+    { name = "vapoursynth-zexpr", specifier = ">=0.3.0" },
     { name = "vapoursynth-znedi3", marker = "extra == 'aa'", specifier = ">=2.1" },
     { name = "vapoursynth-znedi3", marker = "extra == 'deband'", specifier = ">=2.1" },
     { name = "vapoursynth-znedi3", marker = "extra == 'dehalo'", specifier = ">=2.1" },

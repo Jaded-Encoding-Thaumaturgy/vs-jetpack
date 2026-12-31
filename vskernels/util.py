@@ -571,7 +571,7 @@ class LinearLight:
 
         if self.sigmoid:
             slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
-            linear = core.akarin.Expr(linear, f"{center} 1 {slope} / 1 x 0 1 clamp {scale} * {offset} + / 1 - log * -")
+            linear = core.zexpr.Expr(linear, f"{center} 1 {slope} / 1 x 0 1 clamp {scale} * {offset} + / 1 - log * -")
 
         return linear
 
@@ -617,7 +617,7 @@ class LinearLight:
 
         if self.sigmoid:
             slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
-            clip = core.akarin.Expr(clip, f"1 1 {slope} {center} x 0 1 clamp - * exp + / {offset} - {scale} /")
+            clip = core.zexpr.Expr(clip, f"1 1 {slope} {center} x 0 1 clamp - * exp + / {offset} - {scale} /")
 
         out = core.resize2.Point(
             clip,

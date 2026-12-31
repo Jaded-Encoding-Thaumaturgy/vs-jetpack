@@ -810,7 +810,7 @@ def stack_planes(
     if clip.format.color_family is vs.YUV:
         if clip.format.sample_type is vs.FLOAT and shift_float_chroma:
             expr = "x 0.5 + 224 219 / *" if Range.from_video(clip, func=stack_planes).is_limited else "x 0.5 +"
-            clip = core.akarin.Expr(clip, ["", expr])
+            clip = core.zexpr.Expr(clip, ["", expr])
 
         def offset_uv_planes(value: float, plane_stats: str) -> list[vs.VideoNode]:
             planes = split(clip)
@@ -818,9 +818,7 @@ def stack_planes(
             if clip.format.sample_type is vs.FLOAT:
                 value += 0.5
 
-            planes[1:] = [
-                p.std.PlaneStats().akarin.Expr(f"x {value} x.PlaneStats{plane_stats} - +") for p in planes[1:]
-            ]
+            planes[1:] = [p.std.PlaneStats().zexpr.Expr(f"x {value} x.PlaneStats{plane_stats} - +") for p in planes[1:]]
             return planes
 
         match offset_chroma:

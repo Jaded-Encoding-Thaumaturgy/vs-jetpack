@@ -2,20 +2,19 @@ from __future__ import annotations
 
 import re
 import sys
-from collections.abc import Callable, Iterable, Sequence
+import warnings
+from collections.abc import Iterable, Sequence
 from itertools import groupby
 from logging import getLogger
 from math import ceil
 from types import NotImplementedType
 from typing import Any, SupportsIndex
 
-from jetpytools import CustomIndexError, CustomRuntimeError, FuncExcept, StrList, SupportsString, normalize_seq, to_arr
+from jetpytools import CustomRuntimeError, FuncExcept, StrList, SupportsString, normalize_seq, to_arr
 
 from vstools import (
-    EXPR_VARS,
     HoldsVideoFormat,
     Planes,
-    ProcessVariableResClip,
     VideoFormatLike,
     VideoNodeIterable,
     core,
@@ -31,12 +30,13 @@ else:
     Template = NotImplementedType
 
 from .error import CustomExprError
-from .exprop import ExprList, ExprOp, ExprOpBase, TupleExprList
+from .exprop import ExprList, ExprOp, ExprOpBase, ExprToken, TupleExprList
 from .util import ExprVars
 
 __all__ = ["combine", "combine_expr", "expr_func", "norm_expr"]
 
 _log = getLogger(__name__)
+_LEGACY_TOKEN_RE = re.compile(rf"\b({'|'.join(token.value for token in ExprToken)})_([a-z]|src\d+)\b(?![!@])")
 
 
 class _LazyLogExpr:
@@ -58,7 +58,7 @@ def expr_func(
     func: FuncExcept | None = None,
 ) -> vs.VideoNode:
     """
-    Calls `akarin.Expr` plugin.
+    Calls `zexpr.Expr` plugin.
 
     For a higher-level function, see [norm_expr][vsexprtools.norm_expr].
 
@@ -66,7 +66,7 @@ def expr_func(
         - <https://jaded-encoding-thaumaturgy.github.io/expr101/>
 
     Args:
-        clips: Input clip(s). Supports constant format clips, or one variable resolution clip.
+        clips: Input clip(s). Supports both constant and variable format/resolution clips.
         expr: Expression to be evaluated.
         format: Output format, defaults to the first clip format.
         opt: Forces integer evaluation as much as possible.
@@ -77,7 +77,7 @@ def expr_func(
         func: Function returned for custom error handling. This should only be set by VS package developers.
 
     Raises:
-        CustomRuntimeError: If `akarin` plugin is not found.
+        CustomRuntimeError: If `zexpr` plugin is not found.
         CustomExprError: If the expression could not be evaluated.
 
     Returns:
@@ -92,15 +92,10 @@ def expr_func(
     _log.debug("expr_func (%s): %s", func, _LazyLogExpr(expr))
 
     try:
-        return core.akarin.Expr(clips, expr, fmt, opt, boundary)
+        return core.zexpr.Expr(clips, expr, fmt, opt, boundary)
     except AttributeError as e:
         raise CustomRuntimeError(e)
     except vs.Error as e:
-        if len(clips) == 1 and 0 in (clips[0].width, clips[0].height):
-            return ProcessVariableResClip.from_func(
-                clips[0], lambda clip: core.akarin.Expr(clip, expr, fmt, opt, boundary)
-            )
-
         raise CustomExprError(e, func, clips, expr, fmt, opt, boundary) from e
 
 
@@ -286,65 +281,38 @@ def norm_expr(
         nexpr = expr
 
     clips = flatten_vnodes(clips, split_planes=split_planes)
-
     normalized_exprs = [StrList(plane_expr).to_str() for plane_expr in nexpr] if isinstance(nexpr, Sequence) else nexpr
-
     normalized_expr = norm_expr_planes(clips[0], normalized_exprs, planes, **kwargs)
-
-    tokenized_expr = [
-        bitdepth_aware_tokenize_expr(clips, e, bool(is_chroma)) for is_chroma, e in enumerate(normalized_expr)
-    ]
+    tokenized_expr = [bitdepth_aware_tokenize_expr(e, stacklevel=3) for e in normalized_expr]
 
     return expr_func(clips, tokenized_expr, format, opt, boundary, func)
 
 
 def extra_op_tokenize_expr(expr: str) -> str:
-    # Workaround for the not implemented op
-    def _replace_polyval(matched: re.Match[str]) -> str:
-        degree = int(matched.group(1))
-        return ExprOp.POLYVAL.convert_extra(degree)
-
+    # Workaround for extra ops not implemented in zexpr
     for extra_op in ExprOp._extra_op_names_:
         if extra_op.lower() in expr:
-            if extra_op == ExprOp.POLYVAL.name:
-                expr = re.sub(rf"\b{extra_op.lower()}(\d+)\b", _replace_polyval, expr)
-            else:
-                expr = re.sub(rf"\b{extra_op.lower()}\b", getattr(ExprOp, extra_op).convert_extra(), expr)
+            expr = re.sub(rf"\b{extra_op.lower()}\b", getattr(ExprOp, extra_op).convert_extra(), expr)
 
     return expr
 
 
-def bitdepth_aware_tokenize_expr(
-    clips: Sequence[vs.VideoNode], expr: str, chroma: bool, func: FuncExcept | None = None
-) -> str:
-    from .exprop import ExprToken
-
-    func = func or bitdepth_aware_tokenize_expr
-
+def bitdepth_aware_tokenize_expr(expr: str, *, stacklevel: int = 2) -> str:
     expr = extra_op_tokenize_expr(expr)
 
     if not expr or len(expr) < 4:
         return expr
 
-    replaces = list[tuple[str, Callable[[vs.VideoNode, bool, vs.VideoNode], float]]]()
-
-    for token in sorted(ExprToken, key=lambda x: len(x), reverse=True):
-        if token.value in expr:
-            replaces.append((token.value, token.get_value))
-
-    if not replaces:
-        return expr
-
-    clips = list(clips)
-    mapped_clips = list(reversed(list(zip(["", *EXPR_VARS], clips[:1] + clips))))
-
-    for mkey, function in replaces:
-        if mkey in expr:
-            for key, clip in [(f"{mkey}_{k}" if k else f"{mkey}", clip) for k, clip in mapped_clips]:
-                expr = re.sub(rf"\b{key}\b", str(function(clip, chroma, clip)), expr)
-
-        if re.search(rf"\b{mkey}\b", expr):
-            raise CustomIndexError("Parsing error or not enough clips passed!", func, reason=expr)
+    # Convert legacy `<token>_<var>` syntax (e.g. `mask_max_y`) to zexpr `<var>:<token>` syntax (`y:mask_max`).
+    if matches := list(_LEGACY_TOKEN_RE.finditer(expr)):
+        seen = dict.fromkeys((m.group(0), f"{m.group(2)}:{m.group(1)}") for m in matches)
+        for old, new in seen:
+            warnings.warn(
+                f"Legacy token syntax '{old}' is deprecated; use '{new}' instead.",
+                DeprecationWarning,
+                stacklevel=stacklevel,
+            )
+        return _LEGACY_TOKEN_RE.sub(r"\2:\1", expr)
 
     return expr
 
