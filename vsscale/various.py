@@ -19,7 +19,7 @@ from vskernels import (
 )
 from vsmasktools import ringing_mask
 from vsrgtools.rgtools import Repair
-from vstools import ChromaLocation, check_ref_clip, check_variable_resolution, scale_delta, vs
+from vstools import ChromaLocation, check_ref_clip, check_variable_resolution, vs
 
 from .generic import GenericScaler
 
@@ -116,15 +116,14 @@ class ClampScaler(GenericScaler):
         merge_weight = self.strength / 100
 
         if self.limit is True:
-            expression = "x {merge_weight} * y {ref_weight} * + a {undershoot} - z {overshoot} + clamp"
+            expression = "y x {merge_weight} lerp a {undershoot} scale_delta:32 - z {overshoot} scale_delta:32 + clamp"
 
             merged = norm_expr(
                 [base, smooth, smooth.std.Maximum(), smooth.std.Minimum()],
                 expression,
                 merge_weight=merge_weight,
-                ref_weight=1.0 - merge_weight,
-                undershoot=scale_delta(self.undershoot, 32, clip),
-                overshoot=scale_delta(self.overshoot, 32, clip),
+                undershoot=self.undershoot,
+                overshoot=self.overshoot,
                 func=self.__class__,
             )
         else:
