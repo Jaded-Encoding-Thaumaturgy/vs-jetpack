@@ -770,7 +770,7 @@ class Morpho:
             e = ExprList(interleave_arr(e, op * e.mlength, 2))
 
             if thr is not None:
-                e.append("x", scale_delta(thr, 32, clip))
+                e.append("x", ExprOp.scale_delta(thr, 32))
                 limit = (ExprOp.SUB, ExprOp.MAX) if op == ExprOp.MIN else (ExprOp.ADD, ExprOp.MIN)
                 e.append(*limit)
 
@@ -822,7 +822,7 @@ class Morpho:
                 expr = ExprList(["x"])
 
                 if thr is not None:
-                    expr.append("y", scale_delta(thr, 32, clip))
+                    expr.append("y", ExprOp.scale_delta(thr, 32, "y"))
                     limit = (ExprOp.SUB, ExprOp.MAX) if op == ExprOp.MIN else (ExprOp.ADD, ExprOp.MIN)
                     expr.append(*limit)
 
@@ -928,15 +928,13 @@ class Morpho:
             else:
                 expr = ExprOp.matrix("x", radius, conv_mode, exclude=[(0, 0)])
 
-            if thr is not None:
-                thr = scale_delta(thr, 32, clip)
-
             for e in expr:
                 e.append(ExprOp.ADD * e.mlength, len(e), ExprOp.DIV, "x", ExprOp.MAX if inflate else ExprOp.MIN)
 
                 if thr is not None:
-                    limit = ["x", thr, ExprOp.ADD, ExprOp.MIN] if inflate else ["x", thr, ExprOp.SUB, ExprOp.MAX]
-                    e.append(limit)
+                    e.append("x", ExprOp.scale_delta(thr, 32))
+                    limit = (ExprOp.ADD, ExprOp.MIN) if inflate else (ExprOp.SUB, ExprOp.MAX)
+                    e.append(*limit)
 
                 if multiply is not None:
                     e.append(multiply, ExprOp.MUL)
