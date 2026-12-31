@@ -9,13 +9,10 @@ from vsexprtools import ExprOp, ExprToken, combine, norm_expr
 from vsrgtools import BlurMatrix, gauss_blur
 from vstools import (
     ConvMode,
-    get_peak_value,
     get_y,
     limiter,
     plane,
     scale_delta,
-    scale_mask,
-    scale_value,
     vs,
 )
 
@@ -84,20 +81,9 @@ def luma_mask(clip: vs.VideoNode, thr_lo: float, thr_hi: float, invert: bool = T
     if thr_lo >= thr_hi:
         raise CustomValueError(f"`thr_lo` must be less than `thr_hi`, got {thr_lo} and {thr_hi}", luma_mask)
 
-    peak = get_peak_value(clip)
+    lo, hi = (thr_hi, thr_lo) if invert else (thr_lo, thr_hi)
 
-    lo, hi = (peak, 0) if invert else (0, peak)
-    inv_pre, inv_post = (peak, "-") if invert else ("", "")
-
-    thr_lo = scale_value(thr_lo, 32, clip)
-    thr_hi = scale_value(thr_hi, 32, clip)
-    thr_range = thr_hi - thr_lo
-
-    return norm_expr(
-        get_y(clip),
-        f"x {thr_lo} < {lo} x {thr_hi} > {hi} {inv_pre} x {thr_lo} - {thr_range} / {peak} * {inv_post} ? ?",
-        func=luma_mask,
-    )
+    return norm_expr(get_y(clip), f"{lo} scale_value:32 {hi} scale_value:32 x linstep plane_max *", func=luma_mask)
 
 
 def luma_credit_mask(
