@@ -44,13 +44,6 @@ Most extras are hierarchical. For example, `denoise` includes all plugins from `
 | **`amd`**         | AMD GPU                | `dfttest2[hiprtc,hipfft]`, Linux-only `mlrt-migx` (+ `gpu`, `cl`, `vulkan`)              |
 
 > [!IMPORTANT]
-> Some plugins distribute their wheels through our custom package index instead of PyPI.
->
-> Add `--extra-index-url` to ensure pip can locate all required packages:
->
-> ```bash
-> pip install vsjetpack[full] --extra-index-url https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple
-> ```
 >
 > When downloading the `nvidia` extra, you can also add the NVIDIA index:
 >

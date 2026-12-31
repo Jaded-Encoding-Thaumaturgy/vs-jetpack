@@ -2577,18 +2577,18 @@ wheels = [
 [[package]]
 name = "vapoursynth-ffms2"
 version = "5.4.0"
-source = { registry = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "vapoursynth" },
 ]
-sdist = { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0.tar.gz", hash = "sha256:5b5cf45c95b6ceaf2eb40d6b09030d391fa3f5aea869e799ffe865ec66fdee4c" }
+sdist = { url = "https://files.pythonhosted.org/packages/1f/fe/5a9b4a9d9aa0869bb2f350f15ceb56a8404830e22dfb0e6468267d1dd218/vapoursynth_ffms2-5.4.0.tar.gz", hash = "sha256:5b5cf45c95b6ceaf2eb40d6b09030d391fa3f5aea869e799ffe865ec66fdee4c", size = 173899, upload-time = "2026-12-27T05:55:09.339Z" }
 wheels = [
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0-py3-none-macosx_13_0_arm64.whl", hash = "sha256:e1add670cb89f542e0fafb456bf6f96e05d46c46c8a7ce6b64e171e38239dfb4" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0-py3-none-macosx_13_0_x86_64.whl", hash = "sha256:15715eddb575e85c3250868b24c1e1b91495bf0cdc1f8ba168cdbe70bb9ed263" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:4e076410e919adab54f972a021ddcd73f5827e37bf6fc76eb227df0b86bfbd6d" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:3fba3b689ef5eaf5e6bc0664e0407921f10d872d8ea3afcb82f3bab316ee4b4b" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:23c23feedd4c6515e7226a9e4b8b984dc2992b2b54ee6bbb9536537fa2466308" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-ffms2-v5.4.0/vapoursynth_ffms2-5.4.0-py3-none-win_amd64.whl", hash = "sha256:21783fbd52042949ab107314579dbac08054ae869c7af7697d3071b46d55b3a4" },
+    { url = "https://files.pythonhosted.org/packages/65/8a/53ec214515bda2ba6cb2c686efd575a9802cf2e4c1cd614831c8a0568814/vapoursynth_ffms2-5.4.0-py3-none-macosx_13_0_arm64.whl", hash = "sha256:e1add670cb89f542e0fafb456bf6f96e05d46c46c8a7ce6b64e171e38239dfb4", size = 25885329, upload-time = "2026-12-27T05:54:37.832Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/4a/1453a1fef1e166f4fa7667c748aee253945d449d016fd26f09dfcd01813e/vapoursynth_ffms2-5.4.0-py3-none-macosx_13_0_x86_64.whl", hash = "sha256:15715eddb575e85c3250868b24c1e1b91495bf0cdc1f8ba168cdbe70bb9ed263", size = 27491029, upload-time = "2026-12-27T05:54:42.884Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/7d/677f052357acb3d081407852899b69aa2bd25626c189877d3501ced59d0c/vapoursynth_ffms2-5.4.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:4e076410e919adab54f972a021ddcd73f5827e37bf6fc76eb227df0b86bfbd6d", size = 28516738, upload-time = "2026-12-27T05:54:47.625Z" },
+    { url = "https://files.pythonhosted.org/packages/ae/35/23a388e89192391166d3e4bcf938e6a0b593d0aa04d0875dea6c5d47af97/vapoursynth_ffms2-5.4.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:3fba3b689ef5eaf5e6bc0664e0407921f10d872d8ea3afcb82f3bab316ee4b4b", size = 29480642, upload-time = "2026-12-27T05:54:53.061Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/db/f3c9a012bef4e75f5f905975b7883352f4c1d1ee937d1aa65e40021acea3/vapoursynth_ffms2-5.4.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:23c23feedd4c6515e7226a9e4b8b984dc2992b2b54ee6bbb9536537fa2466308", size = 63575175, upload-time = "2026-12-27T05:55:01.964Z" },
+    { url = "https://files.pythonhosted.org/packages/41/b1/b2ce3a5db3e232f988924027dabf0b814ae43b9b434b52b3462a89f9776d/vapoursynth_ffms2-5.4.0-py3-none-win_amd64.whl", hash = "sha256:21783fbd52042949ab107314579dbac08054ae869c7af7697d3071b46d55b3a4", size = 26056019, upload-time = "2026-12-27T05:55:07.057Z" },
 ]
 
 [[package]]
@@ -2610,21 +2610,20 @@ wheels = [
 ]
 
 [[package]]
-name = "vapoursynth-fmtconv"
+name = "vapoursynth-fmtc"
 version = "31.1"
-source = { registry = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "vapoursynth" },
 ]
-sdist = { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1.tar.gz", hash = "sha256:2013e0fc57314fb50227b4bece6a2222a69f0ef6be8c657bf19afaa2318bd53d" }
+sdist = { url = "https://files.pythonhosted.org/packages/c0/0e/e54bde37fd54280c522502e1d0fd789e632b5c15d0910c7b0df273e0c440/vapoursynth_fmtc-31.1.tar.gz", hash = "sha256:980d120d419fe8e1e5a7b02536972e1f7f8f638a4294554861fdc5c11520bc72", size = 2678016, upload-time = "2026-12-31T04:08:09.616Z" }
 wheels = [
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:14bce68efc337c34bd8ee7b585fb51ffe68bd856571aacc8341cf9bff70290cd" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:0e1de12f83ab24becd8fe706d3848f30a738f7f10d9189d79796e3f05743c0e6" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:137e26b3031d10e8d207eb8a2bfec5eca7dbf5d07410bc908b6ac45a152c4c4e" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:055f302e48a1999ff5bdc5b830f0e309822956d2a2128fd74eab7c4bb105da96" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:5141ee00fff87222e50fc18b53efa9efaadc240d3dcd415566963faee2660896" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:a1f60daeaa696d62528ab62c1fa2010461f511ffdba7446c87554bf3ea5ea210" },
-    { url = "https://github.com/Jaded-Encoding-Thaumaturgy/vs-wheels/releases/download/vapoursynth-fmtconv-v31.1/vapoursynth_fmtconv-31.1-py3-none-win_amd64.whl", hash = "sha256:7da43047ff7526f15a1596da3497061bbdc9bc6c745735b901620e2fd7826c79" },
+    { url = "https://files.pythonhosted.org/packages/01/93/608b85617b0b7eb4148289afd4391b1607a4d19d4a5653267c6673ff626b/vapoursynth_fmtc-31.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:ae13cb3943bedc235fc683c462627770c160511116b545312c32d7d8447c5491", size = 2209896, upload-time = "2026-12-31T04:08:00.701Z" },
+    { url = "https://files.pythonhosted.org/packages/91/44/cf6df62b2d40e9b60df51cb0f7b2f23dcb7a8413108b051a3d9b0e881b39/vapoursynth_fmtc-31.1-py3-none-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:e89751a80ba2ed44217a945d3463fa9b1e20877523f5a4ef4e17d4746cbd9ccf", size = 2195700, upload-time = "2026-12-31T04:08:02.293Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/94/fde29a67efba35ebf59574c3bad952a1b889b37c7993d3dd85da08136915/vapoursynth_fmtc-31.1-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:af0d634d950e75ef500743257a1066c2f896dfa2ea33df4a1876937d6374f7bb", size = 2338481, upload-time = "2026-12-31T04:08:03.877Z" },
+    { url = "https://files.pythonhosted.org/packages/84/21/7b74aae6528f355033e48c5c9acd8c6b303e26385d771fb4292a6caa9a2e/vapoursynth_fmtc-31.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:17f2f924879cfdfe52df71763d786e994c1f86a515a375275799c32c791124aa", size = 3185709, upload-time = "2026-12-31T04:08:05.212Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/68/72feaa751b890c4970bed73737cca9b98b3dfa54e18dfa2123b677e78e0c/vapoursynth_fmtc-31.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:8b23df473b4ace2b944233f4c746929b52f4b3bc8bc667725a870ac47a03386e", size = 3379458, upload-time = "2026-12-31T04:08:06.608Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/92/a5bd83f97363a2dbca947fdd409d21b9b8a8adf60627de9770802de3060b/vapoursynth_fmtc-31.1-py3-none-win_amd64.whl", hash = "sha256:ede0a859a5ff898ef66f21acbe35d09c27f84324fd096611ccecaacf9e8bc378", size = 2216535, upload-time = "2026-12-31T04:08:08.16Z" },
 ]
 
 [[package]]
@@ -3067,7 +3066,7 @@ deband = [
     { name = "vapoursynth-dvdsrc2" },
     { name = "vapoursynth-edgemasks" },
     { name = "vapoursynth-ffms2" },
-    { name = "vapoursynth-fmtconv" },
+    { name = "vapoursynth-fmtc" },
     { name = "vapoursynth-hysteresis" },
     { name = "vapoursynth-lsmas" },
     { name = "vapoursynth-mlrt-ov" },
@@ -3104,7 +3103,7 @@ dehalo = [
     { name = "vapoursynth-dvdsrc2" },
     { name = "vapoursynth-edgemasks" },
     { name = "vapoursynth-ffms2" },
-    { name = "vapoursynth-fmtconv" },
+    { name = "vapoursynth-fmtc" },
     { name = "vapoursynth-hysteresis" },
     { name = "vapoursynth-lsmas" },
     { name = "vapoursynth-mlrt-ov" },
@@ -3141,7 +3140,7 @@ deinterlace = [
     { name = "vapoursynth-dvdsrc2" },
     { name = "vapoursynth-edgemasks" },
     { name = "vapoursynth-ffms2" },
-    { name = "vapoursynth-fmtconv" },
+    { name = "vapoursynth-fmtc" },
     { name = "vapoursynth-hysteresis" },
     { name = "vapoursynth-lsmas" },
     { name = "vapoursynth-mlrt-ov" },
@@ -3178,7 +3177,7 @@ denoise = [
     { name = "vapoursynth-dvdsrc2" },
     { name = "vapoursynth-edgemasks" },
     { name = "vapoursynth-ffms2" },
-    { name = "vapoursynth-fmtconv" },
+    { name = "vapoursynth-fmtc" },
     { name = "vapoursynth-hysteresis" },
     { name = "vapoursynth-lsmas" },
     { name = "vapoursynth-mlrt-ov" },
@@ -3215,7 +3214,7 @@ full = [
     { name = "vapoursynth-dvdsrc2" },
     { name = "vapoursynth-edgemasks" },
     { name = "vapoursynth-ffms2" },
-    { name = "vapoursynth-fmtconv" },
+    { name = "vapoursynth-fmtc" },
     { name = "vapoursynth-hysteresis" },
     { name = "vapoursynth-lsmas" },
     { name = "vapoursynth-mlrt-ov" },
@@ -3533,21 +3532,21 @@ requires-dist = [
     { name = "vapoursynth-eedi3vk2", marker = "extra == 'amd'", specifier = ">=1.0" },
     { name = "vapoursynth-eedi3vk2", marker = "extra == 'nvidia'", specifier = ">=1.0" },
     { name = "vapoursynth-eedi3vk2", marker = "extra == 'vulkan'", specifier = ">=1.0" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'aa'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'deband'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'dehalo'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'deinterlace'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'denoise'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'full'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'mask'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'scale'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-ffms2", marker = "extra == 'source'", specifier = ">=5.3.0", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'aa'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'deband'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'dehalo'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'deinterlace'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'denoise'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'full'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'mask'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'scale'", specifier = ">=5.4.0" },
+    { name = "vapoursynth-ffms2", marker = "extra == 'source'", specifier = ">=5.4.0" },
     { name = "vapoursynth-fillborders", specifier = ">=5.0" },
-    { name = "vapoursynth-fmtconv", marker = "extra == 'deband'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-fmtconv", marker = "extra == 'dehalo'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-fmtconv", marker = "extra == 'deinterlace'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-fmtconv", marker = "extra == 'denoise'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
-    { name = "vapoursynth-fmtconv", marker = "extra == 'full'", specifier = ">=31", index = "https://jaded-encoding-thaumaturgy.github.io/vs-wheels/simple" },
+    { name = "vapoursynth-fmtc", marker = "extra == 'deband'", specifier = ">=31.1" },
+    { name = "vapoursynth-fmtc", marker = "extra == 'dehalo'", specifier = ">=31.1" },
+    { name = "vapoursynth-fmtc", marker = "extra == 'deinterlace'", specifier = ">=31.1" },
+    { name = "vapoursynth-fmtc", marker = "extra == 'denoise'", specifier = ">=31.1" },
+    { name = "vapoursynth-fmtc", marker = "extra == 'full'", specifier = ">=31.1" },
     { name = "vapoursynth-hysteresis", marker = "extra == 'aa'", specifier = ">=1.1.3" },
     { name = "vapoursynth-hysteresis", marker = "extra == 'deband'", specifier = ">=1.1.3" },
     { name = "vapoursynth-hysteresis", marker = "extra == 'dehalo'", specifier = ">=1.1.3" },
