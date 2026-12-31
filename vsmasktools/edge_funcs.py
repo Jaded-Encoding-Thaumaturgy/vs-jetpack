@@ -107,7 +107,7 @@ def luma_credit_mask(
 
     edge_mask = normalize_mask(edgemask, y, **kwargs)
 
-    credit_mask = norm_expr([edge_mask, y], f"y {scale_value(thr, 32, y)} > y 0 ? x min", func=luma_credit_mask)
+    credit_mask = norm_expr([edge_mask, y], f"y {thr} scale_value:32:y > y 0 ? x min", func=luma_credit_mask)
 
     if not draft:
         credit_mask = Morpho.maximum(credit_mask, iterations=4)
