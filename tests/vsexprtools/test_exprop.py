@@ -6,7 +6,7 @@ import pytest
 from jetpytools import clamp
 
 from vsexprtools import ExprOp, ExprToken, expr_func, norm_expr
-from vstools import Range, core, get_lowest_value, get_peak_value, vs
+from vstools import Range, core, get_lowest_value, get_peak_value, scale_delta, scale_mask, scale_value, vs
 
 
 def get_clip_yuv_limited() -> vs.VideoNode:
@@ -261,3 +261,47 @@ def test_expr_op_str_polyval(is_float: bool, color: list[Any], coeffs: Sequence[
 
 def test_expr_op_clamp() -> None:
     assert ExprOp.clamp(c="x").to_str() == "x range_min range_max clamp"
+
+
+def test_expr_op_scale_formatting() -> None:
+    assert ExprOp.SCALE_DELTA(8) == "scale_delta:8"
+    assert ExprOp.SCALE_DELTA(8, None) == "scale_delta:8"
+    assert ExprOp.SCALE_DELTA(8, "y") == "scale_delta:8:y"
+    assert ExprOp.SCALE_DELTA(src="8l") == "scale_delta:8l"
+    assert ExprOp.SCALE_DELTA(src="8l", dst="16f") == "scale_delta:8l:16f"
+    assert ExprOp.SCALE_VALUE(32) == "scale_value:32"
+    assert ExprOp.SCALE_VALUE("x", "dst") == "scale_value:x:dst"
+    assert ExprOp.SCALE_MASK(32) == "scale_mask:32"
+    assert ExprOp.SCALE_MASK("x", "dst") == "scale_mask:x:dst"
+
+    assert ExprOp.scale_delta(10, 8).to_str() == "10 scale_delta:8"
+    assert ExprOp.scale_delta(10, 8, "y").to_str() == "10 scale_delta:8:y"
+    assert ExprOp.scale_value("x", "x", "16f").to_str() == "x scale_value:x:16f"
+    assert ExprOp.scale_mask("x", 32, "dst").to_str() == "x scale_mask:32:dst"
+
+    with pytest.raises(KeyError):
+        ExprOp.SCALE_DELTA()
+
+
+@pytest.mark.parametrize("fmt", [vs.YUV420P8, vs.YUV420P10, vs.YUV420P16, vs.YUV420PS])
+@pytest.mark.parametrize("range_in", [Range.LIMITED, Range.FULL])
+def test_expr_op_scale_runtime(fmt: vs.PresetVideoFormat, range_in: Range) -> None:
+    if fmt == vs.YUV420PS and range_in == Range.LIMITED:
+        return
+
+    clip = range_in.apply(core.std.BlankClip(width=2, height=2, format=fmt, length=1))
+
+    delta_out = norm_expr(clip, ExprOp.scale_delta(10, 8))
+    expected_delta = scale_delta(10, 8, clip)
+    assert delta_out.get_frame(0)[0][0, 0] == pytest.approx(expected_delta, rel=1e-6)
+
+    val_out = norm_expr(clip, ExprOp.scale_value(64, 8))
+    expected_val_y = scale_value(64, 8, clip, chroma=False)
+    expected_val_uv = scale_value(64, 8, clip, chroma=True)
+    f_val = val_out.get_frame(0)
+    assert f_val[0][0, 0] == pytest.approx(expected_val_y, rel=1e-6)
+    assert f_val[1][0, 0] == pytest.approx(expected_val_uv, rel=1e-6)
+
+    mask_out = norm_expr(clip, ExprOp.scale_mask(0.5, 32))
+    expected_mask = scale_mask(0.5, 32, clip)
+    assert mask_out.get_frame(0)[0][0, 0] == pytest.approx(expected_mask, rel=1e-6)
