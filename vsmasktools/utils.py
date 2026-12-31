@@ -5,7 +5,7 @@ from typing import Any, Concatenate, overload
 
 from jetpytools import CustomValueError, FuncExcept, SupportsString, cachedproperty
 
-from vsexprtools import ExprOp, norm_expr
+from vsexprtools import ExprOp, ExprToken, norm_expr
 from vskernels import Bilinear, Kernel, KernelLike
 from vsrgtools import box_blur, gauss_blur
 from vstools import (
@@ -126,7 +126,7 @@ def region_rel_mask(
     if replace_in is None:
         replace_in = "x"
     if replace_out is None:
-        replace_out = get_lowest_values(clip, Range.FULL)
+        replace_out = ExprToken.RangeMin
 
     lefts, rights, tops, bottoms = list[int](), list[int](), list[int](), list[int]()
 
