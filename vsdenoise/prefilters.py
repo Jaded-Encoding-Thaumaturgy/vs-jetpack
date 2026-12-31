@@ -21,17 +21,7 @@ from jetpytools import (
 
 from vsexprtools import norm_expr
 from vsrgtools import bilateral, flux_smooth, gauss_blur, min_blur
-from vstools import (
-    MissingT,
-    Planes,
-    Range,
-    UnsupportedColorFamilyError,
-    get_peak_value,
-    get_y,
-    normalize_planes,
-    scale_value,
-    vs,
-)
+from vstools import MissingT, Planes, Range, UnsupportedColorFamilyError, get_y, normalize_planes, vs
 
 from .fft import DFTTest, SLocationLike
 
@@ -63,7 +53,6 @@ def _run_prefilter(pref_type: Prefilter, clip: vs.VideoNode, planes: Planes, **k
         return flux_smooth(clip, temp_thr, spat_thr, planes, **kwargs)
 
     if pref_type == Prefilter.DFTTEST:
-        peak = get_peak_value(clip)
         pref_mask: vs.VideoNode | Literal[False] | tuple[int, int] | None = kwargs.pop("pref_mask", None)
         backend: DFTTest.Backend = kwargs.pop("backend", DFTTest.Backend.AUTO)
 
@@ -80,10 +69,9 @@ def _run_prefilter(pref_type: Prefilter, clip: vs.VideoNode, planes: Planes, **k
             lower, upper = pref_mask
 
         if not isinstance(pref_mask, vs.VideoNode):
-            lower, upper = (scale_value(x, 8, clip) for x in (lower, upper))
             pref_mask = norm_expr(
                 get_y(clip),
-                f"x {lower} < {peak} x {upper} > 0 {peak} x {lower} - {peak} {upper} {lower} - / * - ? ?",
+                f"{upper} scale_value:8 {lower} scale_value:8 x linstep plane_max *",
                 func=pref_type,
             )
 
