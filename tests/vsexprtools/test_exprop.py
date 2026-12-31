@@ -1,13 +1,11 @@
-import contextlib
 import math
 from collections.abc import Iterable, Sequence
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from jetpytools import clamp
 
 from vsexprtools import ExprOp, ExprToken, expr_func, norm_expr
-from vsexprtools.util import _get_akarin_expr_version
 from vstools import Range, core, get_lowest_value, get_peak_value, vs
 
 
@@ -15,38 +13,17 @@ def get_clip_yuv_limited() -> vs.VideoNode:
     return Range.LIMITED.apply(core.std.BlankClip(width=2, height=2, format=vs.YUV420P8))
 
 
-@pytest.mark.parametrize(
-    ["token", "range_in", "expected"],
-    [
-        (ExprToken.PlaneMin, None, 16),
-        (ExprToken.MaskMax, None, 255),
-        (ExprToken.Neutral, None, 128),
-        (ExprToken.RangeMin, None, 0),
-        (ExprToken.RangeMax, None, 255),
-        (ExprToken.RangeSize, None, 256),
-    ],
-)
-@pytest.mark.filterwarnings("ignore:The _ColorRange frame property has been deprecated, use _Range instead")
-def test_expr_token_get_value_limited(token: ExprToken, range_in: Range | None, expected: float) -> None:
-    assert token.get_value(get_clip_yuv_limited(), False, range_in) == expected
-
-
-@pytest.mark.parametrize(
-    ["token", "chroma", "range_in", "expected"],
-    [
-        (ExprToken.PlaneMax, False, None, 235),
-        (ExprToken.PlaneMax, True, None, 240),
-    ],
-)
-@pytest.mark.filterwarnings("ignore:The _ColorRange frame property has been deprecated, use _Range instead")
-def test_expr_token_get_value_limited_with_chroma(
-    token: ExprToken, chroma: bool, range_in: Range | None, expected: float
-) -> None:
-    assert token.get_value(get_clip_yuv_limited(), chroma, range_in) == expected
-
-
 def test_expr_token_getitem() -> None:
-    assert ExprToken.PlaneMax[2] == "plane_max_z"
+    assert ExprToken.PlaneMax[2] == "z:plane_max"
+    assert ExprToken.PlaneMax[26] == "src26:plane_max"
+
+
+def test_expr_token_legacy_syntax() -> None:
+    clip_a = core.std.BlankClip(width=2, height=2, format=vs.GRAYS, color=[0.5], length=1)
+    clip_b = core.std.BlankClip(width=2, height=2, format=vs.GRAY8, color=[0], length=1)
+    with pytest.warns(DeprecationWarning, match=r"mask_max_y.*y:mask_max"):
+        out = norm_expr([clip_a, clip_b], "x mask_max_y *", format=vs.GRAY8)
+    assert out.get_frame(0)[0][0, 0] == 128
 
 
 def test_expr_list() -> None: ...
@@ -66,7 +43,7 @@ def get_clip_fp32(color: list[float]) -> vs.VideoNode:
 @pytest.mark.parametrize(["color", "expected"], [([0.0, 0.0, 0.0], 0), ([-0.5, -0.5, -0.5], -1), ([0.5, 0.5, 0.5], 1)])
 def test_expr_op_str_sgn(color: list[float], expected: Any) -> None:
     clip = get_clip_fp32(color)
-    clip = expr_func(clip, f"x {ExprOp.SGN.convert_extra()}")
+    clip = expr_func(clip, f"x {ExprOp.SGN}")
 
     for f in clip.frames(close=True):
         assert f[0][0, 0] == expected
@@ -75,7 +52,7 @@ def test_expr_op_str_sgn(color: list[float], expected: Any) -> None:
 @pytest.mark.parametrize("color", [[0.0, 0.0, 0.0], [-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]])
 def test_expr_op_str_neg(color: list[float]) -> None:
     input_clip = get_clip_fp32(color)
-    clip = expr_func(input_clip, f"x {ExprOp.NEG.convert_extra()}")
+    clip = expr_func(input_clip, f"x {ExprOp.NEG}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
         assert f[0][0, 0] == -f_in[0][0, 0]
@@ -84,7 +61,7 @@ def test_expr_op_str_neg(color: list[float]) -> None:
 @pytest.mark.parametrize("color", [[0.0, 0.0, 0.0], [-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]])
 def test_expr_op_str_tan(color: list[float]) -> None:
     input_clip = get_clip_fp32(color)
-    clip = expr_func(input_clip, f"x {ExprOp.TAN.convert_extra()}")
+    clip = expr_func(input_clip, f"x {ExprOp.TAN}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
         assert f[0][0, 0] == pytest.approx(math.tan(f_in[0][0, 0]))
@@ -93,7 +70,7 @@ def test_expr_op_str_tan(color: list[float]) -> None:
 @pytest.mark.parametrize("color", [[0.0, 0.0, 0.0], [-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]])
 def test_expr_op_str_atan(color: list[float]) -> None:
     input_clip = get_clip_fp32(color)
-    clip = expr_func(input_clip, f"x {ExprOp.ATAN.convert_extra()}")
+    clip = expr_func(input_clip, f"x {ExprOp.ATAN}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
         assert f[0][0, 0] == pytest.approx(math.atan(f_in[0][0, 0]))
@@ -102,7 +79,7 @@ def test_expr_op_str_atan(color: list[float]) -> None:
 @pytest.mark.parametrize("color", [[0.0, 0.0, 0.0], [-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]])
 def test_expr_op_str_asin(color: list[float]) -> None:
     input_clip = get_clip_fp32(color)
-    clip = expr_func(input_clip, f"x {ExprOp.ASIN.convert_extra()}")
+    clip = expr_func(input_clip, f"x {ExprOp.ASIN}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
         assert f[0][0, 0] == pytest.approx(math.asin(f_in[0][0, 0]))
@@ -111,7 +88,7 @@ def test_expr_op_str_asin(color: list[float]) -> None:
 @pytest.mark.parametrize("color", [[0.0, 0.0, 0.0], [-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]])
 def test_expr_op_str_acos(color: list[float]) -> None:
     input_clip = get_clip_fp32(color)
-    clip = expr_func(input_clip, f"x {ExprOp.ACOS.convert_extra()}")
+    clip = expr_func(input_clip, f"x {ExprOp.ACOS}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
         assert f[0][0, 0] == pytest.approx(math.acos(f_in[0][0, 0]))
@@ -120,7 +97,7 @@ def test_expr_op_str_acos(color: list[float]) -> None:
 def test_expr_op_str_ceil(input_clip: vs.VideoNode | None = None) -> None:
     if input_clip is None:
         input_clip = get_clip_fp32([0.5, 0.25, 0.25])
-    clip = expr_func(input_clip, f"x {ExprOp.CEIL.convert_extra()}")
+    clip = expr_func(input_clip, f"x {ExprOp.CEIL}")
 
     for f, f_in in zip(clip.frames(close=True), input_clip.frames(close=True)):
         assert f[0][0, 0] == math.ceil(f_in[0][0, 0])
@@ -148,7 +125,7 @@ def test_expr_op_str_mmg(is_float: bool, color_a: list[Any], color_b: list[Any],
     clip_a = get_clip(color_a)
     clip_b = get_clip(color_b)
     mask = get_clip(color_mask)
-    expr = norm_expr([clip_a, clip_b, mask], f"x y z {ExprOp.MMG.convert_extra()}")
+    expr = norm_expr([clip_a, clip_b, mask], f"x y z {ExprOp.MMG}")
     std = core.std.MaskedMerge(clip_a, clip_b, mask)
 
     for f_expr, f_std in zip(expr.frames(close=True), std.frames(close=True)):
@@ -173,8 +150,7 @@ def test_expr_op_str_mmg(is_float: bool, color_a: list[Any], color_b: list[Any],
         ),
     ],
 )
-@pytest.mark.parametrize("legacy", (False, True))
-def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any], t: float, legacy: bool) -> None:
+def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any], t: float) -> None:
     get_clip = get_clip_fp32 if is_float else get_clip_int8
     clip_a = get_clip(color_a)
     clip_b = get_clip(color_b)
@@ -182,13 +158,7 @@ def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any]
     def lerp(x: float, y: float, z: float) -> float:
         return (1 - z) * x + z * y
 
-    if not legacy:
-        _get_akarin_expr_version.cache_clear()
-    else:
-        with contextlib.suppress(ValueError):
-            cast(list[bytes], _get_akarin_expr_version()["expr_features"]).remove(bytes(ExprOp.LERP.value, "utf-8"))
-
-    expr = norm_expr([clip_a, clip_b], f"x y {t} {ExprOp.LERP.convert_extra()}")
+    expr = norm_expr([clip_a, clip_b], f"x y {t} {ExprOp.LERP}")
 
     for f_expr, f_clip_a, f_clip_b in zip(
         expr.frames(close=True), clip_a.frames(close=True), clip_b.frames(close=True)
@@ -262,26 +232,17 @@ def test_expr_op_str_lerp(is_float: bool, color_a: list[Any], color_b: list[Any]
         [117, 206, 41, 94],
     ],
 )
-@pytest.mark.parametrize("legacy", (False, True))
-def test_expr_op_str_polyval(is_float: bool, color: list[Any], coeffs: Sequence[float], legacy: bool) -> None:
+def test_expr_op_str_polyval(is_float: bool, color: list[Any], coeffs: Sequence[float]) -> None:
     get_clip = get_clip_fp32 if is_float else get_clip_int8
     input_clip = get_clip(color)
 
     def polyval(coeffs: Iterable[float], x: float) -> float:
-        result = 0
+        result = 0.0
         for coeff in coeffs:
             result = result * x + coeff
         return result
 
-    if not legacy:
-        _get_akarin_expr_version.cache_clear()
-    else:
-        with contextlib.suppress(ValueError):
-            cast(list[bytes], _get_akarin_expr_version()["expr_features"]).remove(b"polyval")
-
-    expr = expr_func(
-        input_clip, " ".join(str(c) for c in coeffs) + " x " + ExprOp.POLYVAL.convert_extra(len(coeffs) - 1)
-    )
+    expr = expr_func(input_clip, ExprOp.polyval("x", *coeffs).to_str())
 
     for f_expr, f_in in zip(expr.frames(close=True), input_clip.frames(close=True)):
         for i in range(f_expr.format.num_planes):

@@ -4,7 +4,7 @@ from collections.abc import Collection, Iterable, Iterator, Sequence
 from enum import EnumMeta
 from itertools import product
 from math import inf, isqrt
-from typing import Any, Literal, Self, SupportsIndex, assert_never, cast, overload
+from typing import Any, Literal, Self, SupportsIndex, cast, overload
 
 from jetpytools import (
     CustomIndexError,
@@ -18,21 +18,7 @@ from jetpytools import (
     fallback,
 )
 
-from vstools import (
-    ConvMode,
-    HoldsVideoFormat,
-    Planes,
-    Range,
-    RangeLike,
-    VideoFormatLike,
-    VideoNodeIterable,
-    flatten,
-    flatten_vnodes,
-    get_lowest_value,
-    get_neutral_value,
-    get_peak_value,
-    vs,
-)
+from vstools import ConvMode, HoldsVideoFormat, Planes, VideoFormatLike, VideoNodeIterable, flatten, flatten_vnodes, vs
 
 from .util import ExprVars
 
@@ -64,37 +50,6 @@ class ExprToken(CustomStrEnum):
 
     RangeSize = "range_size"
     """Size of the full range (e.g. 256 for 8-bit, 65536 for 16-bit)."""
-
-    def get_value(self, clip: vs.VideoNode, chroma: bool = False, range_in: RangeLike | None = None) -> float:
-        """
-        Resolves the numeric value represented by this token based on the input clip and range.
-
-        Args:
-            clip: A clip used to determine bit depth and format.
-            chroma: Optional override for whether to treat the token as chroma-related.
-            range_in: Optional override for the color range.
-
-        Returns:
-            The value corresponding to the symbolic token.
-        """
-        match self:
-            case ExprToken.PlaneMin:
-                return get_lowest_value(clip, chroma, range_in)
-            case ExprToken.PlaneMax:
-                return get_peak_value(clip, chroma, range_in)
-            case ExprToken.MaskMax:
-                return get_peak_value(clip, range_in=Range.FULL)
-            case ExprToken.Neutral:
-                return get_neutral_value(clip)
-            case ExprToken.RangeMin:
-                return get_lowest_value(clip, chroma, Range.FULL)
-            case ExprToken.RangeMax:
-                return get_peak_value(clip, chroma, Range.FULL)
-            case ExprToken.RangeSize:
-                val = get_peak_value(clip, range_in=Range.FULL)
-                return val if clip.format.sample_type is vs.FLOAT else val + 1
-            case _:
-                assert_never(self)
 
     def __getitem__(
         self, i: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]
