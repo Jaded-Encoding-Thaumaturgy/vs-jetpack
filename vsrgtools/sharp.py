@@ -259,7 +259,7 @@ def soothe(
 
     sharp_diff = flt.std.MakeDiff(src, planes)
 
-    expr = "x neutral x y min x y max clamp x - {strength} * +"
+    expr = "x neutral x y min x y max clamp {strength} lerp"
 
     if spatial_strength:
         blurred = box_blur(sharp_diff, spatial_radius, planes=planes)
