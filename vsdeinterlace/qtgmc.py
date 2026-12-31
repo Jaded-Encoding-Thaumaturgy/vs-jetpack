@@ -32,17 +32,7 @@ from vsjetpack import deprecated
 from vskernels import Bobber, BobberLike, Catrom
 from vsmasktools import Coordinates, Morpho
 from vsrgtools import BlurMatrix, gauss_blur, median_blur, remove_grain, repair, unsharpen
-from vstools import (
-    ConvMode,
-    FieldBased,
-    FieldBasedLike,
-    Planes,
-    UnsupportedFieldBasedError,
-    VSObject,
-    sc_detect,
-    scale_delta,
-    vs,
-)
+from vstools import ConvMode, FieldBased, FieldBasedLike, Planes, UnsupportedFieldBasedError, VSObject, sc_detect, vs
 
 from .utils import reinterlace, reweave
 
@@ -1060,13 +1050,14 @@ class QTGMCGraph(VSObject):
         blurred = gauss_blur(smoothed, sigma) if sigma and opacity else smoothed
         limited = norm_expr(
             [blurred, smoothed, search],
-            "z y - -{anchor} {anchor} clamp dup x y - {opacity} * - 2 / dup dup sgn {plateau} * - "
-            "dup1 abs {shift} + {knee} / 0 1 clamp dup dup -2 * 3 + * * * + - y +",
+            "z y - {anchor} scale_delta:8 dup neg swap clamp dup x y - {opacity} * - 2 / "
+            "dup dup sgn {plateau} scale_delta:8 * - "
+            "{lo} scale_delta:8 {hi} scale_delta:8 dup3 abs smoothstep * + - y +",
             opacity=opacity,
-            anchor=scale_delta(self.builder.prefilter_anchor, 8, self.clip),
-            plateau=scale_delta(self.builder.prefilter_plateau, 8, self.clip),
-            shift=scale_delta((knee - self.builder.prefilter_tolerance) / 2, 8, self.clip),
-            knee=scale_delta(knee, 8, self.clip),
+            anchor=self.builder.prefilter_anchor,
+            plateau=self.builder.prefilter_plateau,
+            lo=(self.builder.prefilter_tolerance - knee) / 2,
+            hi=(self.builder.prefilter_tolerance + knee) / 2,
             func=self.func,
         )
 
