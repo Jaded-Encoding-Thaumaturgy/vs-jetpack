@@ -7,20 +7,17 @@ from typing import Any, Literal, Protocol, overload
 
 from jetpytools import MISSING, CustomEnum, CustomValueError, EnumABCMeta, FuncExcept, MissingT, mod_x, to_arr
 
-from vsexprtools import norm_expr
+from vsexprtools import ExprToken, norm_expr
 from vsjetpack import TypeVar
 from vskernels import BicubicAuto, Lanczos, LeftShift, Scaler, ScalerLike, ScalerSpecializer, TopShift
 from vsrgtools import BlurMatrix
 from vstools import (
     ConvMode,
     Planes,
-    Range,
     UnsupportedColorFamilyError,
     check_variable_resolution,
     core,
-    get_lowest_values,
     get_neutral_values,
-    get_peak_values,
     get_u,
     get_v,
     normalize_param_planes,
@@ -541,17 +538,24 @@ def _apply_grainer(
     if protect_edges != (False, False):
         lo, hi = protect_edges
 
+        lo_v: float | Sequence[float] | ExprToken
+        hi_v: float | Sequence[float] | ExprToken
+
         if lo is True:
-            lo = get_lowest_values(clip, Range.from_video(clip))
+            lo_v = ExprToken.PlaneMin
         elif lo is False:
-            lo = get_lowest_values(clip, Range.FULL)
+            lo_v = ExprToken.RangeMin
+        else:
+            lo_v = lo
 
         if hi is True:
-            hi = get_peak_values(clip, Range.from_video(clip))
+            hi_v = ExprToken.PlaneMax
         elif hi is False:
-            hi = get_peak_values(clip, Range.FULL)
+            hi_v = ExprToken.RangeMax
+        else:
+            hi_v = hi
 
-        grained = _protect_pixel_range(clip, grained, to_arr(lo), to_arr(hi), protect_edges_blend, planes, func)
+        grained = _protect_pixel_range(clip, grained, to_arr(lo_v), to_arr(hi_v), protect_edges_blend, planes, func)
 
     # Postprocess
     if post_process:
@@ -580,21 +584,21 @@ def _apply_grainer(
 def _protect_pixel_range(
     clip: vs.VideoNode,
     grained: vs.VideoNode,
-    low: list[float],
-    high: list[float],
+    low: Sequence[float | ExprToken],
+    high: Sequence[float | ExprToken],
     blend: float = 0.0,
     planes: Planes = None,
     func: FuncExcept | None = None,
 ) -> vs.VideoNode:
     if not blend:
-        expr = "y neutral - abs A! x A@ - {lo} < x A@ + {hi} > or neutral y ?"
+        expr = "y neutral absdiff A! x A@ - {lo} < x A@ + {hi} > or neutral y ?"
     else:
         expr = (
-            "y neutral - N! N@ abs A! "
-            "x A@ - range_min - {lo}      - {blend} / "
-            "x A@ + range_min + {hi} swap - {blend} / "
-            "min 0 1 clamp "
-            "N@ * neutral + "
+            "y neutral absdiff A! "
+            "neutral y "
+            "{lo} {lo} {blend} + x A@ - linstep "
+            "{hi} {hi} {blend} - x A@ + linstep "
+            "min lerp"
         )
 
     return norm_expr([clip, grained], expr, planes, func=func, lo=low, hi=high, blend=blend)
@@ -613,7 +617,7 @@ def _protect_neutral_chroma(
             if not blend:
                 expr = "x neutral = y neutral = and mask_max 0 ?"
             else:
-                expr = "x neutral - abs {blend} / 1 min 1 swap - y neutral - abs {blend} / 1 min 1 swap - * mask_max *"
+                expr = "{blend} 0 x neutral absdiff linstep {blend} 0 y neutral absdiff linstep * mask_max *"
 
             mask = norm_expr([get_u(clip), get_v(clip)], expr, func=func, blend=blend)
 
