@@ -266,11 +266,18 @@ class ExprOpBase(CustomStrEnum):
         if args and isinstance(args[0], vs.VideoNode):
             return self.combine(*args, **kwargs)
 
+        template = self
         while True:
             try:
-                return self.format(*args, **kwargs)
+                if template.endswith(":{dst}") and "dst" in kwargs and kwargs["dst"] is None:
+                    template = template.removesuffix(":{dst}")
+                    kwargs.pop("dst")
+                return template.format(*args, **kwargs)
             except KeyError as key:
                 if not args:
+                    if key.args[0] == "dst" and template.endswith(":{dst}"):
+                        template = template.removesuffix(":{dst}")
+                        continue
                     raise
                 kwargs[key.args[0]] = args.pop(0)
 
@@ -460,6 +467,15 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
 
     VAR_PUSH = "{name:s}@", 1
     """Push value of variable `{name}` to the stack."""
+
+    SCALE_DELTA = "scale_delta:{src}:{dst}", 1
+    """Unary bit-depth/range delta scaling operator (`scale_delta:<in>[:<out>]`)."""
+
+    SCALE_VALUE = "scale_value:{src}:{dst}", 1
+    """Unary bit-depth/range offset-aware value scaling operator (`scale_value:<in>[:<out>]`)."""
+
+    SCALE_MASK = "scale_mask:{src}:{dst}", 1
+    """Unary full-range mask scaling operator (`scale_mask:<in>[:<out>]`)."""
 
     # 2 Arguments (std)
     MAX = "max", 2
@@ -915,3 +931,48 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
             raise CustomValueError("You must provide at least one coefficient.", cls.polyval, coeffs)
 
         return ExprList([*coeffs, c, ExprOp.POLYVAL(len(coeffs) - 1)])
+
+    @classmethod
+    def scale_delta(cls, c: SupportsString, src: SupportsString, dst: SupportsString | None = None) -> ExprList:
+        """
+        Build an expression to scale a delta value between bit depths / ranges using `scale_delta`.
+
+        Args:
+            c: Value or expression to scale.
+            src: Source endpoint (clip variable, `"dst"`, `32`, or `8`..`16` with optional `l`/`f` suffix).
+            dst: Optional destination endpoint. Defaults to clip 0 (`x`) in zexpr when omitted.
+
+        Returns:
+            An [ExprList][vsexprtools.ExprList] representing the delta scaling expression.
+        """
+        return ExprList([c, cls.SCALE_DELTA(src, dst)])
+
+    @classmethod
+    def scale_value(cls, c: SupportsString, src: SupportsString, dst: SupportsString | None = None) -> ExprList:
+        """
+        Build an expression to scale a pixel value between bit depths / ranges using `scale_value`.
+
+        Args:
+            c: Value or expression to scale.
+            src: Source endpoint (clip variable, `"dst"`, `32`, or `8`..`16` with optional `l`/`f` suffix).
+            dst: Optional destination endpoint. Defaults to clip 0 (`x`) in zexpr when omitted.
+
+        Returns:
+            An [ExprList][vsexprtools.ExprList] representing the value scaling expression.
+        """
+        return ExprList([c, cls.SCALE_VALUE(src, dst)])
+
+    @classmethod
+    def scale_mask(cls, c: SupportsString, src: SupportsString, dst: SupportsString | None = None) -> ExprList:
+        """
+        Build an expression to scale a full-range mask value between bit depths using `scale_mask`.
+
+        Args:
+            c: Value or expression to scale.
+            src: Source endpoint (clip variable, `"dst"`, `32`, or `8`..`16`).
+            dst: Optional destination endpoint. Defaults to clip 0 (`x`) in zexpr when omitted.
+
+        Returns:
+            An [ExprList][vsexprtools.ExprList] representing the mask scaling expression.
+        """
+        return ExprList([c, cls.SCALE_MASK(src, dst)])
