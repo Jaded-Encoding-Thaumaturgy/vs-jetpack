@@ -21,10 +21,10 @@ def aka_repair_expr_5() -> str:
         f"x y {A2} {A7} min min y {A2} {A7} max max clamp clamp2! "
         f"x y {A3} {A6} min min y {A3} {A6} max max clamp clamp3! "
         f"x y {A4} {A5} min min y {A4} {A5} max max clamp clamp4! "
-        "x clamp1@ - abs c1! "
-        "x clamp2@ - abs c2! "
-        "x clamp3@ - abs c3! "
-        "x clamp4@ - abs c4! "
+        "x clamp1@ absdiff c1! "
+        "x clamp2@ absdiff c2! "
+        "x clamp3@ absdiff c3! "
+        "x clamp4@ absdiff c4! "
         "c1@ c2@ c3@ c4@ min min min mindiff! "
         "mindiff@ c4@ = clamp4@ mindiff@ c2@ = clamp2@ mindiff@ c3@ = clamp3@ clamp1@ ? ? ?"
     )
@@ -48,10 +48,10 @@ def aka_repair_expr_6() -> str:
         "x mil2@ mal2@ clamp clamp2! "
         "x mil3@ mal3@ clamp clamp3! "
         "x mil4@ mal4@ clamp clamp4! "
-        "x clamp1@ - abs 2 * d1@ + c1! "
-        "x clamp2@ - abs 2 * d2@ + c2! "
-        "x clamp3@ - abs 2 * d3@ + c3! "
-        "x clamp4@ - abs 2 * d4@ + c4! "
+        "x clamp1@ absdiff 2 * d1@ + c1! "
+        "x clamp2@ absdiff 2 * d2@ + c2! "
+        "x clamp3@ absdiff 2 * d3@ + c3! "
+        "x clamp4@ absdiff 2 * d4@ + c4! "
         "c1@ c2@ c3@ c4@ min min min mindiff! "
         "mindiff@ c4@ = clamp4@ mindiff@ c2@ = clamp2@ mindiff@ c3@ = clamp3@ clamp1@ ? ? ?"
     )
@@ -76,10 +76,10 @@ def aka_repair_expr_7() -> str:
         "x mil3@ mal3@ clamp clamp3! "
         "x mil4@ mal4@ clamp clamp4! "
         # Only change is removing the "* 2"
-        "x clamp1@ - abs d1@ + c1! "
-        "x clamp2@ - abs d2@ + c2! "
-        "x clamp3@ - abs d3@ + c3! "
-        "x clamp4@ - abs d4@ + c4! "
+        "x clamp1@ absdiff d1@ + c1! "
+        "x clamp2@ absdiff d2@ + c2! "
+        "x clamp3@ absdiff d3@ + c3! "
+        "x clamp4@ absdiff d4@ + c4! "
         "c1@ c2@ c3@ c4@ min min min mindiff! "
         "mindiff@ c4@ = clamp4@ mindiff@ c2@ = clamp2@ mindiff@ c3@ = clamp3@ clamp1@ ? ? ?"
     )
@@ -103,10 +103,10 @@ def aka_repair_expr_8() -> str:
         "x mil2@ mal2@ clamp clamp2! "
         "x mil3@ mal3@ clamp clamp3! "
         "x mil4@ mal4@ clamp clamp4! "
-        "x clamp1@ - abs d1@ 2 * + c1! "
-        "x clamp2@ - abs d2@ 2 * + c2! "
-        "x clamp3@ - abs d3@ 2 * + c3! "
-        "x clamp4@ - abs d4@ 2 * + c4! "
+        "x clamp1@ absdiff d1@ 2 * + c1! "
+        "x clamp2@ absdiff d2@ 2 * + c2! "
+        "x clamp3@ absdiff d3@ 2 * + c3! "
+        "x clamp4@ absdiff d4@ 2 * + c4! "
         "c1@ c2@ c3@ c4@ min min min mindiff! "
         "mindiff@ c4@ = clamp4@ mindiff@ c2@ = clamp2@ mindiff@ c3@ = clamp3@ clamp1@ ? ? ?"
     )
@@ -134,15 +134,15 @@ def aka_repair_expr_9() -> str:
 
 def aka_repair_expr_10() -> str:
     return (
-        f"x {A1} - abs d1! "
-        f"x {A2} - abs d2! "
-        f"x {A3} - abs d3! "
-        f"x {A4} - abs d4! "
-        f"x {A5} - abs d5! "
-        f"x {A6} - abs d6! "
-        f"x {A7} - abs d7! "
-        f"x {A8} - abs d8! "
-        f"x y - abs dc! "
+        f"x {A1} absdiff d1! "
+        f"x {A2} absdiff d2! "
+        f"x {A3} absdiff d3! "
+        f"x {A4} absdiff d4! "
+        f"x {A5} absdiff d5! "
+        f"x {A6} absdiff d6! "
+        f"x {A7} absdiff d7! "
+        f"x {A8} absdiff d8! "
+        f"x y absdiff dc! "
         "d1@ d2@ d3@ d4@ d5@ d6@ d7@ d8@ dc@ min min min min min min min min mindiff! "
         f"mindiff@ d7@ = {A7} mindiff@ d8@ = {A8} mindiff@ d6@ = {A6} mindiff@ d2@ = {A2} "
         f"mindiff@ d3@ = {A3} mindiff@ d1@ = {A1} mindiff@ d5@ = {A5} mindiff@ dc@ = y {A4} ? ? ? ? ? ? ? ?"
@@ -167,10 +167,10 @@ def aka_repair_expr_15() -> str:
         "y mil2@ mal2@ clamp clamp2! "
         "y mil3@ mal3@ clamp clamp3! "
         "y mil4@ mal4@ clamp clamp4! "
-        "y clamp1@ - abs c1! "
-        "y clamp2@ - abs c2! "
-        "y clamp3@ - abs c3! "
-        "y clamp4@ - abs c4! "
+        "y clamp1@ absdiff c1! "
+        "y clamp2@ absdiff c2! "
+        "y clamp3@ absdiff c3! "
+        "y clamp4@ absdiff c4! "
         "c1@ c2@ c3@ c4@ min min min mindiff! "
         "mindiff@ c4@ = x y mil4@ min y mal4@ max clamp "
         "mindiff@ c2@ = x y mil2@ min y mal2@ max clamp "
@@ -193,10 +193,10 @@ def aka_repair_expr_16() -> str:
         "mal2@ mil2@ - d2! "
         "mal3@ mil3@ - d3! "
         "mal4@ mil4@ - d4! "
-        "y y mil1@ mal1@ clamp - abs 2 * d1@ + c1! "
-        "y y mil2@ mal2@ clamp - abs 2 * d2@ + c2! "
-        "y y mil3@ mal3@ clamp - abs 2 * d3@ + c3! "
-        "y y mil4@ mal4@ clamp - abs 2 * d4@ + c4! "
+        "y y mil1@ mal1@ clamp absdiff 2 * d1@ + c1! "
+        "y y mil2@ mal2@ clamp absdiff 2 * d2@ + c2! "
+        "y y mil3@ mal3@ clamp absdiff 2 * d3@ + c3! "
+        "y y mil4@ mal4@ clamp absdiff 2 * d4@ + c4! "
         "c1@ c2@ c3@ c4@ min min min mindiff! "
         "mindiff@ c4@ = x y mil4@ min y mal4@ max clamp "
         "mindiff@ c2@ = x y mil2@ min y mal2@ max clamp "
@@ -223,10 +223,10 @@ def aka_repair_expr_17() -> str:
 
 def aka_repair_expr_18() -> str:
     return (
-        f"y {A1} - abs y {A8} - abs max d1! "
-        f"y {A2} - abs y {A7} - abs max d2! "
-        f"y {A3} - abs y {A6} - abs max d3! "
-        f"y {A4} - abs y {A5} - abs max d4! "
+        f"y {A1} absdiff y {A8} absdiff max d1! "
+        f"y {A2} absdiff y {A7} absdiff max d2! "
+        f"y {A3} absdiff y {A6} absdiff max d3! "
+        f"y {A4} absdiff y {A5} absdiff max d4! "
         "d1@ d2@ d3@ d4@ min min min mindiff! "
         f"mindiff@ d4@ = x {A4} {A5} min y min {A4} {A5} max y max clamp "
         f"mindiff@ d2@ = x {A2} {A7} min y min {A2} {A7} max y max clamp "
@@ -237,7 +237,8 @@ def aka_repair_expr_18() -> str:
 
 def aka_repair_expr_19() -> str:
     return (
-        f"y {A1} - abs y {A2} - abs y {A3} - abs y {A4} - abs y {A5} - abs y {A6} - abs y {A7} - abs y {A8} - abs "
+        f"y {A1} absdiff y {A2} absdiff y {A3} absdiff y {A4} absdiff "
+        f"y {A5} absdiff y {A6} absdiff y {A7} absdiff y {A8} absdiff "
         "min min min min min min min mindiff! "
         "x y mindiff@ - y mindiff@ + clamp"
     )
@@ -245,14 +246,14 @@ def aka_repair_expr_19() -> str:
 
 def aka_repair_expr_20() -> str:
     return (
-        f"y {A1} - abs d1! "
-        f"y {A2} - abs d2! "
-        f"y {A3} - abs d3! "
-        f"y {A4} - abs d4! "
-        f"y {A5} - abs d5! "
-        f"y {A6} - abs d6! "
-        f"y {A7} - abs d7! "
-        f"y {A8} - abs d8! "
+        f"y {A1} absdiff d1! "
+        f"y {A2} absdiff d2! "
+        f"y {A3} absdiff d3! "
+        f"y {A4} absdiff d4! "
+        f"y {A5} absdiff d5! "
+        f"y {A6} absdiff d6! "
+        f"y {A7} absdiff d7! "
+        f"y {A8} absdiff d8! "
         "d1@ d2@ min mindiff! "
         "d1@ d2@ max maxdiff! "
         "maxdiff@ mindiff@ d3@ clamp maxdiff! "
@@ -272,15 +273,16 @@ def aka_repair_expr_20() -> str:
 
 def aka_repair_expr_21() -> str:
     return (
-        f"{A1} {A8} max y - y {A1} {A8} min - max {A2} {A7} max y - y {A2} {A7} min - max "
-        f"{A3} {A6} max y - y {A3} {A6} min - max {A4} {A5} max y - y {A4} {A5} min - max min min min u! "
+        f"y {A1} absdiff y {A8} absdiff max y {A2} absdiff y {A7} absdiff max "
+        f"y {A3} absdiff y {A6} absdiff max y {A4} absdiff y {A5} absdiff max min min min u! "
         "x y u@ - y u@ + clamp"
     )
 
 
 def aka_repair_expr_22() -> str:
     return (
-        f"x {A1} - abs x {A2} - abs x {A3} - abs x {A4} - abs x {A5} - abs x {A6} - abs x {A7} - abs x {A8} - abs "
+        f"x {A1} absdiff x {A2} absdiff x {A3} absdiff x {A4} absdiff "
+        f"x {A5} absdiff x {A6} absdiff x {A7} absdiff x {A8} absdiff "
         "min min min min min min min mindiff! "
         "y x mindiff@ - x mindiff@ + clamp"
     )
@@ -288,14 +290,14 @@ def aka_repair_expr_22() -> str:
 
 def aka_repair_expr_23() -> str:
     return (
-        f"x {A1} - abs d1! "
-        f"x {A2} - abs d2! "
-        f"x {A3} - abs d3! "
-        f"x {A4} - abs d4! "
-        f"x {A5} - abs d5! "
-        f"x {A6} - abs d6! "
-        f"x {A7} - abs d7! "
-        f"x {A8} - abs d8! "
+        f"x {A1} absdiff d1! "
+        f"x {A2} absdiff d2! "
+        f"x {A3} absdiff d3! "
+        f"x {A4} absdiff d4! "
+        f"x {A5} absdiff d5! "
+        f"x {A6} absdiff d6! "
+        f"x {A7} absdiff d7! "
+        f"x {A8} absdiff d8! "
         "d1@ d2@ min mindiff! "
         "d1@ d2@ max maxdiff! "
         "maxdiff@ mindiff@ d3@ clamp maxdiff! "
@@ -315,8 +317,8 @@ def aka_repair_expr_23() -> str:
 
 def aka_repair_expr_24() -> str:
     return (
-        f"{A1} {A8} max x - x {A1} {A8} min - max {A2} {A7} max x - x {A2} {A7} min - max "
-        f"{A3} {A6} max x - x {A3} {A6} min - max {A4} {A5} max x - x {A4} {A5} min - max min min min u! "
+        f"x {A1} absdiff x {A8} absdiff max x {A2} absdiff x {A7} absdiff max "
+        f"x {A3} absdiff x {A6} absdiff max x {A4} absdiff x {A5} absdiff max min min min u! "
         "y x u@ - x u@ + clamp"
     )
 
