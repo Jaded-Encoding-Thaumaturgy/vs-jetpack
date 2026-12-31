@@ -55,7 +55,7 @@ def contrasharpening(
     # Apply the limited difference (sharpening is just inverse blurring)
     return norm_expr(
         [flt, limit, diff_blur],
-        "x y neutral - z neutral - dup1 abs dup1 abs > swap2 ? +",
+        "x z neutral - y neutral - minabs +",
         planes,
         func=contrasharpening,
     )
@@ -82,7 +82,7 @@ def contrasharpening_dehalo(
 
     return norm_expr(
         [flt, src, blur, blur2],
-        "x z a - {level} * + x y min x y max clamp",
+        "x z a - {level} * y x - difflimit +",
         planes,
         level=level * 2.5,
         func=contrasharpening_dehalo,
