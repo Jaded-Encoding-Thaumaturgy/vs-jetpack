@@ -257,7 +257,7 @@ def soothe(
         Soothed clip.
     """
 
-    sharp_diff = src.std.MakeDiff(flt, planes)
+    sharp_diff = flt.std.MakeDiff(src, planes)
 
     expr = "x neutral x y min x y max clamp x - {strength} * +"
 
@@ -269,7 +269,7 @@ def soothe(
         blurred = box_blur(sharp_diff, temporal_radius, 1, ConvMode.TEMPORAL, planes, scenechange=scenechange)
         sharp_diff = norm_expr([sharp_diff, blurred], expr, strength=temporal_strength, planes=planes, func=soothe)
 
-    return src.std.MakeDiff(sharp_diff, planes)
+    return src.std.MergeDiff(sharp_diff, planes)
 
 
 def fast_line_darken(
