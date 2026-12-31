@@ -135,7 +135,7 @@ def based_diff_mask(
     thr: float = 0.216,
     prefilter: int | dict[str, Any] | bool | VSFunctionNoArgs = False,
     postfilter: int | tuple[Count, RemoveGrain.Mode] | list[tuple[Count, RemoveGrain.Mode]] | VSFunctionNoArgs = 2,
-    ampl: str | type[EdgeDetect] | EdgeDetect = "x mask_max / 2 4 pow * {thr} < 0 1 ? mask_max *",
+    ampl: str | type[EdgeDetect] | EdgeDetect = "x scale_mask:x:32 16 * {thr} < 0 mask_max ?",
     expand: int = 4,
     func: FuncExcept | None = None,
 ) -> vs.VideoNode:
