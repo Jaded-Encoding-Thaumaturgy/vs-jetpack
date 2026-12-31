@@ -239,7 +239,9 @@ def regression(
     corrs = [
         norm_expr(
             [cov_xy, var_x, var_y],
-            [f"src0 dup * src1 src2 * {eps} + / sqrt", f"{1 - w} - {w} / 0 max" if w != 1.0 else ""],
+            f"{1 - w} 1 src0 abs src1 src2 * {eps} + rsqrt * linstep"
+            if w != 1.0
+            else f"src0 abs src1 src2 * {eps} + rsqrt *",
             func=func,
         ).std.SetFrameProp("RegressWeight", floatval=w)
         for cov_xy, var_y in zip(cov_xys, var_ys)
