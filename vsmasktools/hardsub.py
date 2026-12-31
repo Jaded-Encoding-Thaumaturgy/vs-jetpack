@@ -24,16 +24,11 @@ from vstools import (
     VSObjectABC,
     core,
     depth,
-    get_lowest_value,
-    get_neutral_value,
     get_neutral_values,
-    get_peak_value,
     get_y,
     limiter,
     normalize_ranges,
     replace_ranges,
-    scale_mask,
-    scale_value,
     vs,
 )
 
@@ -176,12 +171,14 @@ class HardsubMask(DeferredMask):
         dehardsub_masks = list[vs.VideoNode]()
         partials = [*partials, ref]
 
-        thr = scale_mask(self.bin_thr, 32, masks[-1])
-
         for p in partials:
             masks.append(ExprOp.SUB.combine(masks[-1], self.get_mask(p, ref)))
             dehardsub_masks.append(
-                iterate(expr_func([masks[-1]], f"x {thr} < 0 x ?"), core.std.Maximum, 4).std.Inflate()
+                iterate(
+                    expr_func([masks[-1]], f"x {self.bin_thr} scale_mask:32 < 0 x ?"),
+                    core.std.Maximum,
+                    4,
+                ).std.Inflate()
             )
             partials_dehardsubbed.append(partials_dehardsubbed[-1].std.MaskedMerge(p, dehardsub_masks[-1]))
 
@@ -260,9 +257,13 @@ class HardsubSignFades(HardsubMask):
     def _mask(self, clip: vs.VideoNode, ref: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         clipedge, refedge = (box_blur(normalize_mask(self.edgemask, x, **kwargs)) for x in (clip, ref))
 
-        highpass = scale_mask(self.highpass, 32, clip)
-
-        mask = median_blur(norm_expr([clipedge, refedge], f"x y - {highpass} < 0 mask_max ?", func=self.__class__))
+        mask = median_blur(
+            norm_expr(
+                [clipedge, refedge],
+                f"x y - {self.highpass} scale_mask:32 < 0 mask_max ?",
+                func=self.__class__,
+            )
+        )
 
         return max_planes(Morpho.inflate(Morpho.expand(mask, self.expand, mode=self.expand_mode), iterations=4))
 
@@ -313,7 +314,7 @@ class HardsubSign(HardsubMask):
         super().__init__(ranges, bound, blur=blur, refframes=refframes)
 
     def _mask(self, clip: vs.VideoNode, ref: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
-        hsmf = norm_expr([clip, ref], "x y - abs", func=self.__class__)
+        hsmf = norm_expr([clip, ref], "x y absdiff", func=self.__class__)
         hsmf = core.resize.Bilinear(hsmf, format=clip.format.replace(subsampling_w=0, subsampling_h=0))
 
         hsmf = ExprOp.MAX(hsmf, split_planes=True)
@@ -363,13 +364,8 @@ class HardsubLine(HardsubMask):
     def _mask(self, clip: vs.VideoNode, ref: vs.VideoNode, **kwargs: Any) -> vs.VideoNode:
         expand_n = fallback(self.expand, clip.width // 200)
 
-        y_range = get_peak_value(clip) - get_lowest_value(clip)
-        uv_range = get_peak_value(clip, chroma=True) - get_lowest_value(clip, chroma=True)
-
-        uv_abs = f" {get_neutral_value(clip)} - abs "
-        yexpr = f"x y - abs {y_range * 0.7} > 255 0 ?"
-        uv_thr = uv_range * 0.8
-        uvexpr = f"x {uv_abs} {uv_thr} < y {uv_abs} {uv_thr} < and 255 0 ?"
+        yexpr = "x y absdiff 0.7 scale_delta:32 > 255 0 ?"
+        uvexpr = "x scale_value:x:32 abs 0.8 < y scale_value:y:32 abs 0.8 < and 255 0 ?"
 
         right = core.resize.Point(clip, src_left=4)
 
@@ -387,10 +383,7 @@ class HardsubLine(HardsubMask):
         clips = [box_blur(clip_y), box_blur(ref_y)]
         diff = norm_expr(
             clips,
-            "x {upper} > x {lower} < or x y - abs {mindiff} > and 255 0 ?",
-            upper=scale_value(0.8, 32, clip),
-            lower=scale_value(0.2, 32, clip),
-            mindiff=y_range * 0.1,
+            "x 0.8 scale_value:32 > x 0.2 scale_value:32 < or x y absdiff 0.1 scale_delta:32 > and 255 0 ?",
             format=vs.GRAY8,
             func=self.__class__,
         )
