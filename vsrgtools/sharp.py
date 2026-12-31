@@ -206,11 +206,11 @@ def fine_sharp(
         sharp = norm_expr(
             [clip, blurred],
             "x y = x dup x y - range_size 256 / / dup dup dup abs {lstr} / {pstr} pow "
-            "swap3 abs {hdmp} + / swap dup * dup {ldmp} + / * * {sstr} * + ?",
+            "swap3 abs {hdmp} + / swap dup * dup {ldmp} + / * * {sstr} scale_delta:8 * + ?",
             planes,
             lstr=lstr,
             pstr=1 / pstr,
-            sstr=scale_delta(sstr, 8, clip),
+            sstr=sstr,
             ldmp=ldmp,
             hdmp=hdmp,
             func=fine_sharp,
@@ -309,17 +309,21 @@ def fast_line_darken(
 
     strength /= 128
     cap = scale_value(luma_cap, 8, clip)
-    thr = scale_delta(threshold, 8, clip)
     thinning /= 16
 
     max_thr = scale_delta(get_peak_value(clip) / (protection + 1), clip, 32)
 
     luma = get_y(clip)
     closing = limiter(Morpho.minimum(Morpho.maximum(luma, max_thr)), max_val=cap)
-    sharp = norm_expr([luma, closing], "y x {thr} + > x y - {strength} * x + x ?", thr=thr, strength=strength)
+    sharp = norm_expr(
+        [luma, closing],
+        "y x {thr} scale_delta:8 + > x y - {strength} * x + x ?",
+        thr=threshold,
+        strength=strength,
+    )
 
     if thinning:
-        diff = norm_expr([luma, closing], "y x {thr} + > x y - neutral + neutral ?", thr=thr)
+        diff = norm_expr([luma, closing], "y x {thr} scale_delta:8 + > x y - neutral + neutral ?", thr=threshold)
         linemask = BlurMatrix.MEAN()(norm_expr(Morpho.minimum(diff), "x neutral - {thn} * plane_max +", thn=thinning))
         thin = norm_expr([Morpho.maximum(luma), diff], "x y neutral - {strength} 1 + * +", strength=strength)
         sharp = thin.std.MaskedMerge(sharp, linemask)
