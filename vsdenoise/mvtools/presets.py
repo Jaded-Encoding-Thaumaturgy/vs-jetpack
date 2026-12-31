@@ -69,7 +69,6 @@ class RecalculateArgs(TypedDict, total=False):
     mvlambda: int | None
     chroma: bool | None
     pnew: int | None
-    meander: bool | None
     satd: bool | None
 
 

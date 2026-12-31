@@ -467,7 +467,6 @@ class MVTools(VSObject):
         mvlambda: int | None = None,
         chroma: bool | None = None,
         pnew: int | None = None,
-        meander: bool | None = None,
         satd: bool | None = None,
     ) -> None:
         """
@@ -501,8 +500,6 @@ class MVTools(VSObject):
             chroma: Whether to consider chroma in motion vector calculations.
             pnew: Penalty multiplier (relative to 256) applied to the SAD cost when evaluating new candidate vectors.
                 Higher values make the search more conservative.
-            meander: Whether to use a meandering scan pattern when processing blocks. If True, alternates between left-
-                to-right and right-to-left scanning between rows to improve motion coherence.
             satd: Whether to use Sum of Absolute Transformed Differences (SATD) instead of SAD for luma comparison.
         """
 
@@ -519,7 +516,6 @@ class MVTools(VSObject):
             mvlambda=mvlambda,
             chroma=chroma,
             pnew=pnew,
-            meander=meander,
             satd=satd,
         )
 
@@ -1046,6 +1042,8 @@ class MVTools(VSObject):
         mask_args: dict[str, Any] = self.mask_args | KwargsNotNone(
             ml=ml, gamma=gamma, time=time, scval=scval, thscd1=thscd1, thscd2=thscd2
         )
+        if kind is MaskMode.VECTOR_LENGTH:
+            mask_args.pop("time")
 
         return getattr(core.mvu, kind.value)(vectors[delta], prefix=vectors.prefix, **mask_args)
 
