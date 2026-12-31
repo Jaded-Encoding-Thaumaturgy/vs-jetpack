@@ -1177,7 +1177,7 @@ class QTGMCGraph(VSObject):
                         [noise_min, noise_max, noise_gen],
                         # Limitation: This gain map can never reach 1.0 with integer formats.
                         # Peak gain at 8-bit: (255 - 128) / 256 + 0.5 = ~0.996.
-                        "x y x - z neutral - range_size / 0.5 + * +",
+                        "x y z neutral - range_size / 0.5 + lerp",
                         func=self.func,
                     )
 
@@ -1192,7 +1192,7 @@ class QTGMCGraph(VSObject):
 
             noise = norm_expr(
                 [noise, *noise_comp],
-                "x y + 2 / x neutral - abs y neutral - abs > x y ? dup1 - {weight} * +",
+                "x y + 2 / x neutral - y neutral - maxabs neutral + {weight} lerp",
                 weight=pi / (hypot(pi, 2) + 2),  # Weight which preserves noise variance.
                 func=self.func,
             )
