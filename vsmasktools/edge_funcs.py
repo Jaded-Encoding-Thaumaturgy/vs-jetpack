@@ -40,21 +40,19 @@ def ringing_mask(
     credit_mask: MaskLike = Prewitt,
     **kwargs: Any,
 ) -> vs.VideoNode:
-    thmi, thma, thlimi, thlima = (scale_mask(t, 32, clip) for t in [thmi, thma, thlimi, thlima])
-
     blur_kernel = BlurMatrix.BINOMIAL(1, mode=ConvMode.SQUARE)
 
     edgemask = normalize_mask(credit_mask, plane(clip, 0), **kwargs)
     edgemask = limiter(edgemask, mask=True, func=ringing_mask)
 
-    light = norm_expr(edgemask, f"x {thlimi} - {thma - thmi} / mask_max *", func=ringing_mask)
+    light = norm_expr(edgemask, f"x scale_mask:x:32 {thlimi} - {thma - thmi} / scale_mask:32", func=ringing_mask)
 
     shrink = Morpho.dilation(light, rad)
     shrink = Morpho.binarize_mask(shrink, brz)
     shrink = Morpho.erosion(shrink, 2)
     shrink = blur_kernel(shrink, passes=2)
 
-    strong = norm_expr(edgemask, f"x {thmi} - {thlima - thlimi} / mask_max *", func=ringing_mask)
+    strong = norm_expr(edgemask, f"x scale_mask:x:32 {thmi} - {thlima - thlimi} / scale_mask:32", func=ringing_mask)
     expand = Morpho.dilation(strong, iterations=rad)
 
     mask = norm_expr([expand, strong, shrink], "x y z max -", func=ringing_mask)
