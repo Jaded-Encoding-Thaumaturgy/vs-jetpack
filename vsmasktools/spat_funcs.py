@@ -13,7 +13,6 @@ from vstools import (
     UnsupportedColorFamilyError,
     core,
     depth,
-    get_lowest_value,
     get_peak_value,
     get_y,
     scale_mask,
@@ -84,14 +83,14 @@ def adg_mask(
     y = depth(luma, range_out=vs.RANGE_FULL)
     y, y_inv = y.std.PlaneStats(prop="P"), y.std.Invert().std.PlaneStats(prop="P")
 
-    expr = ExprList(["x mask_max /"])
+    expr = ExprList(["x scale_mask:x:32"])
 
     if relative:
         expr.append("Y! Y@ 0.5 < x.PMin 0 max 0.5 / log Y@ * x.PMax 1.0 min 0.5 / log Y@ * ? ")
 
     expr.append("0 0.999 clamp X!")
-    expr.append("1 X@ X@ X@ X@ X@ 18.188 * 45.47 - * 36.624 + * 9.466 - * 1.124 + * - x.PAverage 2 pow {ls} * pow")
-    expr.append("mask_max * 0.5 +" if y.format.sample_type == vs.INTEGER else "0 1 clamp")
+    expr.append("-18.188 45.47 -36.624 9.466 -1.124 1 X@ polyval5 x.PAverage 2 pow {ls} * pow")
+    expr.append("scale_mask:32" if y.format.sample_type == vs.INTEGER else "0 1 clamp")
 
     def adgfunc(y: vs.VideoNode, ls: float) -> vs.VideoNode:
         return norm_expr(y, expr, func=func, ls=ls)
@@ -132,7 +131,7 @@ def retinex(
     y = get_y(clip)
     luma_norm = norm_expr(
         depth(y, 32).std.PlaneStats(),
-        "x.PlaneStatsMax x.PlaneStatsMin = 0 x x.PlaneStatsMin - x.PlaneStatsMax x.PlaneStatsMin - / ?",
+        "x.PlaneStatsMin x.PlaneStatsMax x linstep",
         func=func,
     )
 
@@ -141,11 +140,7 @@ def retinex(
     expr_msr = StrList([f"{x} 0 <= 1 x {x} / 1 + ? " for x in ExprVars(1, slen + (not fast))])
 
     if fast:
-        norm_avg_expr = (
-            "x.PlaneStatsMax x.PlaneStatsMin = 0 "
-            "x.PlaneStatsAverage x.PlaneStatsMin - x.PlaneStatsMax x.PlaneStatsMin - / ? "
-            "AVG!"
-        )
+        norm_avg_expr = "x.PlaneStatsMin x.PlaneStatsMax x.PlaneStatsAverage linstep AVG!"
         expr_msr.append(f"{norm_avg_expr} AVG@ 0 <= 1 x AVG@ / 1 + ? ")
         sigma = sigma[:-1]
 
@@ -155,21 +150,14 @@ def retinex(
     msr = norm_expr([luma_norm, *(gauss_blur(luma_norm, i, _fast=fast) for i in sigma)], expr_msr, func=func)
     msr_norm_stats = norm_expr(
         msr.std.PlaneStats(),
-        "x.PlaneStatsMax x.PlaneStatsMin = 0 x x.PlaneStatsMin - x.PlaneStatsMax x.PlaneStatsMin - / ?",
+        "x.PlaneStatsMin x.PlaneStatsMax x linstep",
         func=func,
     ).vszip.PlaneMinMax(lower_thr, upper_thr)
 
-    expr_balance = StrList(["x.psmMax x.psmMin = x x x.psmMin - x.psmMax x.psmMin - / ?"])
-
-    if y.format.sample_type is vs.INTEGER:
-        expr_balance.append("{ymax} {ymin} - * {ymin} + round {ymin} {ymax} clamp")
-
     return norm_expr(
         msr_norm_stats,
-        expr_balance,
+        "x.psmMax x.psmMin = x x x.psmMin - x.psmMax x.psmMin - / ? scale_mask:x:dst",
         format=y,
-        ymin=get_lowest_value(y, False, Range.FULL),
-        ymax=get_peak_value(y, False, Range.FULL),
         func=func,
     )
 
@@ -228,8 +216,8 @@ def texture_mask(
         if levels[x] == levels[x + 1]:
             expr.append(f"{peak if levels[x] else 0}")
         else:
-            mean = peak * (levels[x + 1] - levels[x]) / (points_[x + 1] - points_[x])
-            expr.append(f"x {points_[x]} - {mean} * {peak * levels[x]} +")
+            lo, hi = (points_[x], points_[x + 1]) if levels[x + 1] else (points_[x + 1], points_[x])
+            expr.append(f"{lo} {hi} x linstep {peak} *")
 
     weighted = norm_expr(rm_txt, [expr, ExprOp.TERN * (qm - 1)], func=texture_mask)
 
