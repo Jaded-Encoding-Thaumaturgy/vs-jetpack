@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import warnings
-from collections.abc import Callable, Generator, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Sequence
 from functools import partial, reduce
 from logging import getLogger
 from math import sqrt
@@ -11,7 +9,6 @@ from typing import TYPE_CHECKING, Any, Literal, overload
 from jetpytools import (
     CustomIntEnum,
     CustomNotImplementedError,
-    CustomStrEnum,
     CustomValueError,
     FuncExcept,
     cround,
@@ -22,6 +19,7 @@ from jetpytools import (
 from vsexprtools import norm_expr
 from vskernels import Bilinear, Gaussian, Point, Scaler, ScalerLike
 from vstools import (
+    BackendEnum,
     ConvMode,
     OneDimConvMode,
     Planes,
@@ -145,58 +143,57 @@ class GaussBlur[**P, R]:
     It is not meant to be used directly.
     """
 
-    type ConcreteBackend = Literal[GaussBlur.Backend.CPU, GaussBlur.Backend.GPU, GaussBlur.Backend.CUDA]
-
     def __init__(self, gauss_blur: Callable[P, R]) -> None:
         self._func = gauss_blur
-        self._backend: GaussBlur.ConcreteBackend = GaussBlur.Backend.CPU
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self._func(*args, **kwargs)
 
-    class Backend(CustomStrEnum):
+    class Backend(BackendEnum):
         """
         Enum representing available backends on which to run the plugin.
         """
 
         AUTO = "auto"
-        """Select the default backend of the [gauss_blur][vsrgtools.blur.gauss_blur] singleton."""
+        """
+        Uses the default backend set via `gauss_blur.Backend.set_default()`.
+
+        When the default is also set to `AUTO`, selects `GPU` if the input clip is GPU-resident
+        (and `mode == ConvMode.HV` with `radius is None`), otherwise `CPU`.
+        """
 
         CPU = "zimg"
-        """Zimg-based Gaussian resizer."""
+        """
+        Zimg-based Gaussian resizer.
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
+        """
 
         GPU = "vszip"
-        """Vulkan GPU implementation using `vszip.GaussBlur`. Auto-uploads CPU clips and returns a GPU-resident clip."""
+        """
+        Vulkan GPU implementation using `vszip.GaussBlur`.
 
-        CUDA = "vszipcu"
-        """Deprecated CUDA implementation (`vszipcu`). Use `GaussBlur.Backend.GPU` instead."""
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
+        """
 
-        @contextmanager
-        def __call__(self) -> Generator[None]:
-            """Set this backend for the duration of the context manager."""
-            old = gauss_blur.backend
-            try:
-                gauss_blur.backend = self
-                yield
-            finally:
-                gauss_blur.backend = old
+        def resolve(
+            self,
+            clip: vs.VideoNode | None = None,
+            *,
+            mode: OneDimConvMode | TempConvMode = ConvMode.HV,
+            radius: int | None = None,
+        ) -> Literal[GaussBlur.Backend.CPU, GaussBlur.Backend.GPU]:
+            """Resolve `AUTO` to a concrete backend."""
+            backend = super().resolve()
 
-        def resolve(self) -> GaussBlur.ConcreteBackend:
-            return gauss_blur.backend if self is GaussBlur.Backend.AUTO else self
+            if backend is GaussBlur.Backend.AUTO:
+                return (
+                    GaussBlur.Backend.GPU
+                    if clip is not None and clip.gpu_resident and mode == ConvMode.HV and radius is None
+                    else GaussBlur.Backend.CPU
+                )
 
-    @property
-    def backend(self) -> GaussBlur.ConcreteBackend:
-        """The default backend for [gauss_blur][vsrgtools.blur.gauss_blur]"""
-        return self._backend
-
-    @backend.setter
-    def backend(self, value: str) -> None:
-        new = GaussBlur.Backend(value)
-
-        if new == GaussBlur.Backend.AUTO:
-            raise CustomValueError("Unsupported value as default backend", self, new)
-
-        self._backend = new
+            return backend
 
     @staticmethod
     def get_sigma(radius: int) -> float:
@@ -271,7 +268,7 @@ def gauss_blur(
         mode: Convolution mode (horizontal, vertical, both, or temporal). Defaults to HV.
         planes: Planes to process. Defaults to all.
         backend: The backend to use for processing.
-            Set `gauss_blur.backend = gauss_blur.Backend.GPU`
+            Call `gauss_blur.Backend.set_default(gauss_blur.Backend.GPU)`
             or use the context manager `with gauss_blur.Backend.GPU(): ...`
             to make the GPU the default backend for all subsequent explicit and implicit calls.
         **kwargs: Additional arguments passed to the backend or blur kernel.
@@ -288,27 +285,31 @@ def gauss_blur(
         raise CustomValueError("Invalid mode specified", gauss_blur, mode)
 
     fast = kwargs.pop("_fast", False)
-    backend = backend.resolve()
-    logger.debug("gauss_blur(): Selecting backend %r", backend)
+    nbackend = backend.resolve(clip, mode=mode, radius=radius)
 
-    if backend != gauss_blur.Backend.CPU:
-        if mode != ConvMode.HV:
-            raise CustomNotImplementedError(f"GPU-based backends don't support the mode {mode}", gauss_blur)
+    logger.debug("gauss_blur(): Selecting backend %r", nbackend)
 
-        nsigma = normalize_param_planes(clip, sigma, planes, 0)
+    match nbackend:
+        case GaussBlur.Backend.GPU:
+            if mode != ConvMode.HV:
+                raise CustomNotImplementedError(f"The GPU backend doesn't support the mode {mode}", gauss_blur)
+            if radius is not None:
+                raise CustomValueError("The GPU backend doesn't support radius", gauss_blur)
 
-        if backend == gauss_blur.Backend.CUDA:
-            warnings.warn(
-                "GaussBlur.Backend.CUDA (vszipcu) is deprecated; use GaussBlur.Backend.GPU (vszip.GaussBlur) instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return core.vszipcu.GaussBlur(clip, nsigma, **{"num_streams": 4} | kwargs)
+            if not clip.gpu_resident:
+                logger.debug("gauss_blur(): Source clip will be %sed", core.std.GPUUpload.name)
+                clip = core.std.GPUUpload(clip)
 
-        return core.vszip.GaussBlur(clip, nsigma, **kwargs)
+            return core.vszip.GaussBlur(clip, sigma, **kwargs)
+        case GaussBlur.Backend.CPU:
+            if clip.gpu_resident:
+                logger.debug("gauss_blur(): Source clip will be %sed", core.std.GPUDownload.name)
+                clip = core.std.GPUDownload(clip)
+        case _:
+            assert_never(nbackend)
 
     if isinstance(sigma, Sequence):
-        return normalize_radius(clip, gauss_blur, {"sigma": sigma}, planes, radius=radius, mode=mode)
+        return normalize_radius(clip, gauss_blur, {"sigma": sigma}, planes, radius=radius, mode=mode, backend=nbackend)
 
     planes = normalize_planes(clip, planes)
 
