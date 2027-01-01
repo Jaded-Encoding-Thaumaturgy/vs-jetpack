@@ -110,12 +110,7 @@ scale = [
     "vapoursynth-mlrt-ov>=17.0",
     "vs-placebo>=2.0.2",
 ]
-aa = [
-    "vsjetpack[scale]",
-    "vapoursynth-bwdif>=5.0",
-    "vapoursynth-sangnom>=43",
-    "vapoursynth-znedi3>=2.1",
-]
+aa = ["vsjetpack[scale]", "vapoursynth-bwdif>=5.0", "vapoursynth-sangnom>=43"]
 denoise = [
     "vsjetpack[aa]",
     "vapoursynth-bm3d>=10.0",
@@ -135,7 +130,6 @@ gpu = ["vapoursynth-mlrt-ort>=17.0"]
 cl = ["vapoursynth-vszipcl>=1.2.0"]
 vulkan = [
     "vapoursynth-bm3dvk2>=3.0",
-    "vapoursynth-eedi3vk2>=1.0",
     "vapoursynth-mlrt-ncnn>=17.0",
     "vapoursynth-nnedi3vk>=1.0",
 ]

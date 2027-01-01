@@ -1760,10 +1760,6 @@ class VideoNode(RawNode):
     edgemasks: Final[_edgemasks._VideoNode_bound.Plugin]
     """Creates an edge mask using various operators"""
 # </attribute/VideoNode_bound/edgemasks>
-# <attribute/VideoNode_bound/eedi3vk2>
-    eedi3vk2: Final[_eedi3vk2._VideoNode_bound.Plugin]
-    """Enhanced Edge Directed Interpolation 3, using Vulkan compute"""
-# </attribute/VideoNode_bound/eedi3vk2>
 # <attribute/VideoNode_bound/fb>
     fb: Final[_fb._VideoNode_bound.Plugin]
     """FillBorders plugin for VapourSynth"""
@@ -1856,10 +1852,6 @@ class VideoNode(RawNode):
     zexpr: Final[_zexpr._VideoNode_bound.Plugin]
     """AsmJit & Vulkan Expr plugin"""
 # </attribute/VideoNode_bound/zexpr>
-# <attribute/VideoNode_bound/znedi3>
-    znedi3: Final[_znedi3._VideoNode_bound.Plugin]
-    """Neural network edge directed interpolation (3rd gen.)"""
-# </attribute/VideoNode_bound/znedi3>
 # <attribute/VideoNode_bound/zsmooth>
     zsmooth: Final[_zsmooth._VideoNode_bound.Plugin]
     """Smoothing functions in Zig"""
@@ -2032,10 +2024,6 @@ class Core:
     edgemasks: Final[_edgemasks._Core_bound.Plugin]
     """Creates an edge mask using various operators"""
 # </attribute/Core_bound/edgemasks>
-# <attribute/Core_bound/eedi3vk2>
-    eedi3vk2: Final[_eedi3vk2._Core_bound.Plugin]
-    """Enhanced Edge Directed Interpolation 3, using Vulkan compute"""
-# </attribute/Core_bound/eedi3vk2>
 # <attribute/Core_bound/fb>
     fb: Final[_fb._Core_bound.Plugin]
     """FillBorders plugin for VapourSynth"""
@@ -2136,10 +2124,6 @@ class Core:
     zexpr: Final[_zexpr._Core_bound.Plugin]
     """AsmJit & Vulkan Expr plugin"""
 # </attribute/Core_bound/zexpr>
-# <attribute/Core_bound/znedi3>
-    znedi3: Final[_znedi3._Core_bound.Plugin]
-    """Neural network edge directed interpolation (3rd gen.)"""
-# </attribute/Core_bound/znedi3>
 # <attribute/Core_bound/zsmooth>
     zsmooth: Final[_zsmooth._Core_bound.Plugin]
     """Smoothing functions in Zig"""
@@ -2462,20 +2446,6 @@ class _edgemasks:
             def Tritical(self, /, planes: _IntLike | _SequenceLike[_IntLike] | None = None, scale: _FloatLike | _SequenceLike[_FloatLike] | None = None, opt: _IntLike | None = None) -> VideoNode: ...
 
 # </implementation/edgemasks>
-
-# <implementation/eedi3vk2>
-class _eedi3vk2:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def EEDI3(self, /, clip: VideoNode, field: _IntLike, dh: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, alpha: _FloatLike | None = None, beta: _FloatLike | None = None, gamma: _FloatLike | None = None, nrad: _IntLike | None = None, mdis: _IntLike | None = None, hp: _IntLike | None = None, vcheck: _IntLike | None = None, vthresh0: _FloatLike | None = None, vthresh1: _FloatLike | None = None, vthresh2: _FloatLike | None = None, sclip: VideoNode | None = None, mclip: VideoNode | None = None, device_index: _IntLike | None = None, list_device: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def EEDI3(self, /, field: _IntLike, dh: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, alpha: _FloatLike | None = None, beta: _FloatLike | None = None, gamma: _FloatLike | None = None, nrad: _IntLike | None = None, mdis: _IntLike | None = None, hp: _IntLike | None = None, vcheck: _IntLike | None = None, vthresh0: _FloatLike | None = None, vthresh1: _FloatLike | None = None, vthresh2: _FloatLike | None = None, sclip: VideoNode | None = None, mclip: VideoNode | None = None, device_index: _IntLike | None = None, list_device: _IntLike | None = None, num_streams: _IntLike | None = None) -> VideoNode: ...
-
-# </implementation/eedi3vk2>
 
 # <implementation/fb>
 class _fb:
@@ -3685,20 +3655,6 @@ class _zexpr:
             def Select(self, /, prop_src: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
 
 # </implementation/zexpr>
-
-# <implementation/znedi3>
-class _znedi3:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def nnedi3(self, /, clip: VideoNode, field: _IntLike, dh: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, nsize: _IntLike | None = None, nns: _IntLike | None = None, qual: _IntLike | None = None, etype: _IntLike | None = None, pscrn: _IntLike | None = None, opt: _IntLike | None = None, int16_prescreener: _IntLike | None = None, int16_predictor: _IntLike | None = None, exp: _IntLike | None = None, show_mask: _IntLike | None = None, x_nnedi3_weights_bin: _AnyStr | None = None, x_cpu: _AnyStr | None = None) -> VideoNode: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def nnedi3(self, /, field: _IntLike, dh: _IntLike | None = None, planes: _IntLike | _SequenceLike[_IntLike] | None = None, nsize: _IntLike | None = None, nns: _IntLike | None = None, qual: _IntLike | None = None, etype: _IntLike | None = None, pscrn: _IntLike | None = None, opt: _IntLike | None = None, int16_prescreener: _IntLike | None = None, int16_predictor: _IntLike | None = None, exp: _IntLike | None = None, show_mask: _IntLike | None = None, x_nnedi3_weights_bin: _AnyStr | None = None, x_cpu: _AnyStr | None = None) -> VideoNode: ...
-
-# </implementation/znedi3>
 
 # <implementation/zsmooth>
 class _zsmooth:
