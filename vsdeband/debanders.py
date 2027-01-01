@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 from vsexprtools import norm_expr
 from vsrgtools import gauss_blur
-from vstools import Planes, core, normalize_param_planes, normalize_planes, vs
+from vstools import Planes, core, normalize_param_planes, vs
 
 __all__ = ["f3k_deband", "mdb_bilateral", "pfdeband", "placebo_deband"]
 
@@ -330,29 +330,14 @@ def placebo_deband(
     Returns:
         Debanded and optionally grained clip.
     """
-    nthr = normalize_param_planes(clip, thr, planes, 0)
-    ngrain = normalize_param_planes(clip, grain, planes, 0)
-    active_planes = [p for p in normalize_planes(clip, planes) if nthr[p] != 0 or ngrain[p] != 0]
 
-    if not active_planes:
-        return clip
-
-    logger.debug(
-        "vszip.DebandPlacebo params: planes=%s, iterations=%s, threshold=%s, radius=%s, grain=%s, %s",
-        active_planes,
-        iterations,
-        nthr,
-        radius,
-        ngrain,
-        kwargs,
-    )
     return core.vszip.DebandPlacebo(
         clip,
         iterations=iterations,
-        threshold=nthr,
+        threshold=thr,
         radius=radius,
-        grain=ngrain,
-        planes=active_planes,
+        grain=grain,
+        planes=planes,
         **kwargs,
     )
 
