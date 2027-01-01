@@ -3074,7 +3074,6 @@ gpu = [
 kernels = [
     { name = "vapoursynth-descale" },
     { name = "vapoursynth-resize2" },
-    { name = "vs-placebo" },
 ]
 mask = [
     { name = "scipy" },
@@ -3090,7 +3089,6 @@ mask = [
     { name = "vapoursynth-resize2" },
     { name = "vapoursynth-subtext" },
     { name = "vapoursynth-zsmooth" },
-    { name = "vs-placebo" },
 ]
 nvidia = [
     { name = "cuda-python" },
@@ -3116,7 +3114,6 @@ rg = [
     { name = "vapoursynth-descale" },
     { name = "vapoursynth-resize2" },
     { name = "vapoursynth-zsmooth" },
-    { name = "vs-placebo" },
 ]
 scale = [
     { name = "cyclopts" },
@@ -3468,9 +3465,6 @@ requires-dist = [
     { name = "vs-placebo", marker = "extra == 'deinterlace'", specifier = ">=2.0.2" },
     { name = "vs-placebo", marker = "extra == 'denoise'", specifier = ">=2.0.2" },
     { name = "vs-placebo", marker = "extra == 'full'", specifier = ">=2.0.2" },
-    { name = "vs-placebo", marker = "extra == 'kernels'", specifier = ">=2.0.2" },
-    { name = "vs-placebo", marker = "extra == 'mask'", specifier = ">=2.0.2" },
-    { name = "vs-placebo", marker = "extra == 'rg'", specifier = ">=2.0.2" },
     { name = "vs-placebo", marker = "extra == 'scale'", specifier = ">=2.0.2" },
     { name = "vsnoise", marker = "extra == 'deband'", specifier = ">=1.3" },
     { name = "vsnoise", marker = "extra == 'full'", specifier = ">=1.3" },

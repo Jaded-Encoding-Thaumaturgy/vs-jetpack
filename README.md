@@ -28,10 +28,10 @@ Most extras are hierarchical. For example, `denoise` includes all plugins from `
 | Extra             | Purpose                | Included Plugins / Packages                                                  |
 | :---------------- | :--------------------- | :--------------------------------------------------------------------------- |
 | **`source`**      | Clip indexing          | `bestsource`, `ffms2`, `lsmas`, `d2vsource`, `dvdsrc2`                       |
-| **`kernels`**     | Resizing               | `resize2`, `descale`, `vs-placebo`                                           |
+| **`kernels`**     | Resizing               | `resize2`, `descale`                                                         |
 | **`rg`**          | Repair & smoothing     | `awarp`, `zsmooth` (+ `kernels`, `expr`)                                     |
 | **`mask`**        | Masking                | `edgemasks`, `hysteresis`, `subtext` (+ `source`, `rg`)                      |
-| **`scale`**       | Scaling and MLRT tools | `ov` and supporting Python packages (+ `mask`)                               |
+| **`scale`**       | Scaling and MLRT tools | `ov`, `vs-placebo` and supporting Python packages (+ `mask`)                 |
 | **`aa`**          | Anti-aliasing          | `bwdif`, `sangnom`, `znedi3` (+ `scale`)                                     |
 | **`denoise`**     | Denoising              | `bm3d`, `bm3dmetal`, `deblock`, `fmtconv`, `mvutensils`, `nlm-ispc` (+ `aa`) |
 | **`deband`**      | Debanding              | `vsnoise` (+ `denoise`)                                                      |

@@ -81,7 +81,6 @@ kernels = [
     "vsjetpack[basic]",
     "vapoursynth-resize2>=0.4.2",
     "vapoursynth-descale>=12",
-    "vs-placebo>=2.0.2",
 ]
 expr = ["vsjetpack[basic]"]
 rg = [
@@ -109,6 +108,7 @@ scale = [
     "questionary>=2.1.0",
     "tomlkit>=0.15.1",
     "vapoursynth-mlrt-ov>=17.0",
+    "vs-placebo>=2.0.2",
 ]
 aa = [
     "vsjetpack[scale]",
