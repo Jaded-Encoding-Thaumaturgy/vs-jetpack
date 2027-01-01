@@ -342,7 +342,7 @@ def initialize_clip(
         primaries: The color primaries. If `None`, it is inferred.
         chroma_location: The chroma sample location. If `None`, it is inferred.
         color_range: The color range. If `None`, it is inferred.
-        field_based: The field order type. If `None`, it is inferred.
+        field_based: The field order type. If `None`, the prop is unchanged from the source.
         func: Function returned for custom error handling
         **kwargs: Additional keyword arguments forwarded to [depth][vstools.utils.depth]
 
@@ -362,6 +362,9 @@ def initialize_clip(
         Range: color_range,
         FieldBased: field_based,
     }
+
+    if field_based is None:
+        del user_props[FieldBased]
 
     props = {p: p.from_param_or_video(v, clip, func_except=func) for p, v in user_props.items()}
 
