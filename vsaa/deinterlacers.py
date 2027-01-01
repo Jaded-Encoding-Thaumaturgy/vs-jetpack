@@ -738,8 +738,7 @@ class EEDI3(SuperSampler):
 
         if isinstance(sclip, Deinterlacer):
             sclip = sclip.deinterlace(clip, tff=tff, double_rate=double_rate)
-
-        if callable(sclip):
+        elif callable(sclip):
             sclip = sclip(clip)
 
         if callable(mclip):
@@ -754,8 +753,7 @@ class EEDI3(SuperSampler):
 
         if isinstance(sclip, Deinterlacer):
             sclip = sclip.bob(clip, tff=tff)
-
-        if callable(sclip):
+        elif callable(sclip):
             sclip = sclip(clip)
 
         if callable(mclip):
@@ -955,12 +953,11 @@ class BWDIF(Deinterlacer):
         edeint = kwargs.pop("edeint")
 
         if isinstance(edeint, Deinterlacer):
-            kwargs["edeint"] = edeint._interpolate(clip, tff, double_rate, False)
+            edeint = edeint._interpolate(clip, tff, double_rate, False)
+        elif callable(edeint):
+            edeint = edeint(clip)
 
-        if callable(edeint):
-            kwargs["edeint"] = edeint(clip)
-
-        return self._deinterlacer_function(clip, field, **kwargs)
+        return self._deinterlacer_function(clip, field, edeint=edeint, **kwargs)
 
 
 if TYPE_CHECKING:
