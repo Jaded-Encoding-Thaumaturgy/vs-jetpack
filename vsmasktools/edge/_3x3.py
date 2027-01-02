@@ -150,8 +150,8 @@ class ASobel(Matrix3x3, EdgeDetect):
             "x[-1,1] x[1,1] + 2 / x[0,1] + 2 / AVG_DOWN!",
             "x[-1,-1] x[-1,1] + 2 / x[-1,0] + 2 / AVG_LEFT!",
             "x[1,-1] x[1,1] + 2 / x[1,0] + 2 / AVG_RIGHT!",
-            "AVG_UP@ AVG_DOWN@ - abs DIFF_V!",
-            "AVG_LEFT@ AVG_RIGHT@ - abs DIFF_H!",
+            "AVG_UP@ AVG_DOWN@ absdiff DIFF_V!",
+            "AVG_LEFT@ AVG_RIGHT@ absdiff DIFF_H!",
             "DIFF_V@ DIFF_H@ + mask_max min DIFF_V@ DIFF_H@ max + mask_max min A!",
             "A@ 2 * mask_max min A@ + mask_max min 2 * mask_max min",
         )

@@ -1728,10 +1728,6 @@ class VideoNode(RawNode):
     ) -> None: ...
 
 # <plugins/bound/VideoNode>
-# <attribute/VideoNode_bound/akarin>
-    akarin: Final[_akarin._VideoNode_bound.Plugin]
-    """Akarin's Experimental Filters"""
-# </attribute/VideoNode_bound/akarin>
 # <attribute/VideoNode_bound/awarp>
     awarp: Final[_awarp._VideoNode_bound.Plugin]
     """AWarp filter from AWarpSharp2"""
@@ -1880,6 +1876,10 @@ class VideoNode(RawNode):
     vszipcu: Final[_vszipcu._VideoNode_bound.Plugin]
     """VapourSynth Zig Image Process CUDA"""
 # </attribute/VideoNode_bound/vszipcu>
+# <attribute/VideoNode_bound/zexpr>
+    zexpr: Final[_zexpr._VideoNode_bound.Plugin]
+    """AsmJit & Vulkan Expr plugin"""
+# </attribute/VideoNode_bound/zexpr>
 # <attribute/VideoNode_bound/znedi3>
     znedi3: Final[_znedi3._VideoNode_bound.Plugin]
     """Neural network edge directed interpolation (3rd gen.)"""
@@ -2008,10 +2008,6 @@ class Core:
     def version_number(self) -> int: ...
 
 # <plugins/bound/Core>
-# <attribute/Core_bound/akarin>
-    akarin: Final[_akarin._Core_bound.Plugin]
-    """Akarin's Experimental Filters"""
-# </attribute/Core_bound/akarin>
 # <attribute/Core_bound/avs>
     avs: Final[_avs._Core_bound.Plugin]
     """VapourSynth Avisynth Compatibility"""
@@ -2184,6 +2180,10 @@ class Core:
     vszipcu: Final[_vszipcu._Core_bound.Plugin]
     """VapourSynth Zig Image Process CUDA"""
 # </attribute/Core_bound/vszipcu>
+# <attribute/Core_bound/zexpr>
+    zexpr: Final[_zexpr._Core_bound.Plugin]
+    """AsmJit & Vulkan Expr plugin"""
+# </attribute/Core_bound/zexpr>
 # <attribute/Core_bound/znedi3>
     znedi3: Final[_znedi3._Core_bound.Plugin]
     """Neural network edge directed interpolation (3rd gen.)"""
@@ -2203,52 +2203,6 @@ class _CoreProxy(Core):
 core: _CoreProxy
 
 # <plugins/implementations>
-# <implementation/akarin>
-_ReturnDict_akarin_Version = TypedDict("_ReturnDict_akarin_Version", {"version": _AnyStr, "expr_backend": _AnyStr, "expr_features": _AnyStr | list[_AnyStr], "select_features": _AnyStr | list[_AnyStr], "text_features": _AnyStr | list[_AnyStr], "tmpl_features": _AnyStr | list[_AnyStr]})
-
-class _akarin:
-    class _Core_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def Cambi(self, /, clip: VideoNode, window_size: _IntLike | None = None, topk: _FloatLike | None = None, tvi_threshold: _FloatLike | None = None, scores: _IntLike | None = None, scaling: _FloatLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def DLISR(self, /, clip: VideoNode, scale: _IntLike | None = None, device_id: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def DLVFX(self, /, clip: VideoNode, op: _IntLike, scale: _FloatLike | None = None, strength: _FloatLike | None = None, output_depth: _IntLike | None = None, num_streams: _IntLike | None = None, model_dir: _AnyStr | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def Expr(self, /, clips: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr], format: _IntLike | None = None, opt: _IntLike | None = None, boundary: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def PropExpr(self, /, clips: VideoNode | _SequenceLike[VideoNode], dict: _VSCallback_akarin_PropExpr_dict) -> VideoNode: ...
-            @_Wrapper.Function
-            def Select(self, /, clip_src: VideoNode | _SequenceLike[VideoNode], prop_src: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
-            @_Wrapper.Function
-            def Text(self, /, clips: VideoNode | _SequenceLike[VideoNode], text: _AnyStr, alignment: _IntLike | None = None, scale: _IntLike | None = None, prop: _AnyStr | None = None, strict: _IntLike | None = None, vspipe: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def Tmpl(self, /, clips: VideoNode | _SequenceLike[VideoNode], prop: _AnyStr | _SequenceLike[_AnyStr], text: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
-            @_Wrapper.Function
-            def Version(self, /) -> _ReturnDict_akarin_Version: ...
-
-    class _VideoNode_bound:
-        class Plugin(_VSPlugin):
-            @_Wrapper.Function
-            def Cambi(self, /, window_size: _IntLike | None = None, topk: _FloatLike | None = None, tvi_threshold: _FloatLike | None = None, scores: _IntLike | None = None, scaling: _FloatLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def DLISR(self, /, scale: _IntLike | None = None, device_id: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def DLVFX(self, /, op: _IntLike, scale: _FloatLike | None = None, strength: _FloatLike | None = None, output_depth: _IntLike | None = None, num_streams: _IntLike | None = None, model_dir: _AnyStr | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def Expr(self, /, expr: _AnyStr | _SequenceLike[_AnyStr], format: _IntLike | None = None, opt: _IntLike | None = None, boundary: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def PropExpr(self, /, dict: _VSCallback_akarin_PropExpr_dict) -> VideoNode: ...
-            @_Wrapper.Function
-            def Select(self, /, prop_src: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
-            @_Wrapper.Function
-            def Text(self, /, text: _AnyStr, alignment: _IntLike | None = None, scale: _IntLike | None = None, prop: _AnyStr | None = None, strict: _IntLike | None = None, vspipe: _IntLike | None = None) -> VideoNode: ...
-            @_Wrapper.Function
-            def Tmpl(self, /, prop: _AnyStr | _SequenceLike[_AnyStr], text: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
-
-# </implementation/akarin>
-
 # <implementation/avs>
 class _avs:
     class _Core_bound:
@@ -3837,6 +3791,28 @@ class _vszipcu:
             def VAggregate(self, /, src: VideoNode, planes: _IntLike | _SequenceLike[_IntLike]) -> VideoNode: ...
 
 # </implementation/vszipcu>
+
+# <implementation/zexpr>
+class _zexpr:
+    class _Core_bound:
+        class Plugin(_VSPlugin):
+            @_Wrapper.Function
+            def Expr(self, /, clips: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr], format: _IntLike | None = None, opt: _IntLike | None = None, boundary: _IntLike | None = None) -> VideoNode: ...
+            @_Wrapper.Function
+            def PropExpr(self, /, clips: VideoNode | _SequenceLike[VideoNode], dict: _VSCallback | None = None, **kwargs: Any) -> VideoNode: ...
+            @_Wrapper.Function
+            def Select(self, /, clip_src: VideoNode | _SequenceLike[VideoNode], prop_src: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
+
+    class _VideoNode_bound:
+        class Plugin(_VSPlugin):
+            @_Wrapper.Function
+            def Expr(self, /, expr: _AnyStr | _SequenceLike[_AnyStr], format: _IntLike | None = None, opt: _IntLike | None = None, boundary: _IntLike | None = None) -> VideoNode: ...
+            @_Wrapper.Function
+            def PropExpr(self, /, dict: _VSCallback | None = None, **kwargs: Any) -> VideoNode: ...
+            @_Wrapper.Function
+            def Select(self, /, prop_src: VideoNode | _SequenceLike[VideoNode], expr: _AnyStr | _SequenceLike[_AnyStr]) -> VideoNode: ...
+
+# </implementation/zexpr>
 
 # <implementation/znedi3>
 class _znedi3:

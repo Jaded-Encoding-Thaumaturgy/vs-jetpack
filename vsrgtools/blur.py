@@ -130,7 +130,8 @@ def side_box_blur(clip: vs.VideoNode, radius: int = 1, planes: Planes = None) ->
     )
 
     return reduce(
-        lambda x, y: norm_expr([x, y, clip], "x z - abs y z - abs < x y ?", planes, func=side_box_blur), intermediates
+        lambda x, y: norm_expr([x, y, clip], "x z absdiff y z absdiff < x y ?", planes, func=side_box_blur),
+        intermediates,
     )
 
 
@@ -441,7 +442,7 @@ def sbr(
     diff = clip.std.MakeDiff(blurred, planes=planes)
     blurred_diff = _apply_blur(diff, blur_diff)
 
-    return norm_expr([clip, diff, blurred_diff], "x y - neutral y z min y z max clamp +", planes=planes, func=func)
+    return norm_expr([clip, diff, blurred_diff], "x y z - y neutral - difflimit -", planes=planes, func=func)
 
 
 @overload

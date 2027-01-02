@@ -14,19 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self
 from jetpytools import CustomValueError, FuncExcept, get_subclasses, inject_kwargs_params, inject_self, to_arr
 
 from vsexprtools import ExprList, ExprOp, norm_expr
-from vstools import (
-    ConvMode,
-    Planes,
-    Range,
-    core,
-    depth,
-    get_peak_value,
-    get_video_format,
-    join,
-    normalize_planes,
-    scale_mask,
-    vs,
-)
+from vstools import ConvMode, Planes, Range, core, depth, get_video_format, join, normalize_planes, vs
 
 from ..exceptions import UnknownEdgeDetectError, UnknownRidgeDetectError, _UnknownMaskDetectError
 
@@ -205,7 +193,7 @@ class EdgeDetect(ABC):
         fmt = get_video_format(bitdepth)
 
         if fmt.sample_type == vs.INTEGER:
-            return norm_expr([clip, bitdepth], "x mask_max_y *", format=fmt, func=cls)
+            return norm_expr(clip, "x scale_mask:x:dst", format=fmt, func=cls)
         return clip
 
     @classmethod
@@ -259,21 +247,19 @@ class EdgeDetect(ABC):
         if hthr is None:
             hthr = 1.0
 
-        lthr = [scale_mask(lt, 32, mask) for lt in to_arr(lthr)]
-        hthr = [scale_mask(ht, 32, mask) for ht in to_arr(hthr)]
-
-        peak = get_peak_value(mask, range_in=Range.FULL)
+        lthr = to_arr(lthr)
+        hthr = to_arr(hthr)
 
         thr_expr = ExprList(["x"])
 
         if lthr == hthr:
-            thr_expr.append("{hthr} >= mask_max 0 ?")
-        elif any(lt > 0 for lt in lthr) and any(ht < peak for ht in hthr):
-            thr_expr.append("{hthr} >", "mask_max", ["x {lthr} < 0 x ?"], "?")
+            thr_expr.append("{hthr} scale_mask:32 >= mask_max 0 ?")
+        elif any(lt > 0 for lt in lthr) and any(ht < 1.0 for ht in hthr):
+            thr_expr.append("{hthr} scale_mask:32 >", "mask_max", ["x {lthr} scale_mask:32 < 0 x ?"], "?")
         elif any(lt > 0 for lt in lthr):
-            thr_expr.append("{lthr} < 0 x ?")
-        elif any(ht < peak for ht in hthr):
-            thr_expr.append("{hthr} > mask_max x ?")
+            thr_expr.append("{lthr} scale_mask:32 < 0 x ?")
+        elif any(ht < 1.0 for ht in hthr):
+            thr_expr.append("{hthr} scale_mask:32 > mask_max x ?")
 
         if clamp is True and mask.format.sample_type == vs.FLOAT:
             clamp = [(0, 1)]
@@ -526,7 +512,7 @@ class EuclideanDistance(MatrixEdgeDetect, ABC):
     ) -> vs.VideoNode:
         return norm_expr(
             clip,
-            [exprs[0], "dup *", exprs[1], "dup * + sqrt 0 max", "{multi}"],
+            [exprs[0], exprs[1], "hypot", "{multi}"],
             planes,
             func=self.__class__,
             multi=[f"{m} *" if m != 1.0 else "" for m in to_arr(multi)],
@@ -651,7 +637,7 @@ class RidgeDetect(MatrixEdgeDetect):
             "YY!",
             xy,
             "XY!",
-            "XX@ dup * XY@ dup * 4 * + XX@ YY@ * 2 * - YY@ dup * + sqrt XX@ YY@ + + 0.5 *",
+            "XX@ YY@ - XY@ 2 * hypot XX@ YY@ + + 0.5 *",
             "{multi}",
         ]
 

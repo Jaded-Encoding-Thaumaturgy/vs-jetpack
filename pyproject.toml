@@ -53,7 +53,7 @@ dependencies = [
     "psutil>=7.0.0",
     "typing_extensions>=4.15.0; python_version<'3.15'",
     # VapourSynth plugins
-    "vapoursynth-akarin>=1.4.1",
+    "vapoursynth-zexpr>=0.3.0",
     "vapoursynth-vszip>=24.0.0",
     "vapoursynth-fillborders>=5.0",
 ]

@@ -4,20 +4,10 @@ from typing import Any
 
 from jetpytools import CustomIndexError
 
-from vsexprtools import ExprOp, norm_expr
+from vsexprtools import norm_expr
 from vsmasktools import EdgeDetect, EdgeDetectLike, FDoG, range_mask
 from vsrgtools import bilateral, box_blur, gauss_blur
-from vstools import (
-    Planes,
-    UnsupportedColorFamilyError,
-    check_ref_clip,
-    flatten_vnodes,
-    get_y,
-    normalize_planes,
-    scale_mask,
-    scale_value,
-    vs,
-)
+from vstools import Planes, UnsupportedColorFamilyError, check_ref_clip, flatten_vnodes, get_y, normalize_planes, vs
 
 __all__ = [
     "decrease_size",
@@ -101,9 +91,6 @@ def decrease_size(
                 "The mask min must be lower than max!", decrease_size, {"min": pm_min, "max": pm_max}
             )
 
-        pm_min = scale_mask(pm_min, 32, clip)
-        pm_max = scale_mask(pm_max, 32, clip)
-
         yuv444 = vs.core.resize.Bilinear(
             range_mask(clip, rad=3, radc=2), format=clip.format.replace(subsampling_h=0, subsampling_w=0)
         )
@@ -116,7 +103,7 @@ def decrease_size(
 
         mask = norm_expr(
             mask_planes,
-            f"x y max z max {pm_min} < 0 mask_max ? a max {pm_max} < 0 mask_max ?",
+            f"x y max z max {pm_min} scale_mask:32 < 0 mask_max ? a max {pm_max} scale_mask:32 < 0 mask_max ?",
             func=decrease_size,
         )
 
@@ -128,12 +115,9 @@ def decrease_size(
     if prefilter:
         pre = box_blur(pre, *prefilter) if isinstance(prefilter, tuple) else gauss_blur(pre, prefilter)
 
-    minf = scale_value(min_in, 8, pre)
-    maxf = scale_value(max_in, 8, pre)
-
     mask = norm_expr(
         [pre, mask],
-        f"x {ExprOp.clamp(minf, maxf)} {minf} - {maxf} {minf} - / {1 / gamma} pow {ExprOp.clamp(0, 1)} mask_max * y -",
+        f"{min_in} scale_value:8 {max_in} scale_value:8 x linstep {1 / gamma} pow mask_max * y -",
         planes,
         func=decrease_size,
     )

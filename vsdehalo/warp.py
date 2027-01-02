@@ -43,7 +43,7 @@ def edge_cleaner(
     """
     edgemask = EdgeDetect.ensure_obj(edgemask, edge_cleaner)
     lthr = scale_mask(4, 8, 32)
-    expr = "x {thr} > mask_max x ?"
+    expr = "x {thr} scale_mask:8 > mask_max x ?"
 
     if smode:
         strength += 4
@@ -52,7 +52,7 @@ def edge_cleaner(
     warped = repair(warped, clip, rmode, planes)
 
     mask = edgemask.edgemask(clip, lthr, planes=planes)
-    mask = norm_expr(mask, expr, planes, thr=scale_mask(32, 8, clip), func=edge_cleaner)
+    mask = norm_expr(mask, expr, planes, thr=32, func=edge_cleaner)
     mask = box_blur(mask, planes=planes)
 
     final = warped.std.MaskedMerge(clip, mask, planes)
@@ -67,7 +67,7 @@ def edge_cleaner(
         mask = edgemask.edgemask(
             diff.std.Levels(scale_value(40, 8, clip), scale_value(168, 8, clip), 0.35), lthr, planes=planes
         )
-        mask = norm_expr(remove_grain(mask, 7, planes), expr, planes, thr=scale_mask(16, 8, clip), func=edge_cleaner)
+        mask = norm_expr(remove_grain(mask, 7, planes), expr, planes, thr=16, func=edge_cleaner)
 
         final = final.std.MaskedMerge(clip, mask, planes)
 
@@ -109,7 +109,7 @@ def YAHR(  # noqa: N802
     if expand is not False:
         v_edge = norm_expr(
             [clip, Morpho.maximum(clip, iterations=2, planes=planes)],
-            "y x - {shift} mask_max * 255 / - 128 *",
+            "y x - {shift} scale_mask:8 - 128 *",
             planes,
             shift=shift,
             func=YAHR,

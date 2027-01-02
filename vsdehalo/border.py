@@ -4,13 +4,14 @@ This module implements utilities for correcting dirty or damaged borders.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, SupportsIndex
 
 from jetpytools import CustomOverflowError, CustomTypeError, FuncExcept, normalize_seq
 
 from vsexprtools import ExprList, ExprOp, ExprToken, norm_expr
 from vsjetpack import TypeIs
-from vstools import VSObject, get_lowest_values, get_peak_values, get_resolutions, vs
+from vstools import VSObject, get_resolutions, vs
 
 __all__ = ["FixBorderBrightness"]
 
@@ -105,14 +106,17 @@ class FixBorderBrightness(VSObject):
         self._tofix_columns = {i: _BorderDict(w) for i, w in enumerate(ws)}
         self._tofix_rows = {i: _BorderDict(h) for i, h in enumerate(hs)}
 
+        protect_seq: Sequence[tuple[float | ExprToken, float | ExprToken]]
         if protect is True:
-            protect = list(zip(get_lowest_values(clip), get_peak_values(clip)))
+            protect_seq = [(ExprToken.PlaneMin, ExprToken.PlaneMax)]
         elif protect is False:
-            protect = [(False, False)]
+            protect_seq = [(False, False)]
         elif isinstance(protect, tuple):
-            protect = [protect]
+            protect_seq = [protect]
+        else:
+            protect_seq = protect
 
-        self._protect = normalize_seq(protect, clip.format.num_planes)
+        self._protect = normalize_seq(protect_seq, clip.format.num_planes)
 
     def __getitem__(
         self,

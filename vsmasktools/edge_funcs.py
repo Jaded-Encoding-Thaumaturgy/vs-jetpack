@@ -9,13 +9,10 @@ from vsexprtools import ExprOp, ExprToken, combine, norm_expr
 from vsrgtools import BlurMatrix, gauss_blur
 from vstools import (
     ConvMode,
-    get_peak_value,
     get_y,
     limiter,
     plane,
     scale_delta,
-    scale_mask,
-    scale_value,
     vs,
 )
 
@@ -40,21 +37,19 @@ def ringing_mask(
     credit_mask: MaskLike = Prewitt,
     **kwargs: Any,
 ) -> vs.VideoNode:
-    thmi, thma, thlimi, thlima = (scale_mask(t, 32, clip) for t in [thmi, thma, thlimi, thlima])
-
     blur_kernel = BlurMatrix.BINOMIAL(1, mode=ConvMode.SQUARE)
 
     edgemask = normalize_mask(credit_mask, plane(clip, 0), **kwargs)
     edgemask = limiter(edgemask, mask=True, func=ringing_mask)
 
-    light = norm_expr(edgemask, f"x {thlimi} - {thma - thmi} / mask_max *", func=ringing_mask)
+    light = norm_expr(edgemask, f"x scale_mask:x:32 {thlimi} - {thma - thmi} / scale_mask:32", func=ringing_mask)
 
     shrink = Morpho.dilation(light, rad)
     shrink = Morpho.binarize_mask(shrink, brz)
     shrink = Morpho.erosion(shrink, 2)
     shrink = blur_kernel(shrink, passes=2)
 
-    strong = norm_expr(edgemask, f"x {thmi} - {thlima - thlimi} / mask_max *", func=ringing_mask)
+    strong = norm_expr(edgemask, f"x scale_mask:x:32 {thmi} - {thlima - thlimi} / scale_mask:32", func=ringing_mask)
     expand = Morpho.dilation(strong, iterations=rad)
 
     mask = norm_expr([expand, strong, shrink], "x y z max -", func=ringing_mask)
@@ -86,20 +81,9 @@ def luma_mask(clip: vs.VideoNode, thr_lo: float, thr_hi: float, invert: bool = T
     if thr_lo >= thr_hi:
         raise CustomValueError(f"`thr_lo` must be less than `thr_hi`, got {thr_lo} and {thr_hi}", luma_mask)
 
-    peak = get_peak_value(clip)
+    lo, hi = (thr_hi, thr_lo) if invert else (thr_lo, thr_hi)
 
-    lo, hi = (peak, 0) if invert else (0, peak)
-    inv_pre, inv_post = (peak, "-") if invert else ("", "")
-
-    thr_lo = scale_value(thr_lo, 32, clip)
-    thr_hi = scale_value(thr_hi, 32, clip)
-    thr_range = thr_hi - thr_lo
-
-    return norm_expr(
-        get_y(clip),
-        f"x {thr_lo} < {lo} x {thr_hi} > {hi} {inv_pre} x {thr_lo} - {thr_range} / {peak} * {inv_post} ? ?",
-        func=luma_mask,
-    )
+    return norm_expr(get_y(clip), f"{lo} scale_value:32 {hi} scale_value:32 x linstep plane_max *", func=luma_mask)
 
 
 def luma_credit_mask(
@@ -109,7 +93,7 @@ def luma_credit_mask(
 
     edge_mask = normalize_mask(edgemask, y, **kwargs)
 
-    credit_mask = norm_expr([edge_mask, y], f"y {scale_value(thr, 32, y)} > y 0 ? x min", func=luma_credit_mask)
+    credit_mask = norm_expr([edge_mask, y], f"y {thr} scale_value:32:y > y 0 ? x min", func=luma_credit_mask)
 
     if not draft:
         credit_mask = Morpho.maximum(credit_mask, iterations=4)

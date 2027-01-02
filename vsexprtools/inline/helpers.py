@@ -35,13 +35,25 @@ class Operators(metaclass=SingletonMeta):
         """Exponential function (e^x)."""
         return ComputedVar([x, ExprOp.EXP])
 
+    def exp2(self, x: ExprVarLike) -> ComputedVar:
+        """Base-2 exponential (2^x)."""
+        return ComputedVar([x, ExprOp.EXP2])
+
     def log(self, x: ExprVarLike) -> ComputedVar:
         """Natural logarithm of x."""
         return ComputedVar([x, ExprOp.LOG])
 
+    def log2(self, x: ExprVarLike) -> ComputedVar:
+        """Base-2 logarithm of x."""
+        return ComputedVar([x, ExprOp.LOG2])
+
     def sqrt(self, x: ExprVarLike) -> ComputedVar:
         """Square root of x."""
         return ComputedVar([x, ExprOp.SQRT])
+
+    def rsqrt(self, x: ExprVarLike) -> ComputedVar:
+        """Fast reciprocal square root (1 / sqrt(x))."""
+        return ComputedVar([x, ExprOp.RSQRT])
 
     def sin(self, x: ExprVarLike) -> ComputedVar:
         """Sine (radians) of x."""
@@ -102,6 +114,18 @@ class Operators(metaclass=SingletonMeta):
     def neg(self, x: ExprVarLike) -> ComputedVar:
         """Negation (multiply by -1) of x."""
         return ComputedVar([x, ExprOp.NEG])
+
+    def scale_delta(self, x: ExprVarLike, src: SupportsString, dst: SupportsString | None = None) -> ComputedVar:
+        """Bit-depth/range delta scaling (`scale_delta:<src>[:<dst>]`)."""
+        return ComputedVar([x, ExprOp.SCALE_DELTA(src, dst)])
+
+    def scale_value(self, x: ExprVarLike, src: SupportsString, dst: SupportsString | None = None) -> ComputedVar:
+        """Bit-depth/range offset-aware value scaling (`scale_value:<src>[:<dst>]`)."""
+        return ComputedVar([x, ExprOp.SCALE_VALUE(src, dst)])
+
+    def scale_mask(self, x: ExprVarLike, src: SupportsString, dst: SupportsString | None = None) -> ComputedVar:
+        """Full-range mask scaling (`scale_mask:<src>[:<dst>]`)."""
+        return ComputedVar([x, ExprOp.SCALE_MASK(src, dst)])
 
     # 2 Arguments
     def max(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
@@ -168,6 +192,34 @@ class Operators(metaclass=SingletonMeta):
         """Performs x % y."""
         return ComputedVar([x, y, ExprOp.MOD])
 
+    def absdiff(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
+        """Absolute difference (|x - y|)."""
+        return ComputedVar([x, y, ExprOp.ABSDIFF])
+
+    def copysign(self, mag: ExprVarLike, sgn: ExprVarLike) -> ComputedVar:
+        """Magnitude of `mag` with the sign bit of `sgn`."""
+        return ComputedVar([mag, sgn, ExprOp.COPYSIGN])
+
+    def hypot(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
+        """Euclidean norm (sqrt(x^2 + y^2))."""
+        return ComputedVar([x, y, ExprOp.HYPOT])
+
+    def minabs(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
+        """Value with smaller magnitude (|x| < |y| ? x : y)."""
+        return ComputedVar([x, y, ExprOp.MINABS])
+
+    def maxabs(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
+        """Value with larger magnitude (|x| > |y| ? x : y)."""
+        return ComputedVar([x, y, ExprOp.MAXABS])
+
+    def difflimit(self, d1: ExprVarLike, d2: ExprVarLike) -> ComputedVar:
+        """Signed difference limiter: clamp(d1, min(0, d2), max(0, d2))."""
+        return ComputedVar([d1, d2, ExprOp.DIFFLIMIT])
+
+    def atan2(self, y: ExprVarLike, x: ExprVarLike) -> ComputedVar:
+        """Two-argument arctangent atan2(y, x)."""
+        return ComputedVar([y, x, ExprOp.ATAN2])
+
     def bitand(self, x: ExprVarLike, y: ExprVarLike) -> ComputedVar:
         """Performs a bitwise AND."""
         return ComputedVar([x, y, ExprOp.BITAND])
@@ -195,6 +247,14 @@ class Operators(metaclass=SingletonMeta):
     def lerp(self, x: ExprVarLike, y: ExprVarLike, t: ExprVarLike) -> ComputedVar:
         """Performs a linear interpolation of t between x and y."""
         return ComputedVar([x, y, t, ExprOp.LERP])
+
+    def linstep(self, lo: ExprVarLike, hi: ExprVarLike, x: ExprVarLike) -> ComputedVar:
+        """Clamped linear ramp: clamp((x - lo) / (hi - lo), 0, 1)."""
+        return ComputedVar([lo, hi, x, ExprOp.LINSTEP])
+
+    def smoothstep(self, lo: ExprVarLike, hi: ExprVarLike, x: ExprVarLike) -> ComputedVar:
+        """Smooth Hermite ramp between lo and hi."""
+        return ComputedVar([lo, hi, x, ExprOp.SMOOTHSTEP])
 
     # inf
     def polyval(self, x: ExprVarLike, *coeffs: ExprVarLike) -> ComputedVar:
@@ -796,9 +856,9 @@ class Token(LiteralVar):
             var: The ClipVar to use.
 
         Returns:
-            A ComputedVar with a var suffix for use in inline expressions.
+            A ComputedVar with a var prefix for use in inline expressions.
         """
-        return ComputedVar(f"{self.value}_{var.char}")
+        return ComputedVar(f"{var.char}:{self.value}")
 
 
 class Tokens(metaclass=SingletonMeta):

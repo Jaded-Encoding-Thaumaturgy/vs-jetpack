@@ -160,3 +160,26 @@ def test_inline_expr_complex(strength: float, limit: float, low_freq: _LowFreqSe
             h, w = f_inline[i].shape
             for y, x in itertools.product(range(h), range(w)):
                 assert f_inline[i][y, x] == f_post[i][y, x]
+
+
+def test_inline_expr_scale_ops() -> None:
+    clip = Range.LIMITED.apply(
+        core.std.BlankClip(width=2, height=2, format=vs.YUV420P16, color=[4096, 32768, 32768], length=1)
+    )
+
+    with inline_expr(clip) as ie:
+        x = ie.vars[0]
+        ie.out = ie.op.scale_value(x, x, "16f")
+
+    post = norm_expr(clip, "x scale_value:x:16f")
+
+    for f_inline, f_post in zip(ie.clip.frames(close=True), post.frames(close=True)):
+        for i in range(f_inline.format.num_planes):
+            assert f_inline[i][0, 0] == f_post[i][0, 0]
+
+    with inline_expr(clip) as ie:
+        x = ie.vars[0]
+        ie.out = x + ie.op.scale_delta(10, 8) + ie.op.scale_mask(0.0, 32)
+
+    post_delta = norm_expr(clip, "x 10 scale_delta:8 + 0.0 scale_mask:32 +")
+    assert ie.clip.get_frame(0)[0][0, 0] == post_delta.get_frame(0)[0][0, 0]

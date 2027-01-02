@@ -18,7 +18,6 @@ from vstools import (
     check_ref_clip,
     core,
     normalize_planes,
-    scale_delta,
     vs,
 )
 
@@ -196,15 +195,16 @@ class FixInterlacedFades(CustomStrEnum):
             expr_clips.append(color)
             clipb, prop_name, expr_color = color.std.SeparateFields(tff=True), "Diff", "y"
         else:
-            fields = norm_expr(fields, "x {color} - abs", planes, color=color, func=self.__class__)
+            fields = norm_expr(fields, "x {color} absdiff", planes, color=color, func=self.__class__)
             clipb, prop_name, expr_color = None, "Average", color
 
         for i in planes:
             fields = fields.std.PlaneStats(clipb, i, f"P{i}")
 
-        props_clip = core.akarin.PropExpr(
+        props_clip = core.zexpr.PropExpr(
             [clip, fields[::2], fields[1::2]],
-            lambda: {f"f{f}Avg{i}": f"{c}.P{i}{prop_name}" for f, c in zip("tb", "yz") for i in planes},
+            None,
+            **{f"f{f}Avg{i}": f"{c}.P{i}{prop_name}" for f, c in zip("tb", "yz") for i in planes},
         )
         expr_clips.insert(0, props_clip)
 
@@ -247,9 +247,8 @@ def vinverse(
 
     FormatsMismatchError.check(vinverse, clip, blurred, blurred2)
 
-    expr = "y z - {sstr} * D1! x y - D2! y D1@ D2@ xor D1@ abs D2@ abs < D1@ D2@ ? dup {scl} * swap ? +"
+    expr = "y z - {sstr} * D1! x y - D2! y D1@ D2@ xor D1@ D2@ minabs dup {scl} * swap ? +"
     if amnt is not None:
-        expr += " x {amnt} - x {amnt} + clamp"
-        amnt = scale_delta(amnt, 8, clip)
+        expr += " x {amnt} scale_delta:8 - x {amnt} scale_delta:8 + clamp"
 
     return norm_expr([clip, blurred, blurred2], expr, planes, sstr=contra_str, amnt=amnt, scl=scl, func=vinverse)

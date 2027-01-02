@@ -4,7 +4,7 @@ from collections.abc import Collection, Iterable, Iterator, Sequence
 from enum import EnumMeta
 from itertools import product
 from math import inf, isqrt
-from typing import Any, Literal, Self, SupportsIndex, assert_never, cast, overload
+from typing import Any, Literal, Self, SupportsIndex, cast, overload
 
 from jetpytools import (
     CustomIndexError,
@@ -18,23 +18,9 @@ from jetpytools import (
     fallback,
 )
 
-from vstools import (
-    ConvMode,
-    HoldsVideoFormat,
-    Planes,
-    Range,
-    RangeLike,
-    VideoFormatLike,
-    VideoNodeIterable,
-    flatten,
-    flatten_vnodes,
-    get_lowest_value,
-    get_neutral_value,
-    get_peak_value,
-    vs,
-)
+from vstools import ConvMode, HoldsVideoFormat, Planes, VideoFormatLike, VideoNodeIterable, flatten, flatten_vnodes, vs
 
-from .util import ExprVars, _get_akarin_expr_version
+from .util import ExprVars
 
 __all__ = ["ExprList", "ExprOp", "ExprToken", "TupleExprList"]
 
@@ -65,37 +51,6 @@ class ExprToken(CustomStrEnum):
     RangeSize = "range_size"
     """Size of the full range (e.g. 256 for 8-bit, 65536 for 16-bit)."""
 
-    def get_value(self, clip: vs.VideoNode, chroma: bool = False, range_in: RangeLike | None = None) -> float:
-        """
-        Resolves the numeric value represented by this token based on the input clip and range.
-
-        Args:
-            clip: A clip used to determine bit depth and format.
-            chroma: Optional override for whether to treat the token as chroma-related.
-            range_in: Optional override for the color range.
-
-        Returns:
-            The value corresponding to the symbolic token.
-        """
-        match self:
-            case ExprToken.PlaneMin:
-                return get_lowest_value(clip, chroma, range_in)
-            case ExprToken.PlaneMax:
-                return get_peak_value(clip, chroma, range_in)
-            case ExprToken.MaskMax:
-                return get_peak_value(clip, range_in=Range.FULL)
-            case ExprToken.Neutral:
-                return get_neutral_value(clip)
-            case ExprToken.RangeMin:
-                return get_lowest_value(clip, chroma, Range.FULL)
-            case ExprToken.RangeMax:
-                return get_peak_value(clip, chroma, Range.FULL)
-            case ExprToken.RangeSize:
-                val = get_peak_value(clip, range_in=Range.FULL)
-                return val if clip.format.sample_type is vs.FLOAT else val + 1
-            case _:
-                assert_never(self)
-
     def __getitem__(
         self, i: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]
     ) -> str:
@@ -103,28 +58,28 @@ class ExprToken(CustomStrEnum):
         Returns a version of the token specific to a clip index.
 
         This allows referencing the token in expressions targeting multiple clips
-        (e.g., `ExprToken.PlaneMax[2]` results in `'plane_max_z'` suffix for clip index 2).
+        (e.g., `ExprToken.PlaneMax[2]` results in `'z:plane_max'` prefix for clip index 2).
 
         Args:
             i: An integer index or slice representing input clip numbers.
 
         Returns:
-            An string with an index-specific suffix for use in expressions.
+            A string with an index-specific prefix for use in expressions.
         """
 
         def validate_index(idx: SupportsIndex | None) -> SupportsIndex:
             if idx is None:
                 raise CustomIndexError("The idx can't be None", self, idx)
-            if idx.__index__() > 25:
-                raise CustomIndexError("Only an index up to 25 is supported", self, idx)
+            if idx.__index__() > 65535:
+                raise CustomIndexError("Only an index up to 65535 is supported", self, idx)
             return idx
 
         if isinstance(i, slice):
             return " ".join(
-                f"{self._value_}_{v}" for v in ExprVars(fallback(i.start, 0), validate_index(i.stop), i.step)
+                f"{v}:{self._value_}" for v in ExprVars(fallback(i.start, 0), validate_index(i.stop), i.step)
             )
 
-        return f"{self._value_}_{ExprVars.get_var(validate_index(i))}"
+        return f"{ExprVars.get_var(validate_index(i))}:{self._value_}"
 
     def __str__(self) -> str:
         return self._value_
@@ -311,11 +266,18 @@ class ExprOpBase(CustomStrEnum):
         if args and isinstance(args[0], vs.VideoNode):
             return self.combine(*args, **kwargs)
 
+        template = self
         while True:
             try:
-                return self.format(*args, **kwargs)
+                if template.endswith(":{dst}") and "dst" in kwargs and kwargs["dst"] is None:
+                    template = template.removesuffix(":{dst}")
+                    kwargs.pop("dst")
+                return template.format(*args, **kwargs)
             except KeyError as key:
                 if not args:
+                    if key.args[0] == "dst" and template.endswith(":{dst}"):
+                        template = template.removesuffix(":{dst}")
+                        continue
                     raise
                 kwargs[key.args[0]] = args.pop(0)
 
@@ -387,18 +349,7 @@ class ExprOpBase(CustomStrEnum):
 class ExprOpExtraMeta(EnumMeta):
     @property
     def _extra_op_names_(cls) -> tuple[str, ...]:
-        return (
-            "SGN",
-            "NEG",
-            "TAN",
-            "ATAN",
-            "ASIN",
-            "ACOS",
-            "CEIL",
-            "MMG",
-            "LERP",
-            "POLYVAL",
-        )
+        return ("MMG",)
 
 
 class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
@@ -412,7 +363,7 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
         Format strings can include placeholders for dynamic substitution (e.g., `{N:d}`, `{name:s}`).
     """
 
-    # 0 Argument (akarin)
+    # 0 Argument (zexpr)
     N = "N", 0
     """Current frame number."""
 
@@ -459,7 +410,34 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
     DUPN = "dup{N:d}", 1
     """Duplicate the top N items on the stack."""
 
-    # 1 Argument (akarin)
+    # 1 Argument (zexpr)
+    EXP2 = "exp2", 1
+    """Base-2 exponential (2^x)."""
+
+    LOG2 = "log2", 1
+    """Base-2 logarithm."""
+
+    RSQRT = "rsqrt", 1
+    """Fast reciprocal square root (1 / sqrt(x))."""
+
+    SGN = "sgn", 1
+    """Sign function: -1, 0, or 1 depending on value."""
+
+    NEG = "neg", 1
+    """Negation (multiply by -1)."""
+
+    TAN = "tan", 1
+    """Tangent (radians)."""
+
+    ATAN = "atan", 1
+    """Arctangent."""
+
+    ASIN = "asin", 1
+    """Arcsine (inverse sine)."""
+
+    ACOS = "acos", 1
+    """Arccosine (inverse cosine)."""
+
     TRUNC = "trunc", 1
     """Truncate to integer (toward zero)."""
 
@@ -468,6 +446,9 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
 
     FLOOR = "floor", 1
     """Round down to nearest integer."""
+
+    CEIL = "ceil", 1
+    """Round up to nearest integer."""
 
     BITNOT = "bitnot", 1
     """Bitwise NOT."""
@@ -486,6 +467,15 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
 
     VAR_PUSH = "{name:s}@", 1
     """Push value of variable `{name}` to the stack."""
+
+    SCALE_DELTA = "scale_delta:{src}:{dst}", 1
+    """Unary bit-depth/range delta scaling operator (`scale_delta:<in>[:<out>]`)."""
+
+    SCALE_VALUE = "scale_value:{src}:{dst}", 1
+    """Unary bit-depth/range offset-aware value scaling operator (`scale_value:<in>[:<out>]`)."""
+
+    SCALE_MASK = "scale_mask:{src}:{dst}", 1
+    """Unary full-range mask scaling operator (`scale_mask:<in>[:<out>]`)."""
 
     # 2 Arguments (std)
     MAX = "max", 2
@@ -539,9 +529,30 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
     SWAPN = "swap{N:d}", 2
     """Swap the top N values (custom depth)."""
 
-    # 2 Argument (akarin)
+    # 2 Arguments (zexpr)
     MOD = "%", 2
     """Modulo operation (remainder)."""
+
+    ABSDIFF = "absdiff", 2
+    """Absolute difference (|a - b|)."""
+
+    COPYSIGN = "copysign", 2
+    """Magnitude of first argument with the sign bit of second."""
+
+    HYPOT = "hypot", 2
+    """Euclidean norm (sqrt(a^2 + b^2))."""
+
+    MINABS = "minabs", 2
+    """Value with smaller magnitude (|a| < |b| ? a : b)."""
+
+    MAXABS = "maxabs", 2
+    """Value with larger magnitude (|a| > |b| ? a : b)."""
+
+    DIFFLIMIT = "difflimit", 2
+    """Signed difference limiter: clamp(d1, min(0, d2), max(0, d2))."""
+
+    ATAN2 = "atan2", 2
+    """Two-argument arctangent atan2(y, x)."""
 
     BITAND = "bitand", 2
     """Bitwise AND."""
@@ -556,9 +567,26 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
     TERN = "?", 3
     """Ternary operation: cond ? if_true : if_false."""
 
-    # 3 Argument (akarin)
+    # 3 Arguments (zexpr)
     CLAMP = "clamp", 3
     """Clamp a value between min and max."""
+
+    LERP = "lerp", 3
+    """Linear interpolation of a value between two border values."""
+
+    LINSTEP = "linstep", 3
+    """Clamped linear ramp: clamp((x - lo) / (hi - lo), 0, 1)."""
+
+    SMOOTHSTEP = "smoothstep", 3
+    """Smooth Hermite ramp between lo and hi."""
+
+    # N Arguments (zexpr)
+    POLYVAL = "polyval{N:d}", cast(int, inf)
+    """
+    Evaluate a degree-N polynomial at the top value on the stack.
+
+    Uses N+1 coefficients below the top value (x), ordered from highest to lowest degree.
+    """
 
     # Special Operators
     REL_PIX = "{char:s}[{x:d},{y:d}]", 3
@@ -567,47 +595,15 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
     ABS_PIX = "{x:d} {y:d} {char:s}[]", 3
     """Get value of absolute pixel at coordinates ({x},{y}) on clip `{char}`."""
 
-    # Not Implemented in akarin or std
-    SGN = "sgn", 1
-    """Sign function: -1, 0, or 1 depending on value."""
-
-    NEG = "neg", 1
-    """Negation (multiply by -1)."""
-
-    TAN = "tan", 1
-    """Tangent (radians)."""
-
-    ATAN = "atan", 1
-    """Arctangent."""
-
-    ASIN = "asin", 1
-    """Arcsine (inverse sine)."""
-
-    ACOS = "acos", 1
-    """Arccosine (inverse cosine)."""
-
-    CEIL = "ceil", 1
-    """Round up to nearest integer."""
-
+    # Not Implemented in zexpr or std
     MMG = "mmg", 3
     """MaskedMerge implementation from std lib."""
-
-    # Implemented in akarin v0.96g but closed source and only available on Windows.
-    LERP = "lerp", 3
-    """Linear interpolation of a value between two border values."""
-
-    POLYVAL = "polyval{N:d}", cast(int, inf)
-    """
-    Evaluate a degree-N polynomial at the top value on the stack.
-
-    Uses N coefficients below the top value (x), ordered from highest to lowest degree.
-    """
 
     def is_extra(self) -> bool:
         """
         Check if the operator is an 'extra' operator.
 
-        Extra operators are not natively supported by VapourSynth's `std.Expr` or `akarin.Expr`
+        Extra operators are not natively supported by VapourSynth's `std.Expr` or `zexpr.Expr`
         and require conversion to a valid equivalent expression.
 
         Returns:
@@ -615,26 +611,9 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
         """
         return self.name in ExprOp._extra_op_names_
 
-    def convert_extra(  # type: ignore[misc]
-        self: Literal[
-            ExprOp.SGN,
-            ExprOp.NEG,
-            ExprOp.TAN,
-            ExprOp.ATAN,
-            ExprOp.ASIN,
-            ExprOp.ACOS,
-            ExprOp.CEIL,
-            ExprOp.MMG,
-            ExprOp.LERP,
-            ExprOp.POLYVAL,
-        ],  # pyright: ignore[reportGeneralTypeIssues]
-        degree: int | None = None,
-    ) -> str:
+    def convert_extra(self: Literal[ExprOp.MMG]) -> str:  # type: ignore[misc]
         """
-        Converts an 'extra' operator into a valid `akarin.Expr` expression string.
-
-        Args:
-            degree: If calling from POLYVAL, the degree of the polynomial.
+        Converts an 'extra' operator into a valid `zexpr.Expr` expression string.
 
         Returns:
             A string representation of the equivalent expression.
@@ -647,29 +626,8 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
             raise CustomValueError
 
         match self:
-            case ExprOp.SGN:
-                return "dup 0 > swap 0 < -"
-            case ExprOp.NEG:
-                return "-1 *"
-            case ExprOp.TAN:
-                return "dup sin swap cos /"
-            case ExprOp.ATAN:
-                return self.atan().to_str()
-            case ExprOp.ASIN:
-                return self.asin().to_str()
-            case ExprOp.ACOS:
-                return self.acos().to_str()
-            case ExprOp.CEIL:
-                return "-1 * floor -1 *"
             case ExprOp.MMG:
                 return self.masked_merge().to_str()
-            case ExprOp.LERP:
-                if bytes(self, "utf-8") in _get_akarin_expr_version()["expr_features"]:
-                    return str(self)
-                return "dup 1 - swap2 * swap2 * -"
-            case ExprOp.POLYVAL:
-                assert degree is not None
-                return self.polyval("", *[""] * (degree + 1)).to_str()
             case _:
                 raise NotImplementedError
 
@@ -933,101 +891,11 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
         expr = ExprList()
 
         for a, b in zip(planesa, planesb):
-            expr.append([a, b, cls.SUB, cls.ABS])
+            expr.append([a, b, cls.ABSDIFF])
 
         expr.append(cls.MAX * expr.mlength)
 
         return expr
-
-    @classmethod
-    def atan(cls, c: SupportsString = "", n: int = 10) -> ExprList:
-        """
-        Build an expression to compute arctangent (atan) using domain reduction.
-
-        Args:
-            c: The expression variable or string input.
-            n: The number of terms to use in the Taylor series approximation.
-
-        Returns:
-            An [ExprList][vsexprtools.ExprList] representing the arctangent expression.
-        """
-        # Using domain reduction when |x| > 1
-        expr = ExprList(
-            [
-                ExprList([c, cls.DUP, "__atanvar!", cls.ABS, 1, cls.GT]),
-                ExprList(
-                    [
-                        "__atanvar@",
-                        cls.SGN.convert_extra(),
-                        cls.PI,
-                        cls.MUL,
-                        2,
-                        cls.DIV,
-                        1,
-                        "__atanvar@",
-                        cls.DIV,
-                        cls.atanf("", n),
-                        cls.SUB,
-                    ]
-                ),
-                ExprList([cls.atanf("__atanvar@", n)]),
-                cls.TERN,
-            ]
-        )
-
-        return expr
-
-    @classmethod
-    def atanf(cls, c: SupportsString = "", n: int = 10) -> ExprList:
-        """
-        Approximate atan(x) using a Taylor series centered at 0.
-
-        This is accurate for inputs in [-1, 1]. Use [ExprOp.atan][vsexprtools.ExprOp.atan] for full-range values.
-
-        Args:
-            c: The expression variable or string input.
-            n: The number of terms in the Taylor series (min 2).
-
-        Returns:
-            An [ExprList][vsexprtools.ExprList] approximating atan(x).
-        """
-        # Approximation using Taylor series
-        n = max(2, n)
-
-        expr = ExprList([c, cls.DUP, "__atanfvar!"])
-
-        for i in range(1, n):
-            expr.append("__atanfvar@", 2 * i + 1, cls.POW, 2 * i + 1, cls.DIV, cls.SUB if i % 2 else cls.ADD)
-
-        return expr
-
-    @classmethod
-    def asin(cls, c: SupportsString = "", n: int = 10) -> ExprList:
-        """
-        Build an expression to approximate arcsine using an identity: `asin(x) = atan(x / sqrt(1 - x²))`
-
-        Args:
-            c: The input expression variable.
-            n: Number of terms to use in the internal atan approximation.
-
-        Returns:
-            An [ExprList][vsexprtools.ExprList] representing the asin(x) expression.
-        """
-        return cls.atan(ExprList([c, cls.DUP, cls.DUP, cls.MUL, 1, cls.SWAP, cls.SUB, cls.SQRT, cls.DIV]).to_str(), n)
-
-    @classmethod
-    def acos(cls, c: SupportsString = "", n: int = 10) -> ExprList:
-        """
-        Build an expression to approximate arccosine using an identity: `acos(x) = π/2 - asin(x)`
-
-        Args:
-            c: The input expression variable.
-            n: Number of terms to use in the internal asin approximation.
-
-        Returns:
-            An [ExprList][vsexprtools.ExprList] representing the acos(x) expression.
-        """
-        return ExprList([c, "__acosvar!", cls.PI, 2, cls.DIV, cls.asin("__acosvar@", n), cls.SUB])
 
     @classmethod
     def masked_merge(cls, c_a: SupportsString = "", c_b: SupportsString = "", mask: SupportsString = "") -> ExprList:
@@ -1047,7 +915,7 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
     @classmethod
     def polyval(cls, c: SupportsString, *coeffs: SupportsString) -> ExprList:
         """
-        Build an expression to evaluate a polynomial at a given value using Horner's method.
+        Build an expression to evaluate a polynomial at a given value.
 
         Args:
             c: The input expression variable at which the polynomial is evaluated (the 'x' value).
@@ -1062,16 +930,49 @@ class ExprOp(ExprOpBase, metaclass=ExprOpExtraMeta):
         if len(coeffs) < 1:
             raise CustomValueError("You must provide at least one coefficient.", cls.polyval, coeffs)
 
-        if b"polyval" in _get_akarin_expr_version()["expr_features"]:
-            return ExprList([*coeffs, c, ExprOp.POLYVAL(len(coeffs) - 1)])
+        return ExprList([*coeffs, c, ExprOp.POLYVAL(len(coeffs) - 1)])
 
-        stack_len = len(coeffs) + 1
+    @classmethod
+    def scale_delta(cls, c: SupportsString, src: SupportsString, dst: SupportsString | None = None) -> ExprList:
+        """
+        Build an expression to scale a delta value between bit depths / ranges using `scale_delta`.
 
-        expr = ExprList([*coeffs, c, 0])
+        Args:
+            c: Value or expression to scale.
+            src: Source endpoint (clip variable, `"dst"`, `32`, or `8`..`16` with optional `l`/`f` suffix).
+            dst: Optional destination endpoint. Defaults to clip 0 (`x`) in zexpr when omitted.
 
-        for i in range(stack_len, 1, -1):
-            expr.append(ExprOp.DUPN(1), ExprOp.MUL, ExprOp.DUPN(i), ExprOp.ADD)
+        Returns:
+            An [ExprList][vsexprtools.ExprList] representing the delta scaling expression.
+        """
+        return ExprList([c, cls.SCALE_DELTA(src, dst)])
 
-        expr.append(ExprOp.SWAPN(stack_len), ExprOp.DROPN(stack_len))
+    @classmethod
+    def scale_value(cls, c: SupportsString, src: SupportsString, dst: SupportsString | None = None) -> ExprList:
+        """
+        Build an expression to scale a pixel value between bit depths / ranges using `scale_value`.
 
-        return expr
+        Args:
+            c: Value or expression to scale.
+            src: Source endpoint (clip variable, `"dst"`, `32`, or `8`..`16` with optional `l`/`f` suffix).
+            dst: Optional destination endpoint. Defaults to clip 0 (`x`) in zexpr when omitted.
+
+        Returns:
+            An [ExprList][vsexprtools.ExprList] representing the value scaling expression.
+        """
+        return ExprList([c, cls.SCALE_VALUE(src, dst)])
+
+    @classmethod
+    def scale_mask(cls, c: SupportsString, src: SupportsString, dst: SupportsString | None = None) -> ExprList:
+        """
+        Build an expression to scale a full-range mask value between bit depths using `scale_mask`.
+
+        Args:
+            c: Value or expression to scale.
+            src: Source endpoint (clip variable, `"dst"`, `32`, or `8`..`16`).
+            dst: Optional destination endpoint. Defaults to clip 0 (`x`) in zexpr when omitted.
+
+        Returns:
+            An [ExprList][vsexprtools.ExprList] representing the mask scaling expression.
+        """
+        return ExprList([c, cls.SCALE_MASK(src, dst)])

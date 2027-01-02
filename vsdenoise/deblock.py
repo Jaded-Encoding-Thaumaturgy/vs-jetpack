@@ -277,7 +277,7 @@ def mpeg2stinx(
     def temporal_limit(
         clip: vs.VideoNode, flt: vs.VideoNode, ref: vs.VideoNode, adj: vs.VideoNode, tff: FieldBased, limit: float
     ) -> vs.VideoNode:
-        diff = norm_expr([ref, adj], "x y - abs", func=mpeg2stinx).std.SeparateFields(tff.is_tff)
+        diff = norm_expr([ref, adj], "x y absdiff", func=mpeg2stinx).std.SeparateFields(tff.is_tff)
         diff = MeanMode.MINIMUM([diff.std.SelectEvery(4, (0, 1)), diff.std.SelectEvery(4, (2, 3))], func=mpeg2stinx)
         diff = weave(Morpho.expand(diff, sw=2, sh=1), tff.field)
 

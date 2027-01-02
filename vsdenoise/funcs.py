@@ -13,7 +13,7 @@ from vsexprtools import ExprOp, ExprVars, combine_expr, norm_expr
 from vsjetpack import deprecated
 from vskernels import Catrom, Kernel, KernelLike, Lanczos, Scaler, ScalerLike
 from vsscale import pscale_blend
-from vstools import Planes, VSFunctionNoArgs, check_ref_clip, get_color_family, join, normalize_planes, scale_delta, vs
+from vstools import Planes, VSFunctionNoArgs, check_ref_clip, get_color_family, join, normalize_planes, vs
 
 from .mvtools import MotionVectors, MVTools, MVToolsPreset, refine_blksize
 from .prefilters import PrefilterLike
@@ -208,9 +208,9 @@ def mc_clamp(
 
     return norm_expr(
         [flt, *comp_clips],
-        "src0 {comp_min} {undershoot} - {comp_max} {overshoot} + clamp",
-        undershoot=scale_delta(undershoot, 8, src),
-        overshoot=scale_delta(overshoot, 8, src),
+        "src0 {comp_min} {undershoot} scale_delta:8 - {comp_max} {overshoot} scale_delta:8 + clamp",
+        undershoot=undershoot,
+        overshoot=overshoot,
         comp_min=combine_expr(evars, ExprOp.MIN).to_str(),
         comp_max=combine_expr(evars, ExprOp.MAX).to_str(),
         func=func,

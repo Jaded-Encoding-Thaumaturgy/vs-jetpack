@@ -32,17 +32,7 @@ from vsjetpack import deprecated
 from vskernels import Bobber, BobberLike, Catrom
 from vsmasktools import Coordinates, Morpho
 from vsrgtools import BlurMatrix, gauss_blur, median_blur, remove_grain, repair, unsharpen
-from vstools import (
-    ConvMode,
-    FieldBased,
-    FieldBasedLike,
-    Planes,
-    UnsupportedFieldBasedError,
-    VSObject,
-    sc_detect,
-    scale_delta,
-    vs,
-)
+from vstools import ConvMode, FieldBased, FieldBasedLike, Planes, UnsupportedFieldBasedError, VSObject, sc_detect, vs
 
 from .utils import reinterlace, reweave
 
@@ -1060,13 +1050,14 @@ class QTGMCGraph(VSObject):
         blurred = gauss_blur(smoothed, sigma) if sigma and opacity else smoothed
         limited = norm_expr(
             [blurred, smoothed, search],
-            "z y - -{anchor} {anchor} clamp dup x y - {opacity} * - 2 / dup dup sgn {plateau} * - "
-            "dup1 abs {shift} + {knee} / 0 1 clamp dup dup -2 * 3 + * * * + - y +",
+            "z y - {anchor} scale_delta:8 dup neg swap clamp dup x y - {opacity} * - 2 / "
+            "dup dup sgn {plateau} scale_delta:8 * - "
+            "{lo} scale_delta:8 {hi} scale_delta:8 dup3 abs smoothstep * + - y +",
             opacity=opacity,
-            anchor=scale_delta(self.builder.prefilter_anchor, 8, self.clip),
-            plateau=scale_delta(self.builder.prefilter_plateau, 8, self.clip),
-            shift=scale_delta((knee - self.builder.prefilter_tolerance) / 2, 8, self.clip),
-            knee=scale_delta(knee, 8, self.clip),
+            anchor=self.builder.prefilter_anchor,
+            plateau=self.builder.prefilter_plateau,
+            lo=(self.builder.prefilter_tolerance - knee) / 2,
+            hi=(self.builder.prefilter_tolerance + knee) / 2,
             func=self.func,
         )
 
@@ -1177,7 +1168,7 @@ class QTGMCGraph(VSObject):
                         [noise_min, noise_max, noise_gen],
                         # Limitation: This gain map can never reach 1.0 with integer formats.
                         # Peak gain at 8-bit: (255 - 128) / 256 + 0.5 = ~0.996.
-                        "x y x - z neutral - range_size / 0.5 + * +",
+                        "x y z neutral - range_size / 0.5 + lerp",
                         func=self.func,
                     )
 
@@ -1192,7 +1183,7 @@ class QTGMCGraph(VSObject):
 
             noise = norm_expr(
                 [noise, *noise_comp],
-                "x y + 2 / x neutral - abs y neutral - abs > x y ? dup1 - {weight} * +",
+                "x y + 2 / x neutral - y neutral - maxabs neutral + {weight} lerp",
                 weight=pi / (hypot(pi, 2) + 2),  # Weight which preserves noise variance.
                 func=self.func,
             )
@@ -1396,8 +1387,8 @@ class QTGMCGraph(VSObject):
 
                 resharp = norm_expr(
                     [clip, source_min, source_max],
-                    "x y z + 2 / dup {dampen} - swap {dampen} + clamp",
-                    dampen=scale_delta(self.builder.sharpen_dampen, 8, self.clip),
+                    "{dampen} scale_delta:8 D! x y z + 2 / dup D@ - swap D@ + clamp",
+                    dampen=self.builder.sharpen_dampen,
                     func=self.func,
                 )
 
@@ -1414,7 +1405,7 @@ class QTGMCGraph(VSObject):
 
             resharp = norm_expr(
                 [resharp, BlurMatrix.BINOMIAL()(blurred_diff, func=self.func), blurred_diff],
-                "x y neutral - dup abs z neutral - abs > * {thin} * +",
+                "x y neutral - dup abs z neutral absdiff > * {thin} * +",
                 thin=self.builder.sharpen_thin,
                 func=self.func,
             )
@@ -1444,9 +1435,9 @@ class QTGMCGraph(VSObject):
 
                 clip = norm_expr(
                     [clip, source_min, source_max],
-                    "x y {undershoot} - z {overshoot} + clamp",
-                    undershoot=scale_delta(undershoot, 8, self.clip),
-                    overshoot=scale_delta(overshoot, 8, self.clip),
+                    "x y {undershoot} scale_delta:8 - z {overshoot} scale_delta:8 + clamp",
+                    undershoot=undershoot,
+                    overshoot=overshoot,
                     func=self.func,
                 )
         elif self.builder.sharpen_limit_mode.is_temporal:
