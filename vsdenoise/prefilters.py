@@ -80,7 +80,7 @@ def _run_prefilter(pref_type: Prefilter, clip: vs.VideoNode, planes: Planes, **k
     if pref_type == Prefilter.NLMEANS:
         from .nlm import nl_means
 
-        return nl_means(clip, **{"h": 7.0, "s": 2, "planes": planes} | kwargs)
+        return nl_means(clip, **{"h": 7.0, "s": 2, "planes": planes} | kwargs)  # type: ignore[arg-type]
 
     if pref_type == Prefilter.BM3D:
         from .blockmatch import bm3d

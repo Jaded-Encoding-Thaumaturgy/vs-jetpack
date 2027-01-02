@@ -263,8 +263,8 @@ def f3k_deband(
     thr = [t * 255 / ((1 << (16 if scale else 14)) - 1) for t in to_arr(thr)]
     grain = [g * 255 / ((1 << 14) - 1) for g in to_arr(grain)]
 
-    thr = normalize_param_planes(clip, thr, planes, 0)
-    grain = normalize_param_planes(clip, grain, planes, 0)
+    thr = normalize_param_planes(clip, thr, planes, 0)  # type: ignore[arg-type]
+    grain = normalize_param_planes(clip, grain, planes, 0)  # type: ignore[arg-type]
 
     random_ref, random_grain = normalize_seq(random, 2)
 

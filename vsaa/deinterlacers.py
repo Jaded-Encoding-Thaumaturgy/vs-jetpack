@@ -691,7 +691,7 @@ class EEDI3(SuperSampler):
             return clip.std.Transpose(), kwargs | {"sclip": sclip, "mclip": mclip}
 
         def _prepare_clips(
-            self: Literal[EEDI3.Backend.VSZIP, EEDI3.Backend.VSZIP_CPU, EEDI3.Backend.VSZIP_GPU],  # pyright: ignore[reportGeneralTypeIssues]
+            self: Literal[EEDI3.Backend.VSZIP, EEDI3.Backend.VSZIP_CPU, EEDI3.Backend.VSZIP_GPU],  # type: ignore[name-defined]
             clip: vs.VideoNode,
             sclip: vs.VideoNode | None,
             mclip: vs.VideoNode | None,

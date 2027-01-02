@@ -308,8 +308,8 @@ class MVTools(VSObject):
         onelevel = fallback(onelevel, self.super_args.get("onelevel"), default=False)
         pelclip = fallback(pelclip, self.super_args.get("pelclip"), default=None)
 
-        vectors.blksize = cast(int | tuple[int, int], fallback(vectors.blksize, blksize))
-        vectors.overlap = cast(int | tuple[int, int], fallback(vectors.overlap, overlap))
+        vectors.blksize = fallback(vectors.blksize, blksize)
+        vectors.overlap = fallback(vectors.overlap, overlap)
         vectors.pad = fallback(vectors.pad, pad, default=vectors.blksize)
         vectors.pel = fallback(vectors.pel, pel)
 

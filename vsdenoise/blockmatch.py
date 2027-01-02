@@ -252,7 +252,7 @@ class BM3D[**P, R]:
 
                 selected = BM3D.Backend.VSZIP_GPU if has_vulkan else BM3D.Backend.VSZIP_CPU
                 logger.debug("%s: Auto selecting 'BM3D.Backend.%s'", BM3D.Backend.resolve, selected.name)
-                return selected
+                return selected  # type: ignore[return-value]
 
             return backend
 

@@ -516,7 +516,7 @@ class Morpho:
     @inject_self
     def white_hat(self, *args: Any, **kwargs: Any) -> vs.VideoNode:
         """Alias for [top_hat][vsmasktools.Morpho.top_hat]."""
-        return self.top_hat(*args, **{"func": self.white_hat} | kwargs)
+        return self.top_hat(*args, **{"func": self.white_hat} | kwargs)  # type: ignore[arg-type]
 
     @inject_self
     def bottom_hat(
@@ -558,7 +558,7 @@ class Morpho:
     @inject_self
     def black_hat(self, *args: Any, **kwargs: Any) -> vs.VideoNode:
         """Alias for [bottom_hat][vsmasktools.Morpho.bottom_hat]."""
-        return self.bottom_hat(*args, **{"func": self.black_hat} | kwargs)
+        return self.bottom_hat(*args, **{"func": self.black_hat} | kwargs)  # type: ignore[arg-type]
 
     @inject_self
     def outer_hat(

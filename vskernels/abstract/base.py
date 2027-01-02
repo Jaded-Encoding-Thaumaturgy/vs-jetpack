@@ -95,7 +95,7 @@ def _add_init_kwargs[BaseScalerT: BaseScaler, **P, R](
         init_kwargs = {k: self.kwargs.pop(k) for k in self.kwargs.keys() & method.__annotations__.keys()}
 
         try:
-            return method(self, *args, **init_kwargs | kwargs)  # pyright: ignore[reportCallIssue]
+            return method(self, *args, **init_kwargs | kwargs)  # type: ignore[arg-type]
         finally:
             self.kwargs |= init_kwargs
 
