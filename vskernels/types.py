@@ -88,7 +88,7 @@ class BorderHandling(CustomIntEnum):
 
         shift = tuple(s + c for s, c in zip(shift, (top, left)))  # pyright: ignore[reportAssignmentType]
 
-        return padded, shift
+        return padded, shift  # type: ignore[return-value]
 
     def pad_amount(
         self,
