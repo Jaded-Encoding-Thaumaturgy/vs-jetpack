@@ -7,13 +7,12 @@ from __future__ import annotations
 import math
 from collections.abc import Iterator, Mapping, Sequence
 from logging import getLogger
-from typing import TYPE_CHECKING, Any, Literal, Self, overload
+from typing import Any, Literal, Self, assert_never, overload
 
 from jetpytools import (
     CustomEnum,
     CustomIntEnum,
     CustomOverflowError,
-    CustomRuntimeError,
     CustomValueError,
     FuncExcept,
     KwargsNotNone,
@@ -23,55 +22,11 @@ from jetpytools import (
     fallback,
 )
 
-from vstools import Planes, core, flatten, vs
+from vstools import BackendEnum, Planes, core, flatten, vs
 
 __all__ = ["DFTTest", "SLocationLike"]
 
-
 logger = getLogger(__name__)
-
-
-class _BackendBase(CustomEnum):
-    kwargs: dict[str, Any]
-
-    def __eq__(self, other: object) -> bool:
-        return self.name == other.name if isinstance(other, _BackendBase) else super().__eq__(other)
-
-    def __hash__(self) -> int:
-        return hash(self.name)
-
-    def DFTTest(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
-        self = self.resolve()  # noqa: PLW0642
-
-        try:
-            import dfttest2
-        except ModuleNotFoundError as e:
-            raise CustomRuntimeError("`dfttest2` python package is missing.", self.DFTTest) from e
-
-        kwargs.update(backend=getattr(dfttest2.Backend, self.name)(**self.kwargs))
-
-        return dfttest2.DFTTest(clip, *args, **kwargs)
-
-    def resolve(self) -> Self:
-        if self.value != "auto":
-            return self
-
-        for member in list(self.__class__.__members__.values())[1:]:
-            if hasattr(core, member.value):
-                backend = self.__class__(member.value)
-                logger.debug("%s: Auto selecting 'DFTTest.Backend.%s'", _BackendBase.resolve, backend.name)
-                return backend
-
-        raise CustomRuntimeError(
-            "No compatible plugin found. Please install one from: "
-            "https://github.com/AmusementClub/vs-dfttest2 "
-            "or https://github.com/HomeOfVapourSynthEvolution/VapourSynth-DFTTest "
-        )
-
-    @property
-    def plugin(self) -> vs.Plugin:
-        return getattr(core, self.resolve().value)  # type: ignore[call-overload]
-
 
 type Frequency = float
 """
@@ -687,200 +642,76 @@ class DFTTest:
         See: <https://en.wikipedia.org/wiki/Window_function#Blackman%E2%80%93Nuttall_window>
         """
 
-    class Backend(_BackendBase):
+    class Backend(BackendEnum):
         """
         Enum representing available backends on which to run the plugin.
         """
 
-        def __init__(self, value: object, **kwargs: Any) -> None:
-            self._value_ = value
-            self.kwargs = kwargs
-
         AUTO = "auto"
         """
-        Automatically select the most appropriate backend based on system capabilities.
-        Typically prioritizes GPU backends if available, otherwise falls back to CPU.
+        Uses the default backend set via `DFTTest.Backend.set_default()`.
+
+        When the default is also set to `AUTO`, prioritizes Vulkan GPU (`vszip.DFTTest`, uploading to GPU if needed)
+        and falls back to CPU if no vulkan device is available.
         """
 
-        NVRTC = "dfttest2_nvrtc"
+        VSZIP = "vszip"
         """
-        NVIDIA GPU backend using NVRTC (NVIDIA Runtime Compilation).
+        Uses `vszip.DFTTest` without automatic upload/download.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
         """
 
-        HIPRTC = "dfttest2_hiprtc"
+        GPU = "gpu"
         """
-        AMD GPU backend using HIPRTC (HIP Runtime Compilation).
+        Vulkan GPU implementation using `vszip.DFTTest`.
+
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
         """
 
-        cuFFT = "dfttest2_cuda"  # noqa: N815
+        CPU = "cpu"
         """
-        NVIDIA GPU backend using precompiled CUDA and cuFFT.
+        CPU-based implementation (`vszip.DFTTest`).
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
         """
 
-        hipFFT = "dfttest2_hip"  # noqa: N815
-        """
-        AMD GPU backend using precompiled HIP and hipFFT.
-        """
+        def resolve(self) -> Literal[DFTTest.Backend.VSZIP, DFTTest.Backend.GPU, DFTTest.Backend.CPU]:
+            backend = super().resolve()
 
-        CPU = "dfttest2_cpu"
-        """
-        Modern CPU backend using optimized multi-threaded CPU code.
-        """
+            if backend is DFTTest.Backend.AUTO:
+                if any(device["usable"] for device in core.vulkan_devices):
+                    return DFTTest.Backend.GPU
 
-        GCC = "dfttest2_gcc"
-        """
-        CPU backend compiled with GCC.
-        """
+                logger.debug(
+                    "%s: GPU upload unavailable; falling back to 'DFTTest.Backend.CPU'",
+                    DFTTest.Backend.DFTTest,
+                )
+                return DFTTest.Backend.CPU
 
-        @overload
-        def __call__(  # type: ignore [misc]
-            self: Literal[DFTTest.Backend.NVRTC], *, device_id: int = 0, num_streams: int = 1
-        ) -> DFTTest.Backend:
+            return backend
+
+        def DFTTest(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """
-            Configures the NVRTC (NVIDIA Runtime Compilation) backend for DFTTest.
+            Applies the DFTTest denoising filter using the plugin associated with the selected backend.
 
             Args:
-                device_id: The index of the GPU device to use (default is 0, the first GPU).
-                num_streams: The number of CUDA streams to use for parallel computation (default is 1).
+                clip: Source clip.
+                *args: Positional arguments passed to the selected plugin.
+                **kwargs: Keyword arguments passed to the selected plugin.
 
             Returns:
-                The configured backend.
+                Denoised clip.
             """
-
-        @overload
-        def __call__(  # type: ignore [misc]
-            self: Literal[DFTTest.Backend.HIPRTC], *, device_id: int = 0, num_streams: int = 1
-        ) -> DFTTest.Backend:
-            """
-            Configures the HIPRTC (HIP Runtime Compilation) backend for DFTTest.
-
-            Args:
-                device_id: The index of the AMD GPU device to use (default is 0).
-                num_streams: The number of HIP streams to use for computation (default is 1).
-
-            Returns:
-                The configured backend.
-            """
-
-        @overload
-        def __call__(  # type: ignore [misc]
-            self: Literal[DFTTest.Backend.cuFFT], *, device_id: int = 0, in_place: bool = True
-        ) -> DFTTest.Backend:
-            """
-            Configures the cuFFT (CUDA Fast Fourier Transform) backend for DFTTest.
-
-            Args:
-                device_id: The index of the CUDA-enabled GPU device to use (default is 0).
-                in_place: If True, computes the FFT in-place, modifying the input array (default is True).
-
-            Returns:
-                The configured backend.
-            """
-
-        @overload
-        def __call__(  # type: ignore [misc]
-            self: Literal[DFTTest.Backend.hipFFT], *, device_id: int = 0, in_place: bool = True
-        ) -> DFTTest.Backend:
-            """
-            Configures the hipFFT (HIP Fast Fourier Transform) backend for DFTTest.
-
-            Args:
-                device_id: The index of the AMD GPU device to use (default is 0).
-                in_place: If True, computes the FFT in-place, modifying the input array (default is True).
-
-            Returns:
-                The configured backend.
-            """
-
-        @overload
-        def __call__(self: Literal[DFTTest.Backend.CPU], *, opt: int = ...) -> DFTTest.Backend:  # type: ignore [misc]
-            """
-            Configures the CPU backend for DFTTest.
-
-            Args:
-                opt: CPU optimization level (default is auto detect).
-
-            Returns:
-                The configured backend.
-            """
-
-        @overload
-        def __call__(self: Literal[DFTTest.Backend.GCC]) -> DFTTest.Backend:  # type: ignore [misc]
-            """
-            Configures the GCC backend for DFTTest.
-
-            Returns:
-                The configured backend.
-            """
-
-        def __call__(self, **kwargs: Any) -> DFTTest.Backend:
-            """
-            This method is used to apply the specified backend configuration with provided keyword arguments.
-
-            Depending on the backend, the arguments may represent device IDs, streams,
-            or other backend-specific settings.
-
-            Args:
-                **kwargs: Additional configuration parameters for the backend.
-
-            Returns:
-                The configured backend with applied parameters.
-            """
-            new_enum = _BackendBase(  # type: ignore[call-arg]
-                self.__class__.__name__,
-                {name: member.value for name, member in DFTTest.Backend.__members__.items()},
-            )
-            member = getattr(new_enum, self.name)
-            member.kwargs = kwargs
-            return member
-
-        if TYPE_CHECKING:
-            kwargs: dict[str, Any]
-            """
-            Additional configuration parameters for the backend.
-            """
-
-            def DFTTest(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
-                """
-                Applies the DFTTest denoising filter using the plugin associated with the selected backend.
-
-                Args:
-                    clip: Source clip.
-                    *args: Positional arguments passed to the selected plugin.
-                    **kwargs: Keyword arguments passed to the selected plugin.
-
-                Raises:
-                    CustomRuntimeError: If the selected backend is not available or unsupported.
-
-                Returns:
-                    Denoised clip.
-                """
-                ...
-
-            def resolve(self) -> Self:  # pyright: ignore[reportIncompatibleVariableOverride]
-                """
-                Resolves the appropriate DFTTest backend to use based on availability.
-
-                If the current instance is not [AUTO][vsdenoise.DFTTest.Backend.AUTO], it returns itself.
-                Otherwise, it attempts to select the best available backend.
-
-                Raises:
-                    CustomRuntimeError: If no supported DFTTest implementation is available on the system.
-
-                Returns:
-                    The resolved DFTTest.Backend to use for processing.
-                """
-                ...
-
-            @property
-            def plugin(self) -> vs.Plugin:
-                """
-                Returns the appropriate DFTTest plugin based on the current backend.
-
-                Returns:
-                    The corresponding DFTTest plugin for the resolved backend.
-                """
-                ...
+            match b := self.resolve():
+                case DFTTest.Backend.VSZIP:
+                    return core.vszip.DFTTest(clip, *args, **kwargs)
+                case DFTTest.Backend.GPU:
+                    return core.vszip.DFTTest(clip.std.GPUUpload(), *args, **kwargs)
+                case DFTTest.Backend.CPU:
+                    return core.vszip.DFTTest(clip.std.GPUDownload(), *args, **kwargs)
+                case _:
+                    assert_never(b)
 
     def __init__(
         self,
@@ -893,6 +724,8 @@ class DFTTest:
         """
         Initializes the `DFTTest` class with the provided clip, backend, and frequency location.
 
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
+
         Example:
             ```py
             dfttest = DFTTest(clip, DFTTest.Backend.CPU)
@@ -903,15 +736,16 @@ class DFTTest:
         Args:
             clip: Source clip.
             backend: The backend to use for processing.
+                Call `DFTTest.Backend.set_default(DFTTest.Backend.CPU)`
+                or use the context manager `with DFTTest.Backend.CPU(): ...`
+                to change the default backend for all subsequent explicit and implicit calls.
             sloc: The frequency location for denoising.
             tr: Temporal radius for denoising (`tr` * 2 + 1 == `tbsize`).
                 Note: Unlike the default plugin implementation, the default value here is tr=0 (i.e. `tbsize=1`).
             **kwargs: Additional parameters to configure the denoising process.
         """
         self.clip = clip
-
         self.backend = backend
-
         self.default_slocation = sloc
         self.default_tr = tr
         self.default_args = kwargs

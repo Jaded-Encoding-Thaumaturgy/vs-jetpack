@@ -18,6 +18,7 @@ __all__ = [
     "EwaBicubic",
     "EwaGinseng",
     "EwaHann",
+    "EwaHanning",
     "EwaJinc",
     "EwaLanczos",
     "EwaLanczos4Sharpest",
@@ -32,23 +33,26 @@ class Placebo(ComplexScaler, abstract=True):
     """
     Abstract Placebo scaler class.
 
-    This class and its subclasses depend on [vs-placebo](https://github.com/sgt0/vs-placebo).
+    This class and its subclasses depend on [vszip.Resample](https://github.com/dnjulek/vapoursynth-zip/wiki/Resample),
+    which runs on the Vulkan GPU (`vnode:gpu`).
     """
 
     _kernel: ClassVar[str]
-    """Name of the Placebo kernel"""
+    """Name of the Placebo kernel."""
 
-    scale_function = core.lazy.placebo.Resample
+    _static_kernel_radius: ClassVar[int] = 2
+
+    scale_function = core.lazy.vszip.Resample
 
     def __init__(
         self,
         radius: float | None = None,
         b: float | None = None,
         c: float | None = None,
-        clamp: float = 0.0,
-        blur: float = 0.0,
-        taper: float = 0.0,
-        antiring: float = 0.0,
+        clamp: float | None = None,
+        blur: float | None = None,
+        taper: float | None = None,
+        antiring: float | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -58,16 +62,17 @@ class Placebo(ComplexScaler, abstract=True):
         unless explicitly overridden by the arguments provided at call time.
         Only arguments that match named parameters in this method are injected.
 
+        Parameters left as `None` use the filter preset's built-in defaults.
+
         Args:
             radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
-            b: The 'b' parameter for bicubic interpolation.
-            c: The 'c' parameter for bicubic interpolation.
-            clamp: Represents an extra weighting/clamping coefficient for negative weights. A value of 0.0 represents no
-                clamping. A value of 1.0 represents full clamping, i.e. all negative lobes will be removed.
-            blur: Additional blur coefficient. This effectively stretches the kernel, without changing the effective
-                radius of the filter radius.
-            taper: Additional taper coefficient. This essentially flattens the function's center.
-            antiring: Antiringing strength.
+            b: The 'b' parameter for bicubic interpolation (`param1`).
+            c: The 'c' parameter for bicubic interpolation (`param2`).
+            clamp: Clamping factor for negative weights in range `[0, 1]`.
+                `0.0` disables clamping; `1.0` clamps all negative lobes.
+            blur: Kernel blur multiplier in range `[0, 100]`. `0.0` resets to neutral `1.0`.
+            taper: Kernel taper factor in range `[0, 1]`. Flattens the kernel's center.
+            antiring: Anti-ringing strength in range `[0, 1]`.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         self.radius = radius
@@ -110,7 +115,7 @@ class Placebo(ComplexScaler, abstract=True):
         Other format characteristics (bit depth, sample type, color family, etc.) must match the source clip.
 
         Args:
-            clip: The source clip.
+            clip: The source clip. Must be 8/16-bit integer, 16-bit half float, or 32-bit float (Gray/YUV/RGB).
             width: Target width (defaults to clip width if None).
             height: Target height (defaults to clip height if None).
             shift: Subpixel shift (top, left) applied during scaling. If a tuple is provided, it is used uniformly. If a
@@ -130,7 +135,7 @@ class Placebo(ComplexScaler, abstract=True):
             blur: Amount of blur to apply during scaling.
 
         Returns:
-            Scaled clip, optionally aspect-corrected and linearized.
+            Scaled clip (GPU-resident), optionally aspect-corrected and linearized.
         """
         if fmt := fallback(kwargs.get("format"), self.kwargs.get("format"), False):
             fmt = get_video_format(fmt)
@@ -143,7 +148,8 @@ class Placebo(ComplexScaler, abstract=True):
             ):
                 raise CustomValueError("Only YUV subsampling scaling is supported.", self.__class__, fmt.name)
 
-            shift = (to_arr(shift[0]), to_arr(shift[1]))
+            if fmt != clip.format:
+                shift = (to_arr(shift[0]), to_arr(shift[1]))
 
         return super().scale(
             clip,
@@ -170,38 +176,52 @@ class Placebo(ComplexScaler, abstract=True):
     ) -> dict[str, Any]:
         kwargs.pop("format", None)
 
-        return (
-            {
-                "sx": kwargs.pop("src_left", shift[1]),
-                "sy": kwargs.pop("src_top", shift[0]),
-                "width": width,
-                "height": height,
-                "filter": self._kernel,
-                "radius": self.radius,
-                "param1": self.b,
-                "param2": self.c,
-                "clamp": self.clamp,
-                "taper": self.taper,
-                "blur": self.blur,
-                "antiring": self.antiring,
-            }
-            | self.kwargs
-            | kwargs
-            | {"linearize": False, "sigmoidize": False}
-        )
+        base_args: dict[str, Any] = {
+            "sx": kwargs.pop("src_left", shift[1]),
+            "sy": kwargs.pop("src_top", shift[0]),
+            "width": width,
+            "height": height,
+            "filter": self._kernel,
+            "linearize": False,
+            "sigmoidize": False,
+        }
+
+        for k, v in (
+            ("radius", self.radius),
+            ("param1", self.b),
+            ("param2", self.c),
+            ("clamp", self.clamp),
+            ("taper", self.taper),
+            ("blur", self.blur),
+            ("antiring", self.antiring),
+        ):
+            if v is not None:
+                base_args[k] = v
+
+        return base_args | self.kwargs | kwargs
 
     @ComplexScaler.cachedproperty
     def kernel_radius(self) -> int:
-        if self.radius:
+        if self.radius is not None:
             return ceil(self.radius)
 
-        if self.b or self.c:
-            b, c = fallback(self.b, 0), fallback(self.c, 0.5)
+        return self._static_kernel_radius
 
-            if (b, c) == (0, 0):
-                return 1
-
-        return 2
+    def _pretty_string(self, **attrs: Any) -> str:
+        params = {
+            k: round(v, 3)
+            for k, v in (
+                ("radius", self.radius),
+                ("b", self.b),
+                ("c", self.c),
+                ("clamp", self.clamp),
+                ("blur", self.blur),
+                ("taper", self.taper),
+                ("antiring", self.antiring),
+            )
+            if v is not None
+        }
+        return super()._pretty_string(**params | attrs)
 
 
 class EwaBicubic(Placebo):
@@ -210,8 +230,9 @@ class EwaBicubic(Placebo):
     """
 
     _kernel = "ewa_robidoux"
+    _static_kernel_radius = 2
 
-    def __init__(self, b: float = 0.0, c: float = 0.5, radius: int | None = None, **kwargs: Any) -> None:
+    def __init__(self, b: float = 0.0, c: float = 0.5, radius: float | None = None, **kwargs: Any) -> None:
         """
         Initialize the scaler with specific 'b' and 'c' parameters and optional arguments.
 
@@ -239,10 +260,11 @@ class EwaLanczos(Placebo):
     """
 
     _kernel = "ewa_lanczos"
+    _static_kernel_radius = 4
 
-    def __init__(self, radius: float = 3.2383154841662362076499, **kwargs: Any) -> None:
+    def __init__(self, radius: float | None = None, **kwargs: Any) -> None:
         """
-        Initialize the kernel with a specific radius and optional keyword arguments.
+        Initialize the kernel with an optional radius and keyword arguments.
 
         These keyword arguments are automatically forwarded to the
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
@@ -251,22 +273,21 @@ class EwaLanczos(Placebo):
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
 
         Args:
-            radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         super().__init__(radius, None, None, **kwargs)
 
 
 class EwaLanczosSharp(Placebo):
-    """Ewa Lanczos resizer."""
+    """Ewa Lanczos Sharp resizer."""
 
     _kernel = "ewa_lanczossharp"
+    _static_kernel_radius = 4
 
-    def __init__(
-        self, radius: float = 3.2383154841662362076499, blur: float = 0.98125058372237073562493, **kwargs: Any
-    ) -> None:
+    def __init__(self, radius: float | None = None, blur: float | None = None, **kwargs: Any) -> None:
         """
-        Initialize the kernel with a specific radius and optional keyword arguments.
+        Initialize the kernel with optional radius, blur, and keyword arguments.
 
         These keyword arguments are automatically forwarded to the
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
@@ -275,28 +296,28 @@ class EwaLanczosSharp(Placebo):
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
 
         Args:
-            radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
-            blur: Additional blur coefficient. This effectively stretches the kernel,
-                without changing the effective radius of the filter radius.
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
+            blur: Overrides the kernel blur multiplier. Defaults to the preset blur.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         super().__init__(radius, None, None, blur=blur, **kwargs)
 
 
 class EwaLanczos4Sharpest(Placebo):
-    """Ewa Lanczos resizer."""
+    """Ewa Lanczos 4 Sharpest resizer."""
 
     _kernel = "ewa_lanczos4sharpest"
+    _static_kernel_radius = 5
 
     def __init__(
         self,
-        radius: float = 4.2410628637960698819573,
-        blur: float = 0.88451209326050047745788,
-        antiring: float = 0.8,
+        radius: float | None = None,
+        blur: float | None = None,
+        antiring: float | None = None,
         **kwargs: Any,
     ) -> None:
         """
-        Initialize the kernel with a specific radius and optional keyword arguments.
+        Initialize the kernel with optional radius, blur, antiring, and keyword arguments.
 
         These keyword arguments are automatically forwarded to the
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
@@ -305,10 +326,9 @@ class EwaLanczos4Sharpest(Placebo):
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
 
         Args:
-            radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
-            blur: Additional blur coefficient. This effectively stretches the kernel,
-                without changing the effective radius of the filter radius.
-            antiring: Antiringing strength.
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
+            blur: Overrides the kernel blur multiplier. Defaults to the preset blur.
+            antiring: Overrides the anti-ringing strength. Defaults to the preset anti-ringing.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         super().__init__(radius, None, None, blur=blur, antiring=antiring, **kwargs)
@@ -320,10 +340,11 @@ class EwaJinc(Placebo):
     """
 
     _kernel = "ewa_jinc"
+    _static_kernel_radius = 4
 
-    def __init__(self, radius: float = 3.2383154841662362076499, **kwargs: Any) -> None:
+    def __init__(self, radius: float | None = None, **kwargs: Any) -> None:
         """
-        Initialize the kernel with a specific radius and optional keyword arguments.
+        Initialize the kernel with an optional radius and keyword arguments.
 
         These keyword arguments are automatically forwarded to the
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
@@ -332,7 +353,7 @@ class EwaJinc(Placebo):
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
 
         Args:
-            radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         super().__init__(radius, None, None, **kwargs)
@@ -344,10 +365,11 @@ class EwaGinseng(Placebo):
     """
 
     _kernel = "ewa_ginseng"
+    _static_kernel_radius = 4
 
-    def __init__(self, radius: float = 3.2383154841662362076499, **kwargs: Any) -> None:
+    def __init__(self, radius: float | None = None, **kwargs: Any) -> None:
         """
-        Initialize the kernel with a specific radius and optional keyword arguments.
+        Initialize the kernel with an optional radius and keyword arguments.
 
         These keyword arguments are automatically forwarded to the
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
@@ -356,7 +378,7 @@ class EwaGinseng(Placebo):
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
 
         Args:
-            radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         super().__init__(radius, None, None, **kwargs)
@@ -368,10 +390,11 @@ class EwaHann(Placebo):
     """
 
     _kernel = "ewa_hann"
+    _static_kernel_radius = 4
 
-    def __init__(self, radius: float = 3.2383154841662362076499, **kwargs: Any) -> None:
+    def __init__(self, radius: float | None = None, **kwargs: Any) -> None:
         """
-        Initialize the kernel with a specific radius and optional keyword arguments.
+        Initialize the kernel with an optional radius and keyword arguments.
 
         These keyword arguments are automatically forwarded to the
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
@@ -380,7 +403,32 @@ class EwaHann(Placebo):
         [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
 
         Args:
-            radius: Overrides the filter kernel radius. Has no effect if the filter kernel is not resizeable.
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
+            **kwargs: Keyword arguments that configure the internal scaling behavior.
+        """
+        super().__init__(radius, None, None, **kwargs)
+
+
+class EwaHanning(Placebo):
+    """
+    Ewa Hanning resizer.
+    """
+
+    _kernel = "ewa_hanning"
+    _static_kernel_radius = 4
+
+    def __init__(self, radius: float | None = None, **kwargs: Any) -> None:
+        """
+        Initialize the kernel with an optional radius and keyword arguments.
+
+        These keyword arguments are automatically forwarded to the
+        [implemented_funcs][vskernels.BaseScaler.implemented_funcs] methods but only if the method explicitly accepts
+        them as named parameters.
+        If the same keyword is passed to both `__init__` and one of the
+        [implemented_funcs][vskernels.BaseScaler.implemented_funcs], the one passed to `func` takes precedence.
+
+        Args:
+            radius: Overrides the filter kernel radius. Defaults to the preset radius.
             **kwargs: Keyword arguments that configure the internal scaling behavior.
         """
         super().__init__(radius, None, None, **kwargs)
@@ -392,6 +440,7 @@ class EwaRobidoux(Placebo):
     """
 
     _kernel = "ewa_robidoux"
+    _static_kernel_radius = 2
 
     def __init__(self, **kwargs: Any) -> None:
         """
@@ -415,6 +464,7 @@ class EwaRobidouxSharp(Placebo):
     """
 
     _kernel = "ewa_robidouxsharp"
+    _static_kernel_radius = 2
 
     def __init__(self, **kwargs: Any) -> None:
         """

@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Generator, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Sequence
 from functools import partial, reduce
 from logging import getLogger
 from math import sqrt
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, assert_never, overload
 
 from jetpytools import (
     CustomIntEnum,
     CustomNotImplementedError,
-    CustomStrEnum,
     CustomValueError,
     FuncExcept,
     cround,
@@ -21,6 +19,7 @@ from jetpytools import (
 from vsexprtools import norm_expr
 from vskernels import Bilinear, Gaussian, Point, Scaler, ScalerLike
 from vstools import (
+    BackendEnum,
     ConvMode,
     OneDimConvMode,
     Planes,
@@ -33,7 +32,6 @@ from vstools import (
     core,
     get_plane_sizes,
     join,
-    normalize_param_planes,
     normalize_planes,
     split,
     vs,
@@ -143,58 +141,57 @@ class GaussBlur[**P, R]:
     It is not meant to be used directly.
     """
 
-    type ConcreteBackend = Literal[GaussBlur.Backend.CPU, GaussBlur.Backend.GPU, GaussBlur.Backend.CUDA]
-
     def __init__(self, gauss_blur: Callable[P, R]) -> None:
         self._func = gauss_blur
-        self._backend: GaussBlur.ConcreteBackend = GaussBlur.Backend.CPU
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self._func(*args, **kwargs)
 
-    class Backend(CustomStrEnum):
+    class Backend(BackendEnum):
         """
         Enum representing available backends on which to run the plugin.
         """
 
         AUTO = "auto"
-        """Select the default backend of the [gauss_blur][vsrgtools.blur.gauss_blur] singleton."""
+        """
+        Uses the default backend set via `gauss_blur.Backend.set_default()`.
+
+        When the default is also set to `AUTO`, selects `GPU` if the input clip is GPU-resident
+        (and `mode == ConvMode.HV` with `radius is None`), otherwise `CPU`.
+        """
 
         CPU = "zimg"
-        """Zimg-based Gaussian resizer."""
+        """
+        Zimg-based Gaussian resizer.
 
-        GPU = "vszipcl"
-        """OpenCL CL implementation."""
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
+        """
 
-        CUDA = "vszipcu"
-        """CUDA implementation."""
+        GPU = "vszip"
+        """
+        Vulkan GPU implementation using `vszip.GaussBlur`.
 
-        @contextmanager
-        def __call__(self) -> Generator[None]:
-            """Set this backend for the duration of the context manager."""
-            old = gauss_blur.backend
-            try:
-                gauss_blur.backend = self
-                yield
-            finally:
-                gauss_blur.backend = old
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
+        """
 
-        def resolve(self) -> GaussBlur.ConcreteBackend:
-            return gauss_blur.backend if self is GaussBlur.Backend.AUTO else self
+        def resolve(
+            self,
+            clip: vs.VideoNode | None = None,
+            *,
+            mode: OneDimConvMode | TempConvMode = ConvMode.HV,
+            radius: int | None = None,
+        ) -> Literal[GaussBlur.Backend.CPU, GaussBlur.Backend.GPU]:
+            """Resolve `AUTO` to a concrete backend."""
+            backend = super().resolve()
 
-    @property
-    def backend(self) -> GaussBlur.ConcreteBackend:
-        """The default backend for [gauss_blur][vsrgtools.blur.gauss_blur]"""
-        return self._backend
+            if backend is GaussBlur.Backend.AUTO:
+                return (
+                    GaussBlur.Backend.GPU
+                    if clip is not None and clip.gpu_resident and mode == ConvMode.HV and radius is None
+                    else GaussBlur.Backend.CPU
+                )
 
-    @backend.setter
-    def backend(self, value: str) -> None:
-        new = GaussBlur.Backend(value)
-
-        if new == GaussBlur.Backend.AUTO:
-            raise CustomValueError("Unsupported value as default backend", self, new)
-
-        self._backend = new
+            return backend
 
     @staticmethod
     def get_sigma(radius: int) -> float:
@@ -269,7 +266,7 @@ def gauss_blur(
         mode: Convolution mode (horizontal, vertical, both, or temporal). Defaults to HV.
         planes: Planes to process. Defaults to all.
         backend: The backend to use for processing.
-            Set `gauss_blur.backend = gauss_blur.Backend.GPU`
+            Call `gauss_blur.Backend.set_default(gauss_blur.Backend.GPU)`
             or use the context manager `with gauss_blur.Backend.GPU(): ...`
             to make the GPU the default backend for all subsequent explicit and implicit calls.
         **kwargs: Additional arguments passed to the backend or blur kernel.
@@ -286,21 +283,31 @@ def gauss_blur(
         raise CustomValueError("Invalid mode specified", gauss_blur, mode)
 
     fast = kwargs.pop("_fast", False)
-    backend = backend.resolve()
-    logger.debug("gauss_blur(): Selecting backend %r", backend)
+    nbackend = backend.resolve(clip, mode=mode, radius=radius)
 
-    if backend != gauss_blur.Backend.CPU:
-        if mode != ConvMode.HV:
-            raise CustomNotImplementedError(f"GPU-based backends don't support the mode {mode}", gauss_blur)
+    logger.debug("gauss_blur(): Selecting backend %r", nbackend)
 
-        return getattr(core, backend.value).GaussBlur(
-            clip,
-            normalize_param_planes(clip, sigma, planes, 0),
-            **{"num_streams": 4} | kwargs,
-        )
+    match nbackend:
+        case GaussBlur.Backend.GPU:
+            if mode != ConvMode.HV:
+                raise CustomNotImplementedError(f"The GPU backend doesn't support the mode {mode}", gauss_blur)
+            if radius is not None:
+                raise CustomValueError("The GPU backend doesn't support radius", gauss_blur)
+
+            if not clip.gpu_resident:
+                logger.debug("gauss_blur(): Source clip will be %sed", core.std.GPUUpload.name)
+                clip = core.std.GPUUpload(clip)
+
+            return core.vszip.GaussBlur(clip, sigma, **kwargs)
+        case GaussBlur.Backend.CPU:
+            if clip.gpu_resident:
+                logger.debug("gauss_blur(): Source clip will be %sed", core.std.GPUDownload.name)
+                clip = core.std.GPUDownload(clip)
+        case _:
+            assert_never(nbackend)
 
     if isinstance(sigma, Sequence):
-        return normalize_radius(clip, gauss_blur, {"sigma": sigma}, planes, radius=radius, mode=mode)
+        return normalize_radius(clip, gauss_blur, {"sigma": sigma}, planes, radius=radius, mode=mode, backend=nbackend)
 
     planes = normalize_planes(clip, planes)
 
@@ -568,75 +575,64 @@ class Bilateral[**P, R]:
     It is not meant to be used directly.
     """
 
-    type ConcreteBackend = Literal[Bilateral.Backend.CPU, Bilateral.Backend.GPU]
-
     def __init__(self, bilateral_func: Callable[P, R]) -> None:
         self._func = bilateral_func
-        self._backend: Bilateral.ConcreteBackend = Bilateral.Backend.CPU
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self._func(*args, **kwargs)
 
-    class Backend(CustomStrEnum):
+    class Backend(BackendEnum):
         """
         Enum specifying which backend implementation of the bilateral filter to use.
         """
 
         AUTO = "auto"
         """
-        Select the default backend of the [bilateral][vsrgtools.blur.bilateral] singleton.
+        Uses the default backend set via `bilateral.Backend.set_default()`.
+        When the default is also set to `AUTO` (the default), selects `GPU_DIRECT` if the input clip is GPU-resident,
+        otherwise `CPU_RECURSIVE`.
         """
 
-        CPU = "vszip"
+        CPU_RECURSIVE = "cpu_recursive"
         """
-        Uses `vszip.Bilateral` — a fast, CPU-based implementation written in Zig.
+        Uses `vszip.BilateralRecursive`, a fast CPU-based recursive bilateral approximation.
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
+
+        Produces different output than `CPU_DIRECT` and `GPU_DIRECT`.
         """
 
-        GPU = "vszipcl"
+        CPU_DIRECT = "cpu_direct"
         """
-        Uses vszipcl.Bilateral — a fast OpenCL-based implementation written in Zig.
+        Uses `vszip.BilateralDirect`, a direct 2D kernel running on CPU.
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
+
+        Produces different output than `CPU_RECURSIVE`.
         """
 
-        @contextmanager
-        def __call__(self) -> Generator[None]:
-            """Set this backend for the duration of the context manager."""
-            old = bilateral.backend
-            try:
-                bilateral.backend = self
-                yield
-            finally:
-                bilateral.backend = old
+        GPU_DIRECT = "gpu_direct"
+        """
+        Uses `vszip.BilateralDirect`, a direct 2D kernel running on Vulkan GPU.
 
-        def resolve(self) -> Bilateral.ConcreteBackend:
-            return bilateral.backend if self is Bilateral.Backend.AUTO else self
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
 
-        def Bilateral(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
-            """
-            Applies the bilateral filter using the plugin associated with the selected backend.
+        Produces different output than `CPU_RECURSIVE`.
+        """
 
-            Args:
-                clip: Source clip.
-                *args: Positional arguments passed to the selected plugin.
-                **kwargs: Keyword arguments passed to the selected plugin.
+        def resolve(
+            self, clip: vs.VideoNode | None = None
+        ) -> Literal[Bilateral.Backend.CPU_RECURSIVE, Bilateral.Backend.CPU_DIRECT, Bilateral.Backend.GPU_DIRECT]:
+            backend = super().resolve()
 
-            Returns:
-                Bilaterally filtered clip.
-            """
-            return getattr(clip, self.value).Bilateral(*args, **kwargs)
+            if backend is Bilateral.Backend.AUTO:
+                return (
+                    Bilateral.Backend.GPU_DIRECT
+                    if clip is not None and clip.gpu_resident
+                    else Bilateral.Backend.CPU_RECURSIVE
+                )
 
-    @property
-    def backend(self) -> Bilateral.ConcreteBackend:
-        """The default backend for [bilateral][vsrgtools.blur.bilateral]"""
-        return self._backend
-
-    @backend.setter
-    def backend(self, value: str) -> None:
-        new = Bilateral.Backend(value)
-
-        if new == Bilateral.Backend.AUTO:
-            raise CustomValueError("Unsupported value as default backend", self, new)
-
-        self._backend = new
+            return backend
 
 
 @Bilateral
@@ -658,14 +654,13 @@ def bilateral(
 
     Example:
         ```py
-        blurred = bilateral(clip, ref, 3.0, 0.02, backend=bilateral.Backend.CPU)
+        blurred = bilateral(clip, ref, 3.0, 0.02, backend=bilateral.Backend.CPU_RECURSIVE)
         ```
 
     For more details, see:
 
-      - <https://github.com/dnjulek/vapoursynth-zip/wiki/Bilateral>
-      - <https://github.com/dnjulek/vapoursynth-zipcl/wiki/Bilateral>
-      - <https://github.com/WolframRhodium/VapourSynth-BilateralGPU>
+      - <https://github.com/dnjulek/vapoursynth-zip/wiki/BilateralRecursive>
+      - <https://github.com/dnjulek/vapoursynth-zip/wiki/BilateralDirect>
 
     Args:
         clip: Source clip.
@@ -674,31 +669,46 @@ def bilateral(
         sigmaR: Range sigma (controls sensitivity to intensity differences). Can be a float or per-plane list.
         planes: Planes to process. Defaults to all.
         backend: The backend to use for processing.
-            Set `bilateral.backend = bilateral.Backend.GPU`
-            or use the context manager `with bilateral.Backend.GPU(): ...`
-            to make the GPU the default backend for all subsequent explicit and implicit calls.
+            Call `bilateral.Backend.set_default(bilateral.Backend.GPU_DIRECT)`
+            or use the context manager `with bilateral.Backend.GPU_DIRECT(): ...`
+            to make the GPU_DIRECT the default backend for all subsequent explicit and implicit calls.
         **kwargs: Additional arguments forwarded to the backend-specific implementation.
 
     Returns:
         Bilaterally filtered clip.
     """
+    nbackend = backend.resolve(clip)
 
-    backend = backend.resolve()
-    logger.debug("bilateral(): Selecting backend %r", backend)
+    bilateral_args: dict[str, Any]
+    match nbackend:
+        case Bilateral.Backend.CPU_RECURSIVE:
+            bilateral_func = core.vszip.BilateralRecursive
+            want_gpu = False
+            bilateral_args = {"sigmaS": sigmaS, "sigmaR": sigmaR}
+        case Bilateral.Backend.CPU_DIRECT:
+            bilateral_func = core.vszip.BilateralDirect
+            want_gpu = False
+            bilateral_args = {"sigma_spatial": sigmaS, "sigma_color": sigmaR}
+        case Bilateral.Backend.GPU_DIRECT:
+            bilateral_func = core.vszip.BilateralDirect
+            want_gpu = True
+            bilateral_args = {"sigma_spatial": sigmaS, "sigma_color": sigmaR}
+        case _:
+            assert_never(nbackend)
 
-    bilateral_args: dict[str, Any] = {"ref": ref}
+    logger.debug("bilateral(): Selecting backend %r", nbackend)
 
-    if backend == Bilateral.Backend.CPU:
-        bilateral_args |= {"sigmaS": sigmaS, "sigmaR": sigmaR, "planes": normalize_planes(clip, planes)}
-    else:
-        sigmaS = normalize_param_planes(clip, sigmaS, planes, 0) if sigmaS is not None else sigmaS
-        sigmaR = normalize_param_planes(clip, sigmaR, planes, 0) if sigmaR is not None else sigmaR
-        bilateral_args |= {"sigma_spatial": sigmaS, "sigma_color": sigmaR}
+    gpu_func = core.std.GPUUpload if want_gpu else core.std.GPUDownload
 
-        if backend == Bilateral.Backend.GPU:
-            bilateral_args["num_streams"] = 2
+    if clip.gpu_resident != want_gpu:
+        logger.debug("bilateral(): Source clip will be %sed", gpu_func.name)
+        clip = gpu_func(clip)
 
-    return backend.Bilateral(clip, **bilateral_args | kwargs)
+    if ref is not None and ref.gpu_resident != want_gpu:
+        logger.debug("bilateral(): Ref clip will be %sed", gpu_func.name)
+        ref = gpu_func(ref)
+
+    return bilateral_func(clip, ref=ref, planes=planes, **bilateral_args | kwargs)
 
 
 def flux_smooth(

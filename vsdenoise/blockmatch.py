@@ -3,24 +3,24 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from logging import getLogger
 from types import MappingProxyType
-from typing import Any, Self
+from typing import Any, Literal, assert_never
 
 from jetpytools import (
-    CustomEnum,
     CustomRuntimeError,
     CustomStrEnum,
     CustomValueError,
     cachedproperty,
     fallback,
-    interleave_arr,
     normalize_seq,
 )
 
 from vsexprtools import norm_expr
 from vskernels import Point
 from vstools import (
+    BackendEnum,
     Planes,
     Range,
+    UnsupportedColorFamilyError,
     UnsupportedVideoFormatError,
     core,
     depth,
@@ -171,62 +171,69 @@ class BM3D[**P, R]:
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self._func(*args, **kwargs)
 
-    class Backend(CustomEnum):
+    class Backend(BackendEnum):
         """
         Enum representing the available backends for running the BM3D plugin.
         """
 
         AUTO = "auto"
         """
-        Automatically selects the best available backend.
+        Uses the default backend set via `bm3d.Backend.set_default()`.
 
-        Selection priority: "CUDA" → "VULKAN" → "OPENCL" → "METAL" → "CPU" → "OLD".
-        """
-
-        CUDA = "vszipcu", "BM3Dv2"
-        """
-        GPU implementation using NVIDIA CUDA from `vszipcu`.
+        When the default is also set to `AUTO`, selects the best available backend in priority order:
+        `VULKAN` → `VSZIP_GPU` → `VSZIP_CPU` → `OLD`.
         """
 
-        VULKAN = "bm3dvk2", "BM3D"
+        VULKAN = "bm3dvk2"
         """
-        GPU implementation using Vulkan compute from `bm3dvk2`.
+        GPU implementation using Vulkan compute from `bm3dvk2` (`vnode:gpu`).
+
+        Supports Gray, RGB, and YUV (including subsampled formats) in 16/32-bit float.
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
         """
 
-        OPENCL = "vszipcl", "BM3Dv2"
+        VSZIP = "vszip"
         """
-        GPU implementation using OpenCL from `vszipcl`.
+        Uses `vszip.BM3D` without automatic upload/download.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip(s) were uploaded via `std.GPUUpload()`.
         """
 
-        METAL = "bm3dmetal", "BM3Dv2"
+        VSZIP_GPU = "vszip_gpu"
         """
-        GPU implementation using Apple Metal.
+        Vulkan GPU implementation using `vszip.BM3D`.
+
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
         """
 
-        CPU = "vszip", "BM3D"
+        VSZIP_CPU = "vszip_cpu"
         """
-        Fast CPU implementation from `vszip`.
+        CPU-based implementation using `vszip.BM3D`.
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
         """
 
         OLD = "bm3d"
         """
-        Reference VapourSynth-BM3D implementation.
+        Reference `VapourSynth-BM3D` CPU implementation (`bm3d`).
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
         """
 
-        _func: str
-
-        def __new__(cls, value: str, func: str = "") -> Self:
-            obj = object.__new__(cls)
-            obj._value_ = value
-            obj._func = func
-            return obj
-
-        def resolve(self) -> BM3D.Backend:
+        def resolve(
+            self,
+        ) -> Literal[
+            BM3D.Backend.VULKAN,
+            BM3D.Backend.VSZIP,
+            BM3D.Backend.VSZIP_GPU,
+            BM3D.Backend.VSZIP_CPU,
+            BM3D.Backend.OLD,
+        ]:
             """
             Resolves the appropriate BM3D backend to use.
 
             If the current instance is not [AUTO][vsdenoise.blockmatch.BM3D.Backend.AUTO], it returns itself.
-            Otherwise, it attempts to select the best available backend.
+            Otherwise, it resolves against the active default backend or selects the best available backend.
 
             Raises:
                 CustomRuntimeError: If no supported BM3D implementation is available on the system.
@@ -234,43 +241,20 @@ class BM3D[**P, R]:
             Returns:
                 The resolved BM3D.Backend to use for processing.
             """
-            if self is not BM3D.Backend.AUTO:
-                return self
+            backend = super().resolve()
 
-            for member in list(BM3D.Backend.__members__.values())[1:]:
-                if (plugin := getattr(core, member.value, None)) and hasattr(plugin, member._func):
-                    logger.debug("%s: Auto selecting 'BM3D.Backend.%s'", BM3D.Backend.resolve, member.name)
-                    return member
+            if backend is BM3D.Backend.AUTO:
+                has_vulkan = any(device["usable"] for device in core.vulkan_devices)
 
-            raise CustomRuntimeError("No available BM3D plugin found. Please install one.")
+                if has_vulkan and hasattr(core, "bm3dvk2"):
+                    logger.debug("%s: Auto selecting 'BM3D.Backend.VULKAN'", BM3D.Backend.resolve)
+                    return BM3D.Backend.VULKAN
 
-        @property
-        def plugin(self) -> vs.Plugin:
-            """
-            Returns the appropriate BM3D plugin based on the current backend.
+                selected = BM3D.Backend.VSZIP_GPU if has_vulkan else BM3D.Backend.VSZIP_CPU
+                logger.debug("%s: Auto selecting 'BM3D.Backend.%s'", BM3D.Backend.resolve, selected.name)
+                return selected
 
-            Returns:
-                The corresponding BM3D plugin for the resolved backend.
-            """
-            return getattr(core, self.resolve().value)
-
-        @property
-        def function(self) -> vs.Function:
-            """
-            Returns the appropriate BM3D function based on the current backend.
-
-            Returns:
-                The corresponding BM3D function for the resolved backend.
-
-            Raises:
-                NotImplementedError: If the backend does not implement a clear function.
-            """
-            backend = self.resolve()
-
-            if not backend._func:
-                raise NotImplementedError('"Function" attribute not implemented for this backend')
-
-            return getattr(backend.plugin, backend._func)
+            return backend
 
     class Profile(CustomStrEnum):
         """
@@ -575,13 +559,15 @@ def bm3d(
 
     Example:
         ```py
-        denoised = bm3d(clip, 1.25, 1, profile=bm3d.Profile.NORMAL, backend=bm3d.Backend.CUDA_RTC, ...)
+        denoised = bm3d(clip, 1.25, 1, profile=bm3d.Profile.NORMAL, backend=bm3d.Backend.VULKAN, ...)
         ```
 
     Args:
-        clip: The clip to process. If using BM3D.Backend.OLD or BM3D.Backend.VULKAN, the clip format must be YUV444,
-            RGB, or GRAY, as filtering is performed in the OPPonent color space for color formats.
-            If using another device type and the clip format is:
+        clip: The clip to process. If using BM3D.Backend.OLD, the clip format must be YUV444, RGB, or GRAY,
+            as filtering is performed in the OPPonent color space for color formats.
+            If using BM3D.Backend.VULKAN (`bm3dvk2`), Gray, RGB, and YUV (including subsampled formats) in
+            16/32-bit float are supported natively.
+            If using another backend and the clip format is:
 
                - RGB       -> Processed in OPP format (BM3D algorithm, aka `chroma=False`).
                - YUV444    -> Processed in YUV444 format (CBM3D algorithm, aka `chroma=True`).
@@ -603,7 +589,10 @@ def bm3d(
         ref: A clip to be used as the basic estimate. It replaces BM3D's internal basic estimate and serves as the
             reference for the final estimate. Must be of the same format and dimensions as the input clip. Either `ref`
             or `pre` can be specified, not both. Defaults to None.
-        backend: The backend to use for processing. Defaults to BM3D.Backend.AUTO.
+        backend: The backend to use for processing.
+            Call `bm3d.Backend.set_default(bm3d.Backend.VULKAN)`
+            or use the context manager `with bm3d.Backend.VULKAN(): ...`
+            to change the default backend for all subsequent explicit and implicit calls.
         basic_args: Additional arguments to pass to the basic estimate step. Defaults to None.
         final_args: Additional arguments to pass to the final estimate step. Defaults to None.
         planes: Planes to process. Default to all.
@@ -613,8 +602,7 @@ def bm3d(
         CustomValueError: If both `pre` and `ref` are specified at the same time,
             or if `pre` is used with a backend other than BM3D.Backend.OLD.
         UnsupportedProfileError: If the VERY_NOISY profile is not supported by the selected device type.
-        UnsupportedVideoFormatError: If the video format is not supported when using BM3D.Backend.OLD or
-            BM3D.Backend.VULKAN.
+        UnsupportedVideoFormatError: If the video format is not supported when using BM3D.Backend.OLD.
 
     Returns:
         Denoised clip.
@@ -624,7 +612,7 @@ def bm3d(
     radius_basic, radius_final = normalize_seq(tr, 2)
     nsigma = normalize_param_planes(clip, sigma, planes, 0)
 
-    backend = backend.resolve()
+    nbackend = backend.resolve()
     nbasic_args = fallback(basic_args, {})
     nfinal_args = fallback(final_args, {})
 
@@ -646,35 +634,45 @@ def bm3d(
     if ref and pre:
         raise CustomValueError("You cannot specify both 'pre' and 'ref' at the same time.", func)
 
-    if pre is not None and backend != BM3D.Backend.OLD:
+    if pre is not None and nbackend != BM3D.Backend.OLD:
         raise CustomValueError("The 'pre' argument is only supported with BM3D.Backend.OLD.", func)
 
-    if backend == BM3D.Backend.VULKAN:
-        if fmt.sample_type != vs.FLOAT or (ref and ref.format.sample_type != vs.FLOAT):
-            raise CustomRuntimeError(
-                f"The backend {backend} only supports float input.",
-                bm3d,
-                (fmt, ref.format) if ref else fmt,
-            )
-    elif backend != BM3D.Backend.OLD:
-        if profile == BM3D.Profile.VERY_NOISY:
-            raise UnsupportedProfileError(
-                "The VERY_NOISY profile is only supported with BM3D.Backend.OLD and BM3D.Backend.VULKAN.", func
-            )
-        if fmt.bits_per_sample != 32 or (ref and ref.format.bits_per_sample != 32):
-            raise CustomRuntimeError(f"The backend {backend} only supports 32 bit float input.")
+    match nbackend:
+        case BM3D.Backend.VULKAN:
+            if fmt.sample_type != vs.FLOAT or (ref and ref.format.sample_type != vs.FLOAT):
+                raise CustomRuntimeError(
+                    f"The backend {nbackend} only supports float input.",
+                    func,
+                    (fmt, ref.format) if ref else fmt,
+                )
+        case BM3D.Backend.VSZIP | BM3D.Backend.VSZIP_GPU | BM3D.Backend.VSZIP_CPU:
+            if profile == BM3D.Profile.VERY_NOISY:
+                raise UnsupportedProfileError(
+                    "The VERY_NOISY profile is only supported with BM3D.Backend.OLD and BM3D.Backend.VULKAN.", func
+                )
+            if fmt.bits_per_sample != 32 or (ref and ref.format.bits_per_sample != 32):
+                raise CustomRuntimeError(
+                    f"The backend {nbackend} only supports 32 bit float input.",
+                    func,
+                    (fmt, ref.format) if ref else fmt,
+                )
+        case BM3D.Backend.OLD:
+            pass
+        case _ as never:
+            assert_never(never)
 
-    match backend, fmt.color_family:
+    match nbackend, fmt.color_family:
         # We can pass directly to OLD backend when it's RGB or GRAY input.
         case BM3D.Backend.OLD, vs.RGB | vs.GRAY:
             return _bm3d_old(clip, pre, ref, **plugins_args, **kwargs)
 
-        case BM3D.Backend.VULKAN, vs.RGB | vs.GRAY:
+        # bm3dvk2 natively supports Gray, RGB, and YUV (including subsampled formats).
+        case BM3D.Backend.VULKAN, vs.RGB | vs.GRAY | vs.YUV:
             return _bm3d_vulkan(clip, ref, **plugins_args, **kwargs)
 
         # When input is YUV444, we convert to RGB and call the function again.
         # Convert back to YUV after processing.
-        case BM3D.Backend.OLD | BM3D.Backend.VULKAN, vs.YUV if fmt.subsampling_w == fmt.subsampling_h == 0:
+        case BM3D.Backend.OLD, vs.YUV if fmt.subsampling_w == fmt.subsampling_h == 0:
             point = Point()
 
             denoised = bm3d(
@@ -685,7 +683,7 @@ def bm3d(
                 profile,
                 point.resample(pre, pre.format.replace(color_family=vs.RGB)) if pre else pre,
                 point.resample(ref, ref.format.replace(color_family=vs.RGB)) if ref else ref,
-                backend,
+                nbackend,
                 basic_args,
                 final_args,
                 **kwargs,
@@ -694,40 +692,57 @@ def bm3d(
             final = point.resample(denoised, clip, clip)
 
             if 0 in nsigma:
-                final = join({p: clip if s == 0 else final for p, s in zip(range(3), nsigma)}, vs.YUV)
+                orig = clip.std.GPUDownload()
+                final = join({p: orig if s == 0 else final for p, s in zip(range(3), nsigma)}, vs.YUV)
+
             return final
 
-        # Raise format error if we are on OLD or VULKAN backend and it is subsampled YUV.
-        case BM3D.Backend.OLD | BM3D.Backend.VULKAN, vs.YUV:
+        # Raise format error if we are on OLD backend and it is subsampled YUV.
+        case BM3D.Backend.OLD, vs.YUV:
             raise UnsupportedVideoFormatError(
                 func,
                 clip,
                 fmt.replace(subsampling_w=0, subsampling_h=0),
-                f"Subsampled YUV formats are not supported with {backend}.",
+                f"Subsampled YUV formats are not supported with {nbackend}.",
             )
 
-        # When input is RGB, BM3D CUDA and others need manual conversion to OPP.
+        case BM3D.Backend.OLD | BM3D.Backend.VULKAN, _:
+            raise UnsupportedColorFamilyError(func, clip, (vs.RGB, vs.GRAY, vs.YUV))
+
+        # When input is RGB, vszip needs manual conversion to OPP.
         # Convert back to RGB after processing.
-        case _, vs.RGB:
-            coefs = list(interleave_arr(matrix_rgb2opp, [0, 0, 0], 3))
+        case BM3D.Backend.VSZIP | BM3D.Backend.VSZIP_GPU | BM3D.Backend.VSZIP_CPU, vs.RGB:
 
-            clip_opp = core.fmtc.matrix(clip, coef=coefs, col_fam=vs.YUV, bits=32)
-            ref_opp = core.fmtc.matrix(ref, coef=coefs, col_fam=vs.YUV, bits=32) if ref else ref
+            def apply_matrix(clip: vs.VideoNode, matrix: Sequence[float], col_fam: vs.ColorFamily) -> vs.VideoNode:
+                return norm_expr(
+                    [core.std.ShufflePlanes(clip, [i, i, i], col_fam) for i in range(3)],
+                    "x {a} * y {b} * + z {c} * +",
+                    a=matrix[0::3],
+                    b=matrix[1::3],
+                    c=matrix[2::3],
+                    func=func,
+                )
 
-            denoised = _bm3d_new(clip_opp, ref_opp, **plugins_args, backend=backend, **kwargs)
-            return core.fmtc.matrix(denoised, coef=list(interleave_arr(matrix_opp2rgb, [0, 0, 0], 3)), col_fam=vs.RGB)
+            clip_opp = apply_matrix(clip, matrix_rgb2opp, vs.YUV)
+            ref_opp = apply_matrix(ref, matrix_rgb2opp, vs.YUV) if ref else ref
+
+            denoised = _bm3d_vszip(clip_opp, ref_opp, **plugins_args, backend=nbackend, **kwargs)
+            return apply_matrix(denoised, matrix_opp2rgb, vs.RGB)
 
         # YUVXXX and GRAY inputs.
         # `chroma=True` when YUV444, otherwise it's False.
-        case _, _:
-            return _bm3d_new(
+        case BM3D.Backend.VSZIP | BM3D.Backend.VSZIP_GPU | BM3D.Backend.VSZIP_CPU, _:
+            return _bm3d_vszip(
                 clip,
                 ref,
                 **plugins_args,
-                backend=backend,
+                backend=nbackend,
                 chroma=fmt.subsampling_w == fmt.subsampling_h == 0 and fmt.color_family == vs.YUV,
                 **kwargs,
             )
+
+        case _ as never, _:
+            assert_never(never)
 
 
 def _bm3d_old(
@@ -746,6 +761,11 @@ def _bm3d_old(
     """
     Internal function for old implementation.
     """
+    preclip = preclip.std.GPUDownload()
+    if pre is not None:
+        pre = pre.std.GPUDownload()
+    if ref is not None:
+        ref = ref.std.GPUDownload()
 
     preclip = (
         core.bm3d.RGB2OPP(preclip, preclip.format.sample_type)
@@ -808,7 +828,7 @@ def _bm3d_old(
     )
 
 
-def _bm3d_new(
+def _bm3d_vszip(
     preclip: vs.VideoNode,
     ref: vs.VideoNode | None,
     nsigma: list[float],
@@ -816,34 +836,47 @@ def _bm3d_new(
     profile: BM3D.Profile,
     radius_basic: int | None,
     radius_final: int | None,
-    backend: BM3D.Backend,
+    backend: Literal[BM3D.Backend.VSZIP, BM3D.Backend.VSZIP_GPU, BM3D.Backend.VSZIP_CPU],
     nbasic_args: dict[str, Any],
     nfinal_args: dict[str, Any],
     chroma: bool = False,
     **kwargs: Any,
 ) -> vs.VideoNode:
     """
-    Internal function for new implementation.
+    Internal function for vszip implementation.
     """
+    match backend:
+        case BM3D.Backend.VSZIP:
+            pass
+        case BM3D.Backend.VSZIP_GPU:
+            preclip = preclip.std.GPUUpload()
+            ref = ref if ref is None else ref.std.GPUUpload()
+        case BM3D.Backend.VSZIP_CPU:
+            preclip = preclip.std.GPUDownload()
+            ref = ref if ref is None else ref.std.GPUDownload()
+        case _ as never:
+            assert_never(never)
+
+    function = core.vszip.BM3D
 
     if not ref:
-        b_args = _clean_keywords(profile.basic_args(radius_basic), backend.function) | nbasic_args | kwargs
+        b_args = _clean_keywords(profile.basic_args(radius_basic), function) | nbasic_args | kwargs
         b_args.update(chroma=chroma)
 
-        basic = backend.function(preclip, None, nsigma, **b_args)
+        basic = function(preclip, None, nsigma, **b_args)
     else:
         basic = ref
 
     if not refine:
         final = basic
     else:
-        f_args = _clean_keywords(profile.final_args(radius_final), backend.function) | nfinal_args | kwargs
+        f_args = _clean_keywords(profile.final_args(radius_final), function) | nfinal_args | kwargs
         f_args.update(chroma=chroma)
 
         final = basic
 
         for _ in range(refine):
-            final = backend.function(preclip, final, nsigma, **f_args)
+            final = function(preclip, final, nsigma, **f_args)
 
     return final
 
@@ -863,7 +896,10 @@ def _bm3d_vulkan(
     """
     Internal function for bm3dvk2 implementation.
     """
-    function = BM3D.Backend.VULKAN.function
+    preclip = preclip.std.GPUUpload()
+    ref = ref if ref is None else ref.std.GPUUpload()
+
+    function = core.bm3dvk2.BM3D
 
     if not ref:
         b_args = _clean_keywords(profile.basic_args(radius_basic), function) | nbasic_args | kwargs

@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-import warnings
 from abc import ABC, abstractmethod
 from collections import UserDict
 from collections.abc import MutableMapping, Sequence
 from dataclasses import dataclass, replace
 from enum import IntFlag, auto
 from fractions import Fraction
-from operator import attrgetter
-from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, runtime_checkable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, Self, assert_never, cast, runtime_checkable
 
-from jetpytools import MISSING, CustomNotImplementedError, CustomStrEnum, CustomValueError, fallback, normalize_seq
+from jetpytools import CustomNotImplementedError, CustomValueError, fallback, normalize_seq
 
 from vskernels import (
     Bobber,
@@ -24,6 +22,7 @@ from vskernels import (
     TopShift,
 )
 from vstools import (
+    BackendEnum,
     ChromaLocation,
     ChromaLocationLike,
     FieldBased,
@@ -395,28 +394,73 @@ class NNEDI3(SuperSampler):
     Neural Network Edge Directed Interpolation (3rd gen.)
 
     More information:
-        - https://github.com/sekrit-twc/znedi3
         - https://github.com/HolyWu/VapourSynth-nnedi3vk
+        - https://github.com/dnjulek/vapoursynth-zip/wiki/NNEDI3
     """
 
-    class Backend(CustomStrEnum):
+    class Backend(BackendEnum):
         """Enum representing available backends on which to run the plugin."""
 
-        CPU = "znedi3"
-        """Pure CPU implementation"""
+        AUTO = "auto"
+        """
+        Uses the default backend set via `NNEDI3.Backend.set_default()`.
+
+        When the default is also set to `AUTO`, selects `VSZIP`.
+        """
+
+        VSZIP = "vszip"
+        """
+        Uses `vszip.NNEDI3` without automatic upload/download.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip was uploaded via `std.GPUUpload()`.
+        """
+
+        VSZIP_CPU = "vszip_cpu"
+        """
+        CPU-based implementation (`vszip.NNEDI3`).
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
+        """
+
+        VSZIP_GPU = "vszip_gpu"
+        """
+        Vulkan GPU implementation (`vszip.NNEDI3`).
+
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
+        """
 
         VULKAN = "nnedi3vk"
-        """A Vulkan device"""
+        """
+        A Vulkan device (`nnedi3vk`).
 
-        CUDA = "vszipcu"
-        """A CUDA device"""
+        Automatically downloads GPU-resident clips via `std.GPUDownload()`.
+        """
+
+        def resolve(
+            self, clip: vs.VideoNode | None = None
+        ) -> Literal[NNEDI3.Backend.VSZIP, NNEDI3.Backend.VSZIP_CPU, NNEDI3.Backend.VSZIP_GPU, NNEDI3.Backend.VULKAN]:
+            backend = super().resolve()
+
+            if backend is NNEDI3.Backend.AUTO:
+                return NNEDI3.Backend.VSZIP
+
+            return backend
 
         def NNEDI3(self, clip: vs.VideoNode, field: int, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """Applies the NNEDI3 filter using the plugin associated with the selected backend."""
-            if self is NNEDI3.Backend.CPU:
-                return core.znedi3.nnedi3(clip, field, *args, **kwargs)
-
-            return getattr(core, self.value).NNEDI3(clip, field, *args, **kwargs)
+            match self.resolve(clip):
+                case NNEDI3.Backend.VSZIP:
+                    return core.vszip.NNEDI3(clip, field, *args, **kwargs)
+                case NNEDI3.Backend.VSZIP_CPU:
+                    return core.vszip.NNEDI3(clip.std.GPUDownload(), field, *args, **kwargs)
+                case NNEDI3.Backend.VSZIP_GPU:
+                    return core.vszip.NNEDI3(clip.std.GPUUpload(), field, *args, **kwargs)
+                case NNEDI3.Backend.VULKAN:
+                    if clip.gpu_resident:
+                        clip = clip.std.GPUDownload()
+                    return core.nnedi3vk.NNEDI3(clip, field, *args, **kwargs)
+                case _ as never:
+                    assert_never(never)
 
     nsize: int = 0
     """
@@ -477,23 +521,13 @@ class NNEDI3(SuperSampler):
     Wrapper default is 4, plugin default is 2.
     """
 
-    backend: Backend = Backend.CPU
-    """Set the backend to use for processing."""
-
-    opencl: Never = cast(Never, MISSING)
-    """Unused deprecated parameter."""
-
-    gpu: Never = cast(Never, MISSING)
-    """Unused deprecated parameter."""
-
-    def __post_init__(self) -> None:
-        if self.opencl is not cast(Never, MISSING):
-            warnings.warn("The 'opencl' argument has been removed and is deprecated.", RuntimeWarning)
-        if self.gpu is not cast(Never, MISSING):
-            warnings.warn("The 'gpu' argument has been removed and is deprecated.", RuntimeWarning)
-            if cast(bool, self.gpu) is True:
-                self.backend = NNEDI3.Backend.VULKAN
-        return super().__post_init__()
+    backend: Backend = Backend.AUTO
+    """
+    Set the backend to use for processing.
+    Call `NNEDI3.Backend.set_default(NNEDI3.Backend.VULKAN)`
+    or use the context manager `with NNEDI3.Backend.VULKAN(): ...`
+    to change the default backend for all subsequent explicit and implicit calls.
+    """
 
     @Scaler.cachedproperty
     def kernel_radius(self) -> int:
@@ -532,35 +566,62 @@ class EEDI3(SuperSampler):
     Enhanced Edge Directed Interpolation (3rd gen.)
     """
 
-    class Backend(CustomStrEnum):
+    class Backend(BackendEnum):
         """Enum representing available backends on which to run the plugin."""
 
-        CPU = "vszip"
-        """Pure CPU implementation"""
+        AUTO = "auto"
+        """
+        Uses the default backend set via `EEDI3.Backend.set_default()`.
 
-        OPENCL = "vszipcl"
-        """An OpenCL device"""
+        When the default is also set to `AUTO`, selects `VSZIP`.
+        """
 
-        VULKAN = "eedi3vk2"
-        """A Vulkan device"""
+        VSZIP = "vszip"
+        """
+        Uses `vszip.EEDI3` / `vszip.EEDI3H` without automatic upload/download.
 
-        CUDA = "vszipcu"
-        """A CUDA device"""
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip(s) were uploaded via `std.GPUUpload()`.
+        """
+
+        VSZIP_CPU = "vszip_cpu"
+        """
+        CPU-based implementation (`vszip.EEDI3`).
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
+        """
+
+        VSZIP_GPU = "vszip_gpu"
+        """
+        Vulkan GPU implementation (`vszip.EEDI3` / `vszip.EEDI3H`).
+
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
+        """
+
+        def resolve(
+            self, clip: vs.VideoNode | None = None
+        ) -> Literal[EEDI3.Backend.VSZIP, EEDI3.Backend.VSZIP_CPU, EEDI3.Backend.VSZIP_GPU]:
+            backend = super().resolve()
+
+            if backend is EEDI3.Backend.AUTO:
+                return EEDI3.Backend.VSZIP
+
+            return backend
 
         @property
         def supports_mclip(self) -> bool:
             """Whether the backend supports mclip."""
-            return "mclip" in getattr(core, self.value).EEDI3.__signature__.parameters
+            return "mclip" in core.vszip.EEDI3.__signature__.parameters
 
         @property
         def supports_h(self) -> bool:
             """Whether the backend supports columns interpolating."""
-            return hasattr(getattr(core, self.value), "EEDI3H")
+            return hasattr(core.vszip, "EEDI3H")
 
         @property
         def should_h(self) -> bool:
             """Whether the backend should run columns interpolating."""
-            return self.supports_h and self != EEDI3.Backend.CPU
+            resolved = self.resolve()
+            return resolved.supports_h and resolved is EEDI3.Backend.VSZIP_GPU
 
         def EEDI3(  # noqa: N802
             self,
@@ -572,12 +633,15 @@ class EEDI3(SuperSampler):
             **kwargs: Any,
         ) -> vs.VideoNode:
             """Applies the EEDI3 filter using the plugin associated with the selected backend."""
-            if self.supports_mclip:
+            backend = self.resolve(clip)
+            clip, sclip, mclip = backend._prepare_clips(clip, sclip, mclip)
+
+            if backend.supports_mclip:
                 kwargs.update(sclip=sclip, mclip=mclip)
             else:
                 kwargs.update(sclip=sclip)
 
-            return getattr(core, self.value).EEDI3(clip, field, *args, **kwargs)
+            return core.vszip.EEDI3(clip, field, *args, **kwargs)
 
         def EEDI3H(  # noqa: N802
             self,
@@ -589,20 +653,25 @@ class EEDI3(SuperSampler):
             **kwargs: Any,
         ) -> vs.VideoNode:
             """Applies the EEDI3H filter using the plugin associated with the selected backend."""
-            if self.should_h:
-                attr = "EEDI3H"
+            backend = self.resolve(clip)
+            clip, sclip, mclip = backend._prepare_clips(clip, sclip, mclip)
+
+            use_h = backend.supports_h and clip.gpu_resident
+
+            if use_h:
                 tclips = {"sclip": sclip, "mclip": mclip}
             else:
-                attr = "EEDI3"
                 clip, tclips = self.transpose(clip, sclip=sclip, mclip=mclip, **kwargs)
 
-            if self.supports_mclip:
+            if backend.supports_mclip:
                 kwargs.update(sclip=tclips["sclip"], mclip=tclips["mclip"])
             else:
                 kwargs.update(sclip=tclips["sclip"])
 
-            result = attrgetter(f"{self.value}.{attr}")(core)(clip, field, *args, **kwargs)
-            return result if self.should_h else result.std.Transpose()
+            if use_h:
+                return core.vszip.EEDI3H(clip, field, *args, **kwargs)
+
+            return core.vszip.EEDI3(clip, field, *args, **kwargs).std.Transpose()
 
         @staticmethod
         def transpose(
@@ -620,6 +689,33 @@ class EEDI3(SuperSampler):
                 mclip = mclip.std.Transpose()
 
             return clip.std.Transpose(), kwargs | {"sclip": sclip, "mclip": mclip}
+
+        def _prepare_clips(
+            self: Literal[EEDI3.Backend.VSZIP, EEDI3.Backend.VSZIP_CPU, EEDI3.Backend.VSZIP_GPU],  # pyright: ignore[reportGeneralTypeIssues]
+            clip: vs.VideoNode,
+            sclip: vs.VideoNode | None,
+            mclip: vs.VideoNode | None,
+        ) -> tuple[vs.VideoNode, vs.VideoNode | None, vs.VideoNode | None]:
+            match self:
+                case EEDI3.Backend.VSZIP:
+                    return clip, sclip, mclip
+                case EEDI3.Backend.VSZIP_CPU:
+                    want_gpu = False
+                case EEDI3.Backend.VSZIP_GPU:
+                    want_gpu = True
+                case _ as never:
+                    assert_never(never)
+
+            transfer = core.std.GPUUpload if want_gpu else core.std.GPUDownload
+
+            if clip.gpu_resident != want_gpu:
+                clip = transfer(clip)
+            if isinstance(sclip, vs.VideoNode) and sclip.gpu_resident != want_gpu:
+                sclip = transfer(sclip)
+            if isinstance(mclip, vs.VideoNode) and mclip.gpu_resident != want_gpu:
+                mclip = transfer(mclip)
+
+            return clip, sclip, mclip
 
     alpha: float = 0.2
     """
@@ -673,12 +769,6 @@ class EEDI3(SuperSampler):
     - When hp=False, it uses full-pel search steps.
     """
 
-    ucubic: Never = cast(Never, MISSING)
-    """Unused deprecated parameter."""
-
-    cost3: Never = cast(Never, MISSING)
-    """Unused deprecated parameter."""
-
     vcheck: int = 2
     """
     Defines the reliability check level for the resulting interpolation. The possible values are:
@@ -715,9 +805,12 @@ class EEDI3(SuperSampler):
     Only the VULKAN and CPU backends supports it.
     """
 
-    backend: Backend = Backend.CPU
+    backend: Backend = Backend.AUTO
     """
     Set the backend to use for processing.
+    Call `EEDI3.Backend.set_default(EEDI3.Backend.VSZIP_GPU)`
+    or use the context manager `with EEDI3.Backend.VSZIP_GPU(): ...`
+    to change the default backend for all subsequent explicit and implicit calls.
     """
 
     @Scaler.cachedproperty
@@ -764,15 +857,13 @@ class EEDI3(SuperSampler):
     def get_deint_args(self, **kwargs: Any) -> dict[str, Any]:
         vthresh = (None, None, None) if self.vthresh is None else self.vthresh
 
-        kwargs = {
+        return {
             "alpha": self.alpha,
             "beta": self.beta,
             "gamma": self.gamma,
             "nrad": self.nrad,
             "mdis": self.mdis,
             "hp": self.hp,
-            "ucubic": self.ucubic,
-            "cost3": self.cost3,
             "vcheck": self.vcheck,
             "vthresh0": vthresh[0],
             "vthresh1": vthresh[1],
@@ -780,14 +871,6 @@ class EEDI3(SuperSampler):
             "sclip": self.sclip,
             "mclip": self.mclip,
         } | kwargs
-
-        # TODO: Remove that
-        for k, v in ((k, v) for k, v in kwargs.copy().items() if k in ["ucubic", "cost3"]):
-            if v is not cast(Never, MISSING):
-                warnings.warn(f"'{k}' argument has been removed and is deprecated.", RuntimeWarning)
-            del kwargs[k]
-
-        return kwargs
 
     def antialias(
         self,

@@ -5,6 +5,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from vskernels import (
+    AdobeBicubicSharper,
+    AdobeBicubicSmoother,
     Bicubic,
     BicubicAuto,
     Bilinear,
@@ -83,3 +85,39 @@ def test_add_init_kwargs_preserves_on_exception() -> None:
         kernel.scale(clip, 1600, 900)
 
     assert kernel.kwargs == {"blur": 1.15}
+
+
+@pytest.mark.vulkan
+@pytest.mark.parametrize("kernel", kernels)
+def test_resize_vs_resize2_dispatch(kernel: ZimgComplexKernel) -> None:
+    cpu_clip = core.std.BlankClip(format=vs.YUV420P16, width=64, height=64, length=2)
+    gpu_clip = cpu_clip.std.GPUUpload()
+
+    # Default scale, resample, and bob use core.resize and preserve GPU residency.
+    assert kernel.scale(gpu_clip, 32, 32).gpu_resident is True
+    assert kernel.resample(gpu_clip, vs.YUV444P16).gpu_resident is True
+    assert kernel.bob(gpu_clip, tff=True).gpu_resident is True
+
+    # None-valued resize2-only args still stay on core.resize.
+    assert kernel.scale(gpu_clip, 32, 32, blur=None).gpu_resident is True
+    assert kernel.scale(gpu_clip, 32, 32, force=None, force_h=None).gpu_resident is True
+
+    # Active resize2-only args fall back to core.resize2 (CPU-resident).
+    assert kernel.scale(gpu_clip, 32, 32, blur=1.15).gpu_resident is False
+    assert kernel.scale(gpu_clip, 64, 64, force=True).gpu_resident is False
+    assert kernel.scale(gpu_clip, 64, 64, force_h=True).gpu_resident is False
+    assert kernel.resample(gpu_clip, vs.YUV444P16, force_uv=True).gpu_resident is False
+    assert kernel.bob(gpu_clip, tff=True, blur=1.15).gpu_resident is False
+
+    # CPU clips work on both paths.
+    assert kernel.scale(cpu_clip, 32, 32).gpu_resident is False
+    assert kernel.scale(cpu_clip, 32, 32, blur=1.15, force=True).gpu_resident is False
+
+
+@pytest.mark.vulkan
+@pytest.mark.parametrize("kernel", [AdobeBicubicSharper(), AdobeBicubicSmoother()])
+def test_special_bicubic_blur_falls_back_to_resize2(kernel: Bicubic) -> None:
+    gpu_clip = core.std.BlankClip(format=vs.YUV420P16, width=64, height=64, length=1, gpu=True)
+    out = kernel.scale(gpu_clip, 32, 32)
+    assert out.gpu_resident is False
+    out.get_frame(0)

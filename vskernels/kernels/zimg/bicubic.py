@@ -9,7 +9,7 @@ from jetpytools import CustomValueError, complex_hash
 from vstools import core, vs
 
 from ...types import LeftShift, TopShift
-from .abstract import ZimgComplexKernel
+from .abstract import ZimgComplexKernel, _ZimgFunction
 
 __all__ = [
     "AdobeBicubic",
@@ -34,8 +34,8 @@ class Bicubic(ZimgComplexKernel):
     Bicubic resizer.
     """
 
-    scale_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Bicubic
-    resample_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Bicubic
+    scale_function: Callable[..., vs.VideoNode] = _ZimgFunction("Bicubic")
+    resample_function: Callable[..., vs.VideoNode] = _ZimgFunction("Bicubic")
     descale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Debicubic
     rescale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Bicubic
 

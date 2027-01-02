@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Callable, Mapping, Sequence
-from contextlib import suppress
+from collections.abc import Callable, Generator, Mapping, Sequence
+from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from functools import wraps
 from string import capwords
-from typing import Any, Self, overload
+from typing import Any, ClassVar, Self, overload
 
 from jetpytools import (
     CustomIntEnum,
     CustomOverflowError,
+    CustomStrEnum,
     CustomValueError,
     EnumABCMeta,
     FuncExcept,
@@ -21,7 +23,53 @@ from jetpytools import (
 
 from ..vs_proxy import vs
 
-__all__ = ["PropEnum"]
+__all__ = ["BackendEnum", "PropEnum"]
+
+
+class BackendEnum(CustomStrEnum):
+    """
+    Base class for backend enumerations supporting a context-local default backend
+    and context-manager scoping via `ContextVar`.
+    """
+
+    _default_var: ClassVar[ContextVar[Self | None]]
+
+    def __init_subclass__(cls) -> None:
+        super().__init_subclass__()
+        cls._default_var = ContextVar(f"{cls.__qualname__}.default", default=None)
+
+    @contextmanager
+    def __call__(self) -> Generator[None]:
+        """Set this backend as the default for the duration of the context manager."""
+        token = type(self)._default_var.set(self)
+        try:
+            yield
+        finally:
+            type(self)._default_var.reset(token)
+
+    def resolve(self) -> Self:
+        """Resolve `AUTO` against the active default backend."""
+        return type(self).get_default() if self is type(self)["AUTO"] else self
+
+    @classmethod
+    def get_default(cls) -> Self:
+        """
+        Get the default backend for this enum.
+
+        Returns:
+            The active default backend, or `AUTO` if none is explicitly set.
+        """
+        return cls._default_var.get() or cls["AUTO"]
+
+    @classmethod
+    def set_default(cls: type[Self], value: str) -> None:
+        """
+        Set the default backend for this enum.
+
+        Args:
+            value: The backend member or its string value.
+        """
+        cls._default_var.set(cls(value))
 
 
 class PropEnum(CustomIntEnum, metaclass=EnumABCMeta):

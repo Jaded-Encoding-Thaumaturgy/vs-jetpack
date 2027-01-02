@@ -1,3 +1,5 @@
+from collections.abc import Callable
+from functools import cached_property
 from typing import Any
 
 from vstools import core, vs
@@ -12,12 +14,37 @@ __all__ = [
 ]
 
 
+class _ZimgFunction:
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def __call__(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:
+        resize2_only = self._resize2_only_args
+
+        if any(kwargs.get(k) is not None for k in resize2_only):
+            return getattr(core.resize2, self._name)(clip, *args, **kwargs)
+
+        for k in resize2_only:
+            kwargs.pop(k, None)
+
+        return getattr(core.resize, self._name)(clip, *args, **kwargs)
+
+    def __repr__(self) -> str:
+        return f"<_ZimgFunction {self._name}>"
+
+    @cached_property
+    def _resize2_only_args(self) -> frozenset[str]:
+        resize_params = frozenset(getattr(core.resize, self._name).__signature__.parameters)
+        resize2_params = frozenset(getattr(core.resize2, self._name).__signature__.parameters)
+        return resize2_params - resize_params
+
+
 class ZimgBobber(Bobber):
     """
     Abstract scaler class that applies bob deinterlacing using a zimg-based resizer.
     """
 
-    bob_function = core.lazy.resize2.Bob
+    bob_function: Callable[..., vs.VideoNode] = _ZimgFunction("Bob")
     """Bob function called internally when performing bobbing operations."""
 
     def get_bob_args(

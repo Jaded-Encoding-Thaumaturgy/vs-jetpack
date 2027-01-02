@@ -7,11 +7,11 @@ from __future__ import annotations
 import warnings
 from collections.abc import Callable, Sequence
 from logging import getLogger
-from typing import Any
+from typing import Any, Literal, assert_never
 
-from jetpytools import CustomIntEnum, CustomStrEnum, normalize_seq, to_arr
+from jetpytools import CustomIntEnum, normalize_seq, to_arr
 
-from vstools import Planes, core, join, normalize_planes, vs
+from vstools import BackendEnum, Planes, core, join, normalize_planes, vs
 
 __all__ = ["nl_means"]
 
@@ -32,32 +32,54 @@ class NLMeans[**P, R]:
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self._func(*args, **kwargs)
 
-    class Backend(CustomStrEnum):
+    class Backend(BackendEnum):
         """
         Enum representing available backends on which to run the plugin.
         """
 
         AUTO = "auto"
         """
-        Automatically selects the best available backend.
+        Uses the default backend set via `nl_means.Backend.set_default()`.
 
-        Priority: "gpu" -> "cuda" -> "cpu".
+        When the default is also set to `AUTO`, prioritizes Vulkan GPU (`vszip.NLMeans`, uploading to GPU if needed)
+        and falls back to CPU if no vulkan device is available.
+        """
+
+        VSZIP = "vszip"
+        """
+        Uses `vszip.NLMeans` without automatic upload/download.
+
+        Runs on CPU for CPU-resident clips, or on Vulkan GPU if the input clip(s) were uploaded via `std.GPUUpload()`.
         """
 
         GPU = "gpu"
         """
-        An OpenCL device that is a GPU.
-        """
+        Vulkan GPU implementation using `vszip.NLMeans`.
 
-        CUDA = "cuda"
-        """
-        A CUDA device that is a GPU.
+        Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
         """
 
         CPU = "cpu"
         """
-        CPU-based implementation.
+        CPU-based implementation (`vszip.NLMeans`).
+
+        Automatically downloads GPU clips via `std.GPUDownload()` and returns a CPU-resident clip.
         """
+
+        def resolve(self) -> Literal[NLMeans.Backend.VSZIP, NLMeans.Backend.GPU, NLMeans.Backend.CPU]:
+            backend = super().resolve()
+
+            if backend is NLMeans.Backend.AUTO:
+                if any(device["usable"] for device in core.vulkan_devices):
+                    return NLMeans.Backend.GPU
+
+                logger.debug(
+                    "%s: GPU upload unavailable; falling back to 'NLMeans.Backend.CPU'",
+                    NLMeans.Backend.NLMeans,
+                )
+                return NLMeans.Backend.CPU
+
+            return backend
 
         def NLMeans(self, clip: vs.VideoNode, *args: Any, **kwargs: Any) -> vs.VideoNode:  # noqa: N802
             """
@@ -68,32 +90,22 @@ class NLMeans[**P, R]:
                 *args: Positional arguments passed to the selected plugin.
                 **kwargs: Keyword arguments passed to the selected plugin.
 
-            Raises:
-                CustomRuntimeError: If the selected backend is not available or unsupported.
-
             Returns:
                 Denoised clip.
             """
-            if self == NLMeans.Backend.GPU:
-                return clip.vszipcl.NLMeans(*args, **{"num_streams": 2} | kwargs)
-
-            if self == NLMeans.Backend.CUDA:
-                return clip.vszipcu.NLMeans(*args, **{"num_streams": 2} | kwargs)
-
-            if self == NLMeans.Backend.CPU:
-                return clip.vszip.NLMeans(*args, **kwargs)
-
-            # Fallback selection based on available plugins
-            if hasattr(core, "vszipcl"):
-                logger.debug("%s: Auto selecting 'NLMeans.Backend.GPU'", NLMeans.Backend.NLMeans)
-                return NLMeans.Backend.GPU.NLMeans(clip, *args, **kwargs)
-
-            if hasattr(core, "vszipcu"):
-                logger.debug("%s: Auto selecting 'NLMeans.Backend.CUDA'", NLMeans.Backend.NLMeans)
-                return NLMeans.Backend.CUDA.NLMeans(clip, *args, **kwargs)
-
-            logger.debug("%s: Auto selecting 'NLMeans.Backend.CPU", NLMeans.Backend.NLMeans)
-            return NLMeans.Backend.CPU.NLMeans(clip, *args, **kwargs)
+            match b := self.resolve():
+                case NLMeans.Backend.VSZIP:
+                    return core.vszip.NLMeans(clip, *args, **kwargs)
+                case NLMeans.Backend.GPU:
+                    if isinstance(rclip := kwargs.get("rclip"), vs.VideoNode):
+                        kwargs["rclip"] = rclip.std.GPUUpload()
+                    return core.vszip.NLMeans(clip.std.GPUUpload(), *args, **kwargs)
+                case NLMeans.Backend.CPU:
+                    if isinstance(rclip := kwargs.get("rclip"), vs.VideoNode):
+                        kwargs["rclip"] = rclip.std.GPUDownload()
+                    return core.vszip.NLMeans(clip.std.GPUDownload(), *args, **kwargs)
+                case _:
+                    assert_never(b)
 
     class WeightMode(CustomIntEnum):
         """
@@ -164,11 +176,14 @@ def nl_means(
     """
     Convenience wrapper for NLMeans implementations.
 
-    Filter description [here](https://github.com/Khanattila/KNLMeansCL/wiki/Filter-description).
+    Filter description:
+
+    - https://github.com/Khanattila/KNLMeansCL/wiki/Filter-description
+    - https://github.com/dnjulek/vapoursynth-zip/wiki/NLMeans
 
     Example:
         ```py
-        denoised = nl_means(clip, 0.4, backend=nl_means.Backend.CUDA, ...)
+        denoised = nl_means(clip, 0.4, backend=nl_means.Backend.GPU, ...)
         ```
 
     Args:
@@ -182,6 +197,9 @@ def nl_means(
         s: Similarity Radius. Similarity neighbourhood size = `(2 * s + 1) ** 2`. Sets the radius of the similarity
             neighbourhood window. The impact on performance is low, therefore it depends on the nature of the noise.
         backend: Set the backend to use for processing.
+            Call `nl_means.Backend.set_default(nl_means.Backend.CPU)`
+            or use the context manager `with nl_means.Backend.CPU(): ...`
+            to change the default backend for all subsequent explicit and implicit calls.
         ref: Reference clip to do weighting calculation. Also known as the `rclip` parameter.
         wmode: Weighting function to use.
         planes: Which planes to process.
