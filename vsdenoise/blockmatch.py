@@ -188,6 +188,7 @@ class BM3D[**P, R]:
         """
         GPU implementation using Vulkan compute from `bm3dvk2` (`vnode:gpu`).
 
+        Supports Gray, RGB, and YUV (including subsampled formats) in 16/32-bit float.
         Automatically uploads CPU clips via `std.GPUUpload()` and returns a GPU-resident clip.
         """
 
@@ -562,8 +563,10 @@ def bm3d(
         ```
 
     Args:
-        clip: The clip to process. If using BM3D.Backend.OLD or BM3D.Backend.VULKAN, the clip format must be YUV444,
-            RGB, or GRAY, as filtering is performed in the OPPonent color space for color formats.
+        clip: The clip to process. If using BM3D.Backend.OLD, the clip format must be YUV444, RGB, or GRAY,
+            as filtering is performed in the OPPonent color space for color formats.
+            If using BM3D.Backend.VULKAN (`bm3dvk2`), Gray, RGB, and YUV (including subsampled formats) in
+            16/32-bit float are supported natively.
             If using another backend and the clip format is:
 
                - RGB       -> Processed in OPP format (BM3D algorithm, aka `chroma=False`).
@@ -599,8 +602,7 @@ def bm3d(
         CustomValueError: If both `pre` and `ref` are specified at the same time,
             or if `pre` is used with a backend other than BM3D.Backend.OLD.
         UnsupportedProfileError: If the VERY_NOISY profile is not supported by the selected device type.
-        UnsupportedVideoFormatError: If the video format is not supported when using BM3D.Backend.OLD or
-            BM3D.Backend.VULKAN.
+        UnsupportedVideoFormatError: If the video format is not supported when using BM3D.Backend.OLD.
 
     Returns:
         Denoised clip.
@@ -664,12 +666,13 @@ def bm3d(
         case BM3D.Backend.OLD, vs.RGB | vs.GRAY:
             return _bm3d_old(clip, pre, ref, **plugins_args, **kwargs)
 
-        case BM3D.Backend.VULKAN, vs.RGB | vs.GRAY:
+        # bm3dvk2 natively supports Gray, RGB, and YUV (including subsampled formats).
+        case BM3D.Backend.VULKAN, vs.RGB | vs.GRAY | vs.YUV:
             return _bm3d_vulkan(clip, ref, **plugins_args, **kwargs)
 
         # When input is YUV444, we convert to RGB and call the function again.
         # Convert back to YUV after processing.
-        case BM3D.Backend.OLD | BM3D.Backend.VULKAN, vs.YUV if fmt.subsampling_w == fmt.subsampling_h == 0:
+        case BM3D.Backend.OLD, vs.YUV if fmt.subsampling_w == fmt.subsampling_h == 0:
             point = Point()
 
             denoised = bm3d(
@@ -688,19 +691,14 @@ def bm3d(
 
             final = point.resample(denoised, clip, clip)
 
-            if nbackend is BM3D.Backend.VULKAN:
-                final = final.std.GPUUpload()
-
             if 0 in nsigma:
-                orig = clip
-                if orig.gpu_resident != final.gpu_resident:
-                    orig = orig.std.GPUUpload() if final.gpu_resident else orig.std.GPUDownload()
+                orig = clip.std.GPUDownload()
                 final = join({p: orig if s == 0 else final for p, s in zip(range(3), nsigma)}, vs.YUV)
 
             return final
 
-        # Raise format error if we are on OLD or VULKAN backend and it is subsampled YUV.
-        case BM3D.Backend.OLD | BM3D.Backend.VULKAN, vs.YUV:
+        # Raise format error if we are on OLD backend and it is subsampled YUV.
+        case BM3D.Backend.OLD, vs.YUV:
             raise UnsupportedVideoFormatError(
                 func,
                 clip,
