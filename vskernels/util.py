@@ -529,7 +529,7 @@ class LinearLight:
         """
         Convert a clip to linear light, then apply the sigmoid curve if enabled.
 
-        The transfer, range and matrix of the input are read from the frame props by resize2.
+        The transfer, range and matrix of the input are read from the frame props by resize.
         Frame props win over the fallbacks below:
 
         - `transfer` is used for frames without a usable `_Transfer` prop.
@@ -545,23 +545,37 @@ class LinearLight:
         """
         self._check_linear_light_format(clip.format, self.linearize)
 
-        # resize2 reads the frame props first.
+        # resize reads the frame props first.
         # The *_in values are only used when a prop is missing.
         if clip.format.color_family is vs.GRAY:
-            linear = core.resize2.Point(
-                clip.std.RemoveFrameProps("_Matrix"),
-                format=vs.GRAYS,
-                transfer_in=self.transfer,
-                transfer=Transfer.LINEAR,
-                matrix_in=Matrix.BT709,
-                matrix=Matrix.BT709,
-            )
+            gray = clip.std.RemoveFrameProps("_Matrix")
+
+            if gray.gpu_resident:
+                # core.resize's GPU path doesn't support transfer conversions that don't pass through RGB.
+                rgb = core.std.ShufflePlanes([gray, gray, gray], [0, 0, 0], vs.RGB)
+                linear = core.resize.Point(
+                    rgb,
+                    format=vs.RGBS,
+                    transfer_in=self.transfer,
+                    transfer=Transfer.LINEAR,
+                    range_in=Range.LIMITED,
+                )
+                linear = core.std.ShufflePlanes(linear, 0, vs.GRAY)
+            else:
+                linear = core.resize.Point(
+                    gray,
+                    format=vs.GRAYS,
+                    transfer_in=self.transfer,
+                    transfer=Transfer.LINEAR,
+                    matrix_in=Matrix.BT709,
+                    matrix=Matrix.BT709,
+                )
         else:
             matrix_in = dict[str, Any]()
             if clip.format.color_family is vs.YUV and self.matrix is not None:
                 matrix_in["matrix_in"] = self.matrix
 
-            linear = core.resize2.Point(
+            linear = core.resize.Point(
                 clip,
                 format=vs.RGBS,
                 transfer_in=self.transfer,
@@ -619,14 +633,26 @@ class LinearLight:
             slope, center, offset, scale = self._sigmoid_coefs(self.sigmoid)
             clip = core.zexpr.Expr(clip, f"1 1 {slope} {center} x 0 1 clamp - * exp + / {offset} - {scale} /")
 
-        out = core.resize2.Point(
-            clip,
-            format=fmt,
-            transfer_in=Transfer.LINEAR,
-            transfer=self.transfer,
-            range=self.range,
-            **matrix_args,
-        )
+        if fmt.color_family is vs.GRAY and clip.gpu_resident:
+            rgb = core.std.ShufflePlanes([clip, clip, clip], [0, 0, 0], vs.RGB)
+            out = core.resize.Point(
+                rgb,
+                format=fmt.replace(color_family=vs.RGB),
+                transfer_in=Transfer.LINEAR,
+                transfer=self.transfer,
+                range_in=Range.LIMITED,
+                range=self.range,
+            )
+            out = core.std.ShufflePlanes(out, 0, vs.GRAY)
+        else:
+            out = core.resize.Point(
+                clip,
+                format=fmt,
+                transfer_in=Transfer.LINEAR,
+                transfer=self.transfer,
+                range=self.range,
+                **matrix_args,
+            )
 
         if fmt.color_family is vs.GRAY:
             if isinstance(format, vs.VideoNode):

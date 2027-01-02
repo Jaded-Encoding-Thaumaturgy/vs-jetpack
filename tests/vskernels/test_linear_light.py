@@ -70,7 +70,7 @@ def test_props_read_per_frame() -> None:
     out = ll.delinearize(linear, clip)
 
     for n, (transfer, range_in) in enumerate(frames):
-        expected = core.resize2.Point(
+        expected = core.resize.Point(
             gray[n],
             format=vs.GRAYS,
             matrix_in=Matrix.BT709,
