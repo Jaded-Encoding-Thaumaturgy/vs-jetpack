@@ -7,7 +7,7 @@ from typing import Any
 from vstools import core, vs
 
 from ...types import LeftShift, TopShift
-from .abstract import ZimgComplexKernel
+from .abstract import ZimgComplexKernel, _ZimgFunction
 
 __all__ = [
     "Bilinear",
@@ -21,8 +21,8 @@ class Point(ZimgComplexKernel):
     Point resizer.
     """
 
-    scale_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Point
-    resample_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Point
+    scale_function: Callable[..., vs.VideoNode] = _ZimgFunction("Point")
+    resample_function: Callable[..., vs.VideoNode] = _ZimgFunction("Point")
     descale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Depoint
     rescale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Point
     _static_kernel_radius = 1
@@ -33,8 +33,8 @@ class Bilinear(ZimgComplexKernel):
     Bilinear resizer.
     """
 
-    scale_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Bilinear
-    resample_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Bilinear
+    scale_function: Callable[..., vs.VideoNode] = _ZimgFunction("Bilinear")
+    resample_function: Callable[..., vs.VideoNode] = _ZimgFunction("Bilinear")
     descale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Debilinear
     rescale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Bilinear
     _static_kernel_radius = 1
@@ -45,8 +45,8 @@ class Lanczos(ZimgComplexKernel):
     Lanczos resizer.
     """
 
-    scale_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Lanczos
-    resample_function: Callable[..., vs.VideoNode] = core.lazy.resize2.Lanczos
+    scale_function: Callable[..., vs.VideoNode] = _ZimgFunction("Lanczos")
+    resample_function: Callable[..., vs.VideoNode] = _ZimgFunction("Lanczos")
     descale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Delanczos
     rescale_function: Callable[..., vs.VideoNode] = core.lazy.descale.Lanczos
 
