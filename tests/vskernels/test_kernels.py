@@ -87,6 +87,7 @@ def test_add_init_kwargs_preserves_on_exception() -> None:
     assert kernel.kwargs == {"blur": 1.15}
 
 
+@pytest.mark.vulkan
 @pytest.mark.parametrize("kernel", kernels)
 def test_resize_vs_resize2_dispatch(kernel: ZimgComplexKernel) -> None:
     cpu_clip = core.std.BlankClip(format=vs.YUV420P16, width=64, height=64, length=2)
@@ -113,6 +114,7 @@ def test_resize_vs_resize2_dispatch(kernel: ZimgComplexKernel) -> None:
     assert kernel.scale(cpu_clip, 32, 32, blur=1.15, force=True).gpu_resident is False
 
 
+@pytest.mark.vulkan
 @pytest.mark.parametrize("kernel", [AdobeBicubicSharper(), AdobeBicubicSmoother()])
 def test_special_bicubic_blur_falls_back_to_resize2(kernel: Bicubic) -> None:
     gpu_clip = core.std.BlankClip(format=vs.YUV420P16, width=64, height=64, length=1, gpu=True)

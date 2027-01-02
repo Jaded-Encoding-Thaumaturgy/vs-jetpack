@@ -301,6 +301,7 @@ distance-dirty = "{next_version}.dev{distance}+{vcs}{rev}.dirty"
 pythonpath = "."
 testpaths = "tests"
 addopts = "--import-mode=importlib"
+markers = ["vulkan: requires a usable Vulkan device"]
 
 [tool.coverage.run]
 source = [
